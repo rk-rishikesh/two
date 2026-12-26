@@ -19,6 +19,8 @@ let picture = 0
 /** A new one each time: pictures looked at lately are kept in memory. */
 const fresh = () => `generated/person-iris-${++picture}-avatar.webp`
 const forgetRecent = () => (globalThis as unknown as { media: { recent: Map<string, unknown> } }).media.recent.clear()
+/** Pictures are sent in the background. */
+const sent = () => Promise.allSettled((globalThis as unknown as { media: { sending: Map<string, Promise<void>> } }).media.sending.values())
 const waiting = () => readdir(path.join(home, 'media/waiting')).catch(() => [])
 
 beforeEach(async () => {
@@ -48,6 +50,7 @@ beforeEach(async () => {
   })
 })
 afterEach(async () => {
+  await sent()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -66,6 +69,7 @@ test('requests are signed with AWS Signature Version 4', () => {
 test('a picture goes to Hippius encrypted, under a name that says nothing, and comes back', async () => {
   const key = fresh()
   await mediaStore.write(key, PICTURE)
+  await sent()
   const [[at, sealed]] = [...held]
   expect(at).toMatch(/^\/town-pictures\/[0-9a-f]{64}$/)
   expect(Buffer.from(sealed).includes('somebody')).toBe(false)
@@ -82,6 +86,19 @@ test('a picture goes to Hippius encrypted, under a name that says nothing, and c
   expect(await waiting()).toEqual([])
 })
 
+test('nobody waits for a picture to reach Hippius', async () => {
+  const key = fresh()
+  let arrive = () => {}
+  meanwhile = () => new Promise((done) => (arrive = done))
+  await mediaStore.write(key, PICTURE)
+  expect(held.size).toBe(0)
+  expect(await mediaStore.read(key)).toEqual(PICTURE)
+  await vi.waitFor(() => expect(calls).toHaveLength(1))
+  arrive()
+  await sent()
+  expect(held.size).toBe(1)
+})
+
 test('a changed or swapped picture is refused', () => {
   const sealed = seal(SECRET, 'generated/a.webp', PICTURE)
   expect(unseal(SECRET, 'generated/a.webp', sealed)).toEqual(PICTURE)
@@ -96,6 +113,7 @@ test('a picture made while Hippius is down is kept, shown, and sent later', asyn
   down = true
   const key = fresh()
   await mediaStore.write(key, PICTURE)
+  await sent()
   forgetRecent()
   expect(await mediaStore.read(key)).toEqual(PICTURE)
   expect(await waiting()).toEqual([sealedName(SECRET, key)])
@@ -110,6 +128,7 @@ test('a picture made while Hippius is down is kept, shown, and sent later', asyn
 test('a picture deleted while Hippius is down is gone at once, and there as soon as it is back', async () => {
   const key = fresh()
   await mediaStore.write(key, PICTURE)
+  await sent()
   down = true
   await mediaStore.remove(key)
   expect(await mediaStore.read(key)).toBeNull()
@@ -127,6 +146,7 @@ test('a picture deleted while it is being sent does not stay behind', async () =
     await mediaStore.remove(key)
   }
   await mediaStore.write(key, PICTURE)
+  await sent()
   expect(held.size).toBe(0)
   expect(await waiting()).toEqual([])
   expect(await mediaStore.read(key)).toBeNull()
@@ -135,6 +155,7 @@ test('a picture deleted while it is being sent does not stay behind', async () =
 test('a picture deleted while it is being read is not remembered', async () => {
   const key = fresh()
   await mediaStore.write(key, PICTURE)
+  await sent()
   forgetRecent()
   const at = [...held.keys()][0]
   const sealed = held.get(at)!
@@ -156,6 +177,7 @@ test('one being sent already is not sent twice, or taken for removed', async () 
     await new Promise((done) => setTimeout(done, 30))
   }
   await mediaStore.write(key, PICTURE)
+  await sent()
   await second
   expect(calls.filter((call) => call.startsWith('PUT'))).toHaveLength(1)
   expect(held.size).toBe(1)
@@ -190,6 +212,7 @@ test('wrong settings say what is wrong, and pictures stay on this disk', async (
   expect(env.hippiusProblem).toContain('not a bucket name')
   const key = fresh()
   await mediaStore.write(key, PICTURE)
+  await sent()
   expect(calls).toEqual([])
   expect(await mediaStore.read(key)).toEqual(PICTURE)
   for (const name of ['HIPPIUS_BUCKET', 'HIPPIUS_ACCESS_KEY', 'HIPPIUS_SECRET_KEY']) vi.stubEnv(name, '')

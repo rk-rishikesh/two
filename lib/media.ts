@@ -121,7 +121,8 @@ const hippiusStore = (bucket: Bucket, secret: string): MediaStore => ({
     // A delete still waiting was for an older picture of that name, which this one replaces.
     await rm(waiting(`${name}.gone`), { force: true })
     remember(key, new Uint8Array(bytes))
-    await send(bucket, name).catch((error) => grumble('store a picture', error))
+    // Not waited for: it can take seconds, and somebody is waiting for their photo.
+    void send(bucket, name).catch((error) => grumble('store a picture', error))
   },
   async remove(key) {
     const name = sealedName(secret, key)
