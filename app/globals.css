@@ -84,21 +84,22 @@
     .town-sheet[data-zoom="0"] :is(.island, .island-lights, [data-testid="sky"]) { mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
   }
 
-  /* All of the screen on a phone. On a desktop, a window in the middle of it. */
+  /* All of the screen on a phone. On a desktop, a panel down the right side, with the town still in view next to it. */
   .dialog { position: absolute; inset: 0; }
   .backdrop { display: none; }
   @media (min-width: 1024px) {
-    .backdrop { display: block; position: absolute; inset: 0; background: rgb(8 7 5 / 0.72); }
+    .backdrop { display: block; position: absolute; inset: 0; background: linear-gradient(to left, rgb(8 7 5 / 0.8), rgb(8 7 5 / 0.35) 50%); }
     .dialog:not(.dialog-full) {
-      margin: auto;
+      margin: auto 1.5rem auto auto;
       width: min(460px, 100% - 3rem);
-      height: min(820px, 100% - 3rem);
+      height: min(1000px, 100% - 3rem);
+      animation: from-right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
       overflow: clip;
       border: 1px solid var(--color-line);
       border-radius: 16px;
       box-shadow: 0 24px 80px rgb(0 0 0 / 0.5);
     }
-    .sheet { inset: 0; margin: auto; width: min(480px, 100% - 3rem); height: fit-content; border-radius: 16px; border-width: 1px; }
+    .sheet { inset: 0; margin: auto 1.5rem 1.5rem auto; width: min(480px, 100% - 3rem); height: fit-content; border-radius: 16px; border-width: 1px; }
   }
 
   .paper {
@@ -243,6 +244,7 @@
   .walking { animation: step 0.42s ease-in-out infinite alternate; }
   .chatting { animation: step 0.9s ease-in-out infinite alternate; }
 }
+@keyframes from-right { from { transform: translateX(calc(100% + 1.5rem)); } }
 @keyframes camera-in { from { transform: scale(1.03); } to { transform: scale(1.16); } }
 @keyframes camera-left { from { transform: scale(1.12) translateX(2.5%); } to { transform: scale(1.12) translateX(-2.5%); } }
 @keyframes said { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: blur(0); } }

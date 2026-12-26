@@ -148,7 +148,7 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
 type Watcher = EventTarget & { destroy: () => void; onclose: (() => void) | null }
 
 /** Focus, Esc and the Android back gesture for anything modal. */
-export function Dialog({ label, onClose, className, size = 'phone', children }: { label: string; onClose: () => void; className?: string; /** How big the window is on a desktop. On a phone it is always the whole screen. */ size?: 'phone' | 'full'; children: ReactNode }) {
+export function Dialog({ label, onClose, className, size = 'phone', children }: { label: string; onClose: () => void; className?: string; /** On a desktop: a panel on the right, or the whole window. On a phone it is always the whole screen. */ size?: 'phone' | 'full'; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const latestClose = useRef(onClose)
   useEffect(() => {
@@ -191,7 +191,7 @@ export function Dialog({ label, onClose, className, size = 'phone', children }: 
   )
 }
 
-/** A panel that slides up from the bottom, or a small window on a desktop. Tapping beside it closes it. */
+/** A panel that slides up from the bottom, or in the bottom right corner on a desktop. Tapping beside it closes it. */
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   return (
     <Dialog label={label} onClose={onClose} size="full">

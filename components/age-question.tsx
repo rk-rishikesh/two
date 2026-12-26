@@ -25,7 +25,7 @@ export function AgeQuestion() {
         event.preventDefault()
         leave()
       }}
-      className="m-auto w-[min(25rem,calc(100%-2rem))] rounded-2xl border border-line bg-card p-6 text-fg backdrop:bg-black/70"
+      className="m-auto lg:mr-6 w-[min(25rem,calc(100%-2rem))] rounded-2xl border border-line bg-card p-6 text-fg backdrop:bg-black/70"
     >
       {question && (
         <>

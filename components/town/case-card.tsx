@@ -34,14 +34,13 @@ export function CaseMark() {
   )
 }
 
-/** The ground around it, lit red and taped off until the case is closed. It lies flat, as the town does. */
+/** The ground around it, lit red until the case is closed. It lies flat, as the town does. */
 export function CaseZone() {
   const found = useCase().data?.case
   if (!found || found.reveal) return null
   return (
     <span aria-hidden data-testid="case-zone" className="block aspect-[1.75] w-full">
       <span className="absolute -inset-[22%] animate-breathe rounded-[50%] bg-[radial-gradient(closest-side,rgb(236_38_26/0.75),rgb(214_28_20/0.4)_55%,transparent)]" />
-      <span className="absolute inset-0 rounded-[50%] border-[3px] border-dashed border-[#ff5142] bg-[#d3231a]/20 shadow-[0_0_18px_rgb(255_50_35/0.7),inset_0_0_26px_rgb(255_50_35/0.45)]" />
     </span>
   )
 }

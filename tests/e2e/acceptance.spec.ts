@@ -51,9 +51,8 @@ test.describe('renders as a mobile-first PWA', () => {
       await enter(page, '/')
       await page.getByTestId('pin-walt').click()
       await page.getByTestId('peek-card').getByRole('button', { name: 'Story' }).click()
-      const box = (await page.getByRole('dialog').boundingBox())!
-      expect(box.width).toBe(460)
-      expect(box.x).toBe(410)
+      // Down the right side, so the town stays in view.
+      await expect.poll(() => page.getByRole('dialog').boundingBox()).toEqual({ x: 1280 - 460 - 24, y: 24, width: 460, height: 800 - 48 })
       await page.mouse.click(60, 400)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     })
