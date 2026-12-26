@@ -11,7 +11,7 @@ import { TasteSettings } from '@/components/vault/taste'
 import { TextSettings } from '@/components/vault/texts'
 import { AiSettings } from '@/components/vault/ai'
 import { post } from '@/lib/client/api'
-import { threadKey, useMe, useSpirits, useVault, VAULT } from '@/lib/client/data'
+import { threadKey, useMe, useEveryone, useVault, VAULT } from '@/lib/client/data'
 import { usdcValue } from '@/lib/pricing'
 import type { PublicSpirit, VaultDto, VaultLore, VaultSnap } from '@/lib/types'
 
@@ -66,7 +66,7 @@ export function Vault() {
 }
 
 function LoreVault({ vault }: { vault?: VaultDto }) {
-  const spirits = useSpirits()
+  const spirits = useEveryone()
   const byName = useMemo(() => new Map(spirits.map((spirit) => [spirit.slug, spirit])), [spirits])
   const kept = useMemo(() => {
     const groups = new Map<string, VaultLore[]>()

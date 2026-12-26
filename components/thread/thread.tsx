@@ -2,7 +2,6 @@
 
 import { ChevronLeft, Footprints, GalleryVerticalEnd, Mic, MoonStar } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { useOverlays } from '@/components/overlays'
@@ -21,10 +20,11 @@ import { Introduced } from '@/components/thread/introduced'
 import { StreakBadge } from '@/components/ui/status'
 import { SupportCard } from '@/components/ui/support-card'
 import { ApiFailure, post } from '@/lib/client/api'
-import { awaitingReply, INBOX, NIGHT, threadKey, useMe, usePeople, useSpirit, useThread, VAULT } from '@/lib/client/data'
+import { awaitingReply, INBOX, useMe, useNight, usePeople, useSpirit, useThread, VAULT } from '@/lib/client/data'
 import { onIntent, takeIntent } from '@/lib/client/intents'
+import { adultStore } from '@/lib/client/stores'
 import { useNow } from '@/lib/client/time'
-import { NIGHT_SPOTS } from '@/lib/after-dark'
+import { homeOf, isNightfolk, NIGHT_SPOTS } from '@/lib/after-dark'
 import { deckOf } from '@/lib/cards'
 import { LEVELS } from '@/lib/friendship'
 import type { Reaction } from '@/lib/reactions'
@@ -41,8 +41,12 @@ const MORE_AFTER_MS = [9_000, 20_000] as const
 export function Thread({ slug }: { slug: string }) {
   const spirit = useSpirit(slug)
   const { data, error } = usePeople()
+  const night = useNight(isNightfolk(slug))
+  const isAdult = adultStore.use() === 'yes'
+  const now = useNow()
   // One of their own people, who are not in the page yet.
   if (!spirit && !data && !error) return null
+  if (!spirit && isNightfolk(slug) && (!now || (isAdult && !night.data && !night.error))) return null
   if (!spirit) return <Missing title="Nobody by that name" />
   return <Conversation spirit={spirit} />
 }
@@ -51,11 +55,11 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
   const { slug, name } = spirit
   const chat = useChat(slug, name)
   const { data: thread, error, mutate: refresh } = useThread(slug, chat.busy)
-  const night = thread?.night ? NIGHT_SPOTS[thread.night] : null
+  const spot = homeOf(spirit)
+  const night = spot && NIGHT_SPOTS[spot]
   // Nobody lays cards on a date.
   const deck = night ? undefined : deckOf(spirit.deck)
   const format = night ? 'MESSENGER' : spirit.format
-  const router = useRouter()
   const { mutate } = useSWRConfig()
   const { data: me } = useMe()
   const { open, toast } = useOverlays()
@@ -230,17 +234,6 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
     return result
   }, [messages])
 
-  const goodnight = async () => {
-    try {
-      await post(NIGHT, { slug, spot: null })
-      router.push('/after-dark')
-      // Once this is off the screen, so the daytime chat does not flash by.
-      setTimeout(() => void Promise.all([mutate(threadKey(slug)), mutate(INBOX)]), 400)
-    } catch (failure) {
-      toast(failure instanceof ApiFailure ? failure.message : 'That didn’t go through. Try again.')
-    }
-  }
-
   if (error instanceof ApiFailure && error.code === 'not_bound') return <Missing title={`You and ${name} haven’t met`} />
 
   const last = awaitingReply(messages)
@@ -251,7 +244,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
 
   return (
     <div className="relative flex h-full flex-col overflow-clip bg-black" data-format={format}>
-      <Setting spirit={spirit} night={thread?.night} />
+      <Setting spirit={spirit} night={spot} />
       <header className="pad-top relative z-10 flex items-center gap-2 px-2 pb-2 [text-shadow:0_1px_10px_rgb(0_0_0/0.9)] lg:pointer-events-none lg:absolute lg:bottom-24 lg:left-28 lg:w-[34vw] lg:flex-wrap lg:items-end lg:gap-x-4 lg:gap-y-3 lg:p-0">
         <Link href={night ? '/after-dark' : '/inbox'} aria-label={night ? 'Back to After Dark' : 'Back to chats'} className="grid size-11 shrink-0 place-items-center rounded-full lg:hidden">
           <ChevronLeft aria-hidden className="size-7" />
@@ -264,9 +257,9 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
             {thread?.loreCount ? `Remembers ${thread.loreCount} ${thread.loreCount === 1 ? 'thing' : 'things'}` : 'AI character'}</p>
         </div>
         {night && (
-          <button type="button" onClick={goodnight} className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
+          <Link href="/after-dark" className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
             <MoonStar aria-hidden className="size-5" /> Say goodnight
-          </button>
+          </Link>
         )}
         {thread && !night && (
           <button type="button" onClick={() => open({ kind: 'table', seat: { with: slug } })} aria-label="Meet up" title="Meet up" className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-lit lg:hover:text-lit">

@@ -29,7 +29,7 @@ export function townTime(at: Date, timeZone?: string | null): TownTime {
 /** How far into the town's day an hour is, from 0 at six in the morning. */
 export const sinceSix = (hour: number) => (hour + 18) % 24
 
-/** Positions are on the painting, public/media/town/island.webp, taken as 1200 by 960. `look` is what an image model is told. */
+/** Positions are on the painting, public/media/town/island.webp, taken as 1725 by 960 (components/map/sheet.ts). The town is on the left 1200 of it, and After Dark is across the bridge. `look` is what an image model is told. */
 type Place = { name: string; district: DistrictId; x: number; y: number; look: string }
 export const PLACES = {
   shop: { name: 'Corner Shop', district: 'CORNER', x: 362, y: 492, look: 'a small, crowded corner shop with full shelves and a worn counter' },

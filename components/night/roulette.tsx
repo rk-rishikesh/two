@@ -19,7 +19,7 @@ export function Roulette({ onClose }: { onClose: () => void }) {
   const [turn, setTurn] = useState(0)
   const [landed, setLanded] = useState<number | null>(null)
   const [spinning, setSpinning] = useState(false)
-  const [says, setSays] = useState('Okay, do you want to know something great? Nobody knows where it lands!')
+  const [says, setSays] = useState('Place your chips. The wheel has no opinion of you.')
   const total = totalOf(bets)
 
   // Walking away mid-spin loses nothing: the chips are settled when the ball drops, or on the way out.
@@ -46,7 +46,7 @@ export function Roulette({ onClose }: { onClose: () => void }) {
     owed.current = back
     setLanded(null)
     setSpinning(true)
-    setSays('Round and round…')
+    setSays('No more bets.')
     // The pointer is at the top, so the slice has to come to it.
     setTurn((from) => from + 360 * 5 + ((360 - WHEEL.indexOf(number) * SLICE - (from % 360) + 720) % 360))
     timer.current = setTimeout(() => {
@@ -56,7 +56,7 @@ export function Roulette({ onClose }: { onClose: () => void }) {
       setSpinning(false)
       setBets((current) => (back ? new Map([...current].filter(([spot]) => wins(spot, number))) : NONE))
       const where = `${number}${number ? `, ${colorOf(number)}` : ''}`
-      setSays(back > total ? `${where}! You won ${back - total}! Isn’t that brilliant?` : back === total ? `${where}. You’re exactly where you started, which is quite rare.` : back ? `${where}. Some of it came back, at least.` : `${where}. Not this time. The wheel doesn’t remember, so neither should we.`)
+      setSays(back > total ? `${where}. You won ${back - total}. Try to look surprised.` : back === total ? `${where}. Exactly where you started. How restful.` : back ? `${where}. Some of it came back. Be polite to it.` : `${where}. Not this time. Sit up straight and go again.`)
     }, SPIN_MS + 150)
   }
 
@@ -67,7 +67,7 @@ export function Roulette({ onClose }: { onClose: () => void }) {
   const lit = (spot: Spot) => (landed !== null && wins(spot, landed) ? 'ring-2 ring-[#ffd98a]' : '')
 
   return (
-    <CasinoTable label="Roulette" dealer="juno" says={says} onClose={onClose}>
+    <CasinoTable label="Roulette" dealer="night-delphine" says={says} onClose={onClose}>
       <div className="felt flex flex-col items-center gap-2.5 p-2.5 lg:flex-row lg:gap-7 lg:p-6">
         <Wheel turn={turn} landed={landed} />
         <div className="grid w-full min-w-0 flex-1 grid-cols-9 gap-1 lg:grid-cols-6 lg:gap-1.5 text-sm font-bold" role="group" aria-label="The board">

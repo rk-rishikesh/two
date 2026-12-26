@@ -28,8 +28,6 @@ export const LIMITS = {
   table: { name: 'table', max: 20, windowSeconds: 600 },
   /** Accusations. There are two a week anyway. */
   accuse: { name: 'accuse', max: 10, windowSeconds: 600 },
-  /** Evenings started or ended in After Dark. Each start is one reply. */
-  evening: { name: 'evening', max: 30, windowSeconds: 600 },
   vote: { name: 'vote', max: 20, windowSeconds: 600 },
   storyAsk: { name: 'story-ask', max: 60, windowSeconds: 600 },
   /** Texts a day from characters who write first, all of them together. */

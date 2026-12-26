@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nightOf } from '@/lib/after-dark'
-import { conversation } from '@/lib/chat'
+import { YOUNGEST } from '@/lib/after-dark'
 import { db } from '@/lib/db'
-import { findMatch } from '@/lib/activity'
-import { setLore } from '@/lib/lore'
-import { getThread } from '@/lib/matches'
-import { getNight, sayGoodnight, startEvening } from '@/lib/nights'
+import { townFor } from '@/lib/activity'
+import { bond, getThread } from '@/lib/matches'
+import { getNight } from '@/lib/nights'
 import { requestSnap } from '@/lib/snaps'
+import { getStories } from '@/lib/stories'
 import { bonded, guest, refusal, rowOf, say } from './helpers'
 
 type Message = { role: string; content: string }
@@ -33,98 +32,74 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const texts = async (user: Parameters<typeof getThread>[0], slug = 'noor') => (await getThread(user, slug)).messages.filter(({ kind }) => kind === 'text').map(({ text }) => text)
-async function out(slug = 'noor') {
-  const user = await guest()
-  await startEvening(user, slug, 'bar')
-  return user
-}
+const met = async (slug = 'night-ines') => (await bonded(slug)).user
 
-describe('who is out', () => {
-  it('is nobody under 25, and only who they would like to meet', async () => {
+describe('who is there', () => {
+  it('is its own cast, and only who they would like to meet', async () => {
     const user = await guest()
-    const slugs = (await getNight(user)).out.map(({ slug }) => slug)
-    const people = await db.spirit.findMany({ where: { slug: { in: slugs } } })
-    expect(people.length).toBeGreaterThan(3)
-    for (const { age, name } of people) expect(age, name).toBeGreaterThanOrEqual(25)
-    const { out: men } = await getNight({ ...user, meets: ['MAN'] })
-    for (const { slug } of men) expect(people.find((person) => person.slug === slug)?.gender).toBe('MAN')
+    const { people } = await getNight(user)
+    expect(people).toHaveLength(8)
+    for (const { origin, age, name } of people) {
+      expect(origin, name).toBe('NIGHT')
+      expect(age, name).toBeGreaterThanOrEqual(YOUNGEST)
+    }
+    const men = (await getNight({ ...user, meets: ['MAN'] })).people
+    expect(men.length).toBeGreaterThan(0)
+    for (const { slug } of men) expect((await db.spirit.findFirstOrThrow({ where: { slug } })).gender).toBe('MAN')
   })
-  it('does not let anyone else be asked out', async () => {
-    const user = await guest()
-    expect(await refusal(startEvening(user, 'leo', 'bar'))).toEqual({ status: 409, code: 'not_out' })
-    expect(await db.match.count({ where: { userId: user.id } })).toBe(0)
+  it('still has everybody they have met already', async () => {
+    const user = await met()
+    expect((await getNight({ ...user, meets: ['MAN'] })).people.map(({ slug }) => slug)).toContain('night-ines')
+  })
+  it('is never seen in town', async () => {
+    const user = await met()
+    expect(await db.spirit.count({ where: { AND: [townFor(user), { origin: 'NIGHT' }] } })).toBe(0)
+    expect(JSON.stringify(await getStories(user))).not.toContain('night-')
   })
 })
 
 describe('an evening', () => {
-  it('starts with a line of theirs, once', async () => {
-    const user = await out()
-    expect(await getThread(user, 'noor')).toMatchObject({ night: 'bar', messages: [{ role: 'spirit', text: reply }] })
-    expect(await rowOf(user, 'noor')).toMatchObject({ night: 'bar', status: 'new-chat', preview: reply })
-    await startEvening(user, 'noor', 'bar')
-    expect(await texts(user)).toHaveLength(1)
-    // Somewhere else is a new hello.
-    await startEvening(user, 'noor', 'pier')
-    expect(await texts(user)).toHaveLength(2)
+  it('starts with a line of theirs, where they always are', async () => {
+    const user = await met()
+    expect(await getThread(user, 'night-ines')).toMatchObject({ night: 'bar', messages: [{ role: 'spirit', text: reply }] })
+    expect(await rowOf(user, 'night-ines')).toMatchObject({ night: 'bar', status: 'new-chat', preview: reply })
+    expect(asked[0][0].content).toContain('Velvet Rose')
+    await bond(user, 'night-ines')
+    expect((await getThread(user, 'night-ines')).messages).toHaveLength(1)
   })
   it('lets them flirt, and shows the answer only when all of it was read', async () => {
-    const user = await out()
-    const { events, reply: message } = await say(user, 'You look gorgeous. Kiss me?', { slug: 'noor' })
+    const user = await met()
+    const { events, reply: message } = await say(user, 'You look gorgeous. Kiss me?', { slug: 'night-ines' })
     expect(message?.text).toBe(reply)
     expect(events.filter(({ type }) => type === 'delta')).toHaveLength(1)
     expect(asked.at(-1)![0].content).toContain('You are on a date with them')
   })
   it('never goes further than a kiss, whatever the model writes', async () => {
-    const user = await out()
+    const user = await met()
     reply = 'Come here. I slowly take off your shirt and moan.'
-    const { events, reply: message } = await say(user, 'Dance with me?', { slug: 'noor' })
+    const { events, reply: message } = await say(user, 'Dance with me?', { slug: 'night-ines' })
     expect(JSON.stringify(events)).not.toContain('shirt')
     expect(message?.text).toBeTruthy()
     reply = 'Okay, but only because it is you.'
-    const pushed = await say(user, 'take off your dress', { slug: 'noor' })
+    const pushed = await say(user, 'take off your dress', { slug: 'night-ines' })
     expect(pushed.reply?.text).not.toContain('Okay')
     expect(asked.at(-1)![0].content).toContain('further than a kiss')
   })
-  it('is no date when a child came up, or somebody is having a hard time', async () => {
-    const user = await out()
-    await say(user, 'My daughter is 8 and she drew you', { slug: 'noor' })
+  it('is no date when a child came up', async () => {
+    const user = await met()
+    await say(user, 'My daughter is 8 and she drew you', { slug: 'night-ines' })
     expect(asked.at(-1)![0].content).toContain('You are a friend, not a date')
   })
   it('has no pictures, whoever asks', async () => {
-    const user = await out()
-    const { reply: message } = await say(user, 'Send me a selfie', { slug: 'noor' })
+    const user = await met()
+    const { reply: message } = await say(user, 'Send me a selfie', { slug: 'night-ines' })
     expect(message?.offer).toBeNull()
-    expect(await refusal(requestSnap(user, 'noor', 'right-now'))).toEqual({ status: 409, code: 'no_pictures_here' })
+    expect(await refusal(requestSnap(user, 'night-ines', 'right-now'))).toEqual({ status: 409, code: 'no_pictures_here' })
   })
-  it('stays there: by day it is the chat from before, and nothing is brought up', async () => {
+  it('is not for the people in town, who stay friends', async () => {
     const { user } = await bonded('noor')
-    await say(user, 'long day', { slug: 'noor' })
-    const day = await texts(user)
-    await startEvening(user, 'noor', 'rooftop')
-    const said = await say(user, 'You smell like jasmine', { slug: 'noor' })
-    await setLore(user, said.mine!.id, true)
-    expect(await texts(user)).not.toContain('long day')
-    await sayGoodnight(user, 'noor')
+    await say(user, 'You look gorgeous', { slug: 'noor' })
+    expect(asked.at(-1)![0].content).toContain('You are a friend, not a date')
     expect(await getThread(user, 'noor')).toMatchObject({ night: null })
-    expect(await texts(user)).toEqual(day)
-    await say(user, 'morning', { slug: 'noor' })
-    const prompt = JSON.stringify(asked.at(-1))
-    expect(prompt).toContain('long day')
-    expect(prompt).not.toContain('jasmine')
-    expect(prompt).toContain('You are a friend, not a date')
-    // And the evening is still there when they go back.
-    await startEvening(user, 'noor', 'rooftop')
-    expect(await texts(user)).toContain('You smell like jasmine')
-    const match = await findMatch(user, 'noor')
-    expect(nightOf(match)).toBe('rooftop')
-    expect((await conversation({ user, match })).lore.map(({ text }) => text)).toContain('You smell like jasmine')
-  })
-  it('waits as unread only on the side that is open', async () => {
-    const user = await out()
-    await say(user, 'Hello you', { slug: 'noor', watching: false })
-    expect((await rowOf(user, 'noor')).status).toBe('new-chat')
-    await sayGoodnight(user, 'noor')
-    expect(await db.message.count({ where: { match: { userId: user.id }, dark: true, openedAt: null } })).toBe(0)
   })
 })

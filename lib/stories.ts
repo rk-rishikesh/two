@@ -1,5 +1,5 @@
 import 'server-only'
-import { visibleTo } from '@/lib/activity'
+import { townFor } from '@/lib/activity'
 import { db, isUniqueViolation } from '@/lib/db'
 import type { User } from '@/lib/generated/prisma/client'
 import { ApiError } from '@/lib/http'
@@ -33,7 +33,7 @@ export async function getStories(user: User, now = new Date()): Promise<StoriesD
   if (!storiesLive()) return { live: false, people: [] }
   const slot = slotOf(townTime(now, user.timezone))
   const [spirits, stories] = await Promise.all([
-    db.spirit.findMany({ where: visibleTo(user), select: { id: true, slug: true, district: true, ownerId: true, matches: { where: { userId: user.id }, select: { id: true } } } }),
+    db.spirit.findMany({ where: townFor(user), select: { id: true, slug: true, district: true, ownerId: true, matches: { where: { userId: user.id }, select: { id: true } } } }),
     db.story.findMany({ where: { scope: { in: [TOWN, user.id] }, createdAt: { gt: new Date(now.getTime() - LIVES_MS) } }, orderBy: { createdAt: 'asc' } }),
   ])
   return {
@@ -66,7 +66,7 @@ export async function getStories(user: User, now = new Date()): Promise<StoriesD
 /** Claims this part of the day's story, and returns its id if someone still has to make it. */
 export async function askForStory(user: User, slug: string, now = new Date()): Promise<string | null> {
   if (!storiesLive()) return null
-  const spirit = await db.spirit.findFirst({ where: { slug, ...visibleTo(user) }, include: { matches: { where: { userId: user.id }, select: { id: true } } } })
+  const spirit = await db.spirit.findFirst({ where: { slug, ...townFor(user) }, include: { matches: { where: { userId: user.id }, select: { id: true } } } })
   if (!spirit) throw new ApiError(404, 'no_spirit', 'That Spirit has left the district.')
   const time = townTime(now, user.timezone)
   const doing = whereIs(spirit, time, await plansOn(time.day))
@@ -133,8 +133,8 @@ export async function makeStory(id: string) {
 
 async function remembered(user: User, spirit: Parameters<typeof captionFor>[0] & { id: string }, caption: string, doing: string) {
   const [lore, lines] = await Promise.all([
-    db.vaultItem.findMany({ where: { userId: user.id, spiritId: spirit.id, kind: 'LORE', message: { dark: false } }, orderBy: { createdAt: 'desc' }, take: 6, include: { message: { select: { role: true, text: true } } } }),
-    db.message.findMany({ where: { match: { userId: user.id, spiritId: spirit.id }, dark: false, role: 'USER', kind: 'TEXT' }, orderBy: { createdAt: 'desc' }, take: 6, select: { text: true } }),
+    db.vaultItem.findMany({ where: { userId: user.id, spiritId: spirit.id, kind: 'LORE' }, orderBy: { createdAt: 'desc' }, take: 6, include: { message: { select: { role: true, text: true } } } }),
+    db.message.findMany({ where: { match: { userId: user.id, spiritId: spirit.id }, role: 'USER', kind: 'TEXT' }, orderBy: { createdAt: 'desc' }, take: 6, select: { text: true } }),
   ])
   const texts = (list: (string | null | undefined)[]) => list.filter((text): text is string => Boolean(text)).reverse()
   return captionFor(spirit, user, { caption, doing, lore: texts(lore.filter(({ message }) => message?.role === 'USER').map(({ message }) => message?.text)), said: texts(lines.map(({ text }) => text)) })

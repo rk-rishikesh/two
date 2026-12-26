@@ -43,9 +43,8 @@ export async function textFirst(now = new Date(), random: () => number = Math.ra
       // One that was never answered was the last one.
       OR: [{ textedAt: null }, { textedAt: { lt: db.match.fields.saidAt } }],
       user: { textsFirst: true, lockedAt: null },
-      spirit: { active: true },
-      // Not in the middle of a date.
-      night: null,
+      // The people of After Dark wait to be visited.
+      spirit: { active: true, origin: { not: 'NIGHT' } },
     },
     include: { user: true, spirit: true },
     orderBy: { saidAt: 'desc' },
@@ -81,7 +80,7 @@ async function textOne(matches: Candidate[], now: Date, random: () => number): P
   // The closer they are, the likelier it is them.
   const likely = ready.flatMap((match) => Array<Candidate>(1 + levelOf(match.closeness)).fill(match))
   const match = likely[Math.floor(random() * likely.length)]
-  const lines = await db.message.findMany({ where: { matchId: match.id, dark: false, kind: { in: ['TEXT', 'VOICE'] } }, orderBy: { createdAt: 'desc' }, take: 1, select: { role: true, openedAt: true } })
+  const lines = await db.message.findMany({ where: { matchId: match.id, kind: { in: ['TEXT', 'VOICE'] } }, orderBy: { createdAt: 'desc' }, take: 1, select: { role: true, openedAt: true } })
   // Something of theirs is still unread, or a reply is owed: that comes first.
   if (lines[0] && (lines[0].role === 'USER' || !lines[0].openedAt)) return false
   if (!(await isWithin(LIMITS.textFirst, user.id))) return false

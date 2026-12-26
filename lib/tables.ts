@@ -1,6 +1,7 @@
 import 'server-only'
+import { homeOf } from '@/lib/after-dark'
 import { z } from 'zod'
-import { findMatch, visibleTo } from '@/lib/activity'
+import { findMatch, townFor } from '@/lib/activity'
 import { allowanceOf, spendMessage } from '@/lib/allowance'
 import { whereTo } from '@/lib/chat/whereto'
 import { buildTable, LAST, type AtTable } from '@/lib/chat/table-prompt'
@@ -49,7 +50,7 @@ const gone = () => new ApiError(409, 'moved_on', 'They’ve moved on. You just m
 const same = (one: readonly string[], other: readonly string[]) => one.length === other.length && one.every((slug) => other.includes(slug))
 
 async function castOf(user: User, { who }: Pick<Going, 'who'>): Promise<Spirit[]> {
-  const people = await db.spirit.findMany({ where: { slug: { in: [...who] }, ...visibleTo(user) } })
+  const people = await db.spirit.findMany({ where: { slug: { in: [...who] }, ...townFor(user) } })
   const cast = who.flatMap((slug) => people.find((person) => person.slug === slug) ?? [])
   if (cast.length !== who.length) throw gone()
   return cast
@@ -84,11 +85,12 @@ const withLines = { lines: { orderBy: { seq: 'asc' } } } as const
  */
 export async function meet(user: User, slug: string, now = new Date()): Promise<TableDto> {
   const { id: matchId, spirit } = await findMatch(user, slug)
+  if (homeOf(spirit)) throw new ApiError(409, 'only_after_dark', `${spirit.name} never comes into town.`)
   const time = townTime(now, user.timezone)
   const plans = await plansOn(time.day)
   const key = { userId_key: { userId: user.id, key: `out:${slug}` } }
   const [mine, since] = await Promise.all([db.townTable.findUnique({ where: key, include: withLines }), lastSceneAt(user, slug, now)])
-  const recent = await db.message.findMany({ where: { matchId, dark: false, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null }, createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 10, select: { role: true, text: true, offer: true } })
+  const recent = await db.message.findMany({ where: { matchId, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null }, createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 10, select: { role: true, text: true, offer: true } })
   // Having set off again since then is a new scene.
   const setOff = recent.map(({ offer }) => goOf(offer)).find((go) => go !== null)
   const talked = recent.some(({ role }) => role === 'USER')
@@ -261,7 +263,7 @@ async function write(user: User, table: TownTable, cast: Spirit[], lines: AtTabl
     db.townTie.findFirst({ where: { a: { in: slugs }, b: { in: slugs } } }),
     db.match.findMany({ where: { userId: user.id, spirit: { slug: { in: slugs } } }, select: { closeness: true, spirit: { select: { slug: true } } } }),
     table.via
-      ? db.message.findMany({ where: { match: { userId: user.id, spirit: { slug: table.via } }, dark: false, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null } }, orderBy: { createdAt: 'desc' }, take: 8, select: { role: true, text: true } })
+      ? db.message.findMany({ where: { match: { userId: user.id, spirit: { slug: table.via } }, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null } }, orderBy: { createdAt: 'desc' }, take: 8, select: { role: true, text: true } })
       : [],
   ])
   const place = spotOf(placeOf(table), cast[0].name)

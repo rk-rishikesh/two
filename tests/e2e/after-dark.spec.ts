@@ -2,9 +2,13 @@ import { enter, expect, replied, say, test } from './fixtures'
 
 const chips = (page: Parameters<typeof enter>[0]) => page.getByTestId('chips').getAttribute('data-chips').then(Number)
 
-test('the night quarter opens for adults only', async ({ page }) => {
+test('the island across the bridge opens for adults only', async ({ page }) => {
   await enter(page, '/', { asked: false })
-  await page.getByRole('link', { name: 'After Dark, 18+' }).click()
+  const look = page.getByRole('button', { name: 'Look across the bridge' })
+  if (await look.isVisible()) await look.click()
+  const island = page.getByRole('link', { name: 'After Dark, 18+' })
+  await expect(island).toBeInViewport()
+  await island.click()
   await expect(page.getByRole('heading', { name: 'After Dark' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Places in After Dark' })).toHaveCount(0)
   await page.getByRole('button', { name: /Come in/ }).click()
@@ -19,22 +23,24 @@ test('an evening with somebody, and goodnight', async ({ page }) => {
   await page.getByRole('button', { name: /Come in/ }).click()
   await page.getByRole('button', { name: 'Yes, I’m 18 or over' }).click()
   await page.getByRole('button', { name: /^The Rooftop/ }).click()
-  const guest = page.getByRole('button', { name: /^Spend the evening with/ }).first()
-  const name = (await guest.getAttribute('aria-label'))!.replace('Spend the evening with ', '')
-  await guest.click()
+  await page.getByRole('button', { name: 'Spend the evening with Marlowe' }).click()
   await expect(page.getByText('With you at The Rooftop')).toBeVisible()
-  await expect(page.getByRole('log')).toContainText('Look at that moon')
+  await expect(page.getByRole('log')).toContainText('Nobody takes the stairs')
   await expect(page.getByRole('button', { name: 'Meet up' })).toHaveCount(0)
-  await say(page, name, 'Is there room under that blanket?')
+  await say(page, 'Marlowe', 'Is there room under that blanket?')
   await replied(page)
-  await page.getByRole('button', { name: 'Say goodnight' }).click()
+  await page.reload()
+  await expect(page.getByRole('log')).toContainText('blanket')
+  await page.getByRole('link', { name: 'Say goodnight' }).click()
   await expect(page).toHaveURL(/after-dark$/)
-  // By day it is the ordinary chat, and nothing of it is there.
-  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: /^The Rooftop/ }).click()
+  await expect(page.getByRole('button', { name: 'Go back to Marlowe' })).toBeVisible()
+  // In the chats, but not in town.
   await page.goto('/inbox')
-  await page.getByRole('link', { name: new RegExp(name) }).first().click()
-  await expect(page.getByRole('button', { name: 'Meet up' })).toBeVisible()
-  await expect(page.getByRole('log')).not.toContainText('blanket')
+  await expect(page.getByRole('link', { name: /Marlowe/ }).first()).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Find Juno' })).toBeAttached()
+  await expect(page.getByRole('button', { name: 'Find Marlowe' })).toHaveCount(0)
 })
 
 test('a hand of blackjack moves chips, and only chips', async ({ page }) => {

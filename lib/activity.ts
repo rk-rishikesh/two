@@ -9,6 +9,9 @@ import type { StreakDto } from '@/lib/types'
 /** The town's own people, and this user's. Somebody else's do not exist as far as they can tell. */
 export const visibleTo = (user: Pick<User, 'id'>) => ({ active: true, OR: [{ ownerId: null }, { ownerId: user.id }] }) satisfies Prisma.SpiritWhereInput
 
+/** The same without the people of After Dark, who are never seen in town. */
+export const townFor = (user: Pick<User, 'id'>) => ({ ...visibleTo(user), origin: { not: 'NIGHT' } }) satisfies Prisma.SpiritWhereInput
+
 export async function findMatch(user: User, slug: string) {
   const match = await db.match.findFirst({ where: { userId: user.id, spirit: { slug, ...visibleTo(user) } }, include: { spirit: true } })
   if (!match) throw new ApiError(404, 'not_bound', 'You haven’t bonded with this Spirit yet.')

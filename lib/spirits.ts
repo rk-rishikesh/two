@@ -46,7 +46,7 @@ export async function getSpirits(): Promise<PublicSpirit[]> {
   cacheTag('spirits')
 
   const spirits = await db.spirit.findMany({
-    where: { active: true, ownerId: null },
+    where: { active: true, origin: 'TOWN' },
     orderBy: { sortOrder: 'asc' },
     include: { snaps: { where: { kind: 'STORY' }, orderBy: { sortOrder: 'asc' } } },
   })

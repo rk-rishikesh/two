@@ -80,8 +80,8 @@
   @media (min-width: 1024px) {
     .town-sheet { width: max(100cqw, 100cqh * var(--shape)); }
     .town-sheet[data-zoom="2"] { width: calc(max(100cqw, 100cqh * var(--shape)) * 1.5); }
-    .town-sheet[data-zoom="0"] { width: min(100cqw, 100cqh * var(--shape)); margin-inline: auto; }
-    .town-sheet[data-zoom="0"] :is(.island, .island-lights, [data-testid="sky"]) { mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
+    .town-sheet[data-zoom="0"] { width: min(100cqw, 100cqh * var(--shape)); margin: max(0px, (100cqh - 100cqw / var(--shape)) / 2) auto 0; }
+    .town-sheet[data-zoom="0"] :is(.island, .island-lights, [data-testid="sky"]) { mask-image: linear-gradient(to right, transparent, black 5%, black 96%, transparent), linear-gradient(transparent, black 6%, black 94%, transparent); mask-composite: intersect; }
   }
 
   /* All of the screen on a phone. On a desktop, a panel down the right side, with the town still in view next to it. */
@@ -301,4 +301,8 @@ html[data-returning] .deck:not([data-ready]) { opacity: 0; }
 @media (hover: hover) and (min-width: 1024px) {
   .tips :is(button, a):hover::after, .tips :is(button, a):focus-visible::after { content: attr(aria-label); position: absolute; left: calc(100% + 0.6rem); padding: 0.35rem 0.75rem; border-radius: 999px; background: rgb(20 18 15 / 0.9); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
 }
+/* The island across the bridge stays in the dark, with its lights on. */
+.night-island::before { content: ''; position: absolute; inset: -12% -8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 60 160 / 0.2), transparent); animation: lamps 7s ease-in-out infinite alternate; }
+.town:is([data-part="morning"], [data-part="day"]) .night-island::after { content: ''; position: absolute; inset: -30% -22%; border-radius: 50%; background: radial-gradient(closest-side, rgb(26 16 74 / 0.62) 45%, transparent); mix-blend-mode: multiply; }
+.night-island > * { z-index: 1; }
 .town-place { color: #fff; -webkit-text-stroke: 3px #0d141f; paint-order: stroke fill; }

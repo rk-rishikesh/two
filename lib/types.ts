@@ -99,7 +99,7 @@ export type PublicSpirit = {
   mapY: number
   stories: StoryFrame[]
   /** Everything but TOWN belongs to this user, and nobody else can see them. */
-  origin: 'TOWN' | 'MADE' | 'TWIN' | 'ARRIVAL'
+  origin: 'TOWN' | 'MADE' | 'TWIN' | 'ARRIVAL' | 'NIGHT'
   /** Null: lib/town.ts knows where they go. */
   routine: Routine | null
   since: string
@@ -163,14 +163,14 @@ export type InboxRow = {
   streak: StreakDto
   /** The newest unread text. */
   preview: string | null
-  /** They are on a date, and this is where. */
+  /** Set for the people of After Dark: where they are found. */
   night: NightSpotId | null
 }
 
-/** Who is out in After Dark tonight. */
-export type NightDto = { out: { slug: string; spot: NightSpotId }[] }
+/** Everybody in After Dark this user might like to meet. */
+export type NightDto = { people: PublicSpirit[] }
 
-export type ThreadDto = { slug: string; /** Set while this is a date. `messages` are only the ones from there. */ night: NightSpotId | null; streak: StreakDto; level: Level; messages: MessageDto[]; loreCount: number; /** Somebody they told this user about, who has not been met yet. */ introduction: string | null }
+export type ThreadDto = { slug: string; /** Set in After Dark: where the two of them are. */ night: NightSpotId | null; streak: StreakDto; level: Level; messages: MessageDto[]; loreCount: number; /** Somebody they told this user about, who has not been met yet. */ introduction: string | null }
 
 /** `by` thinks the user should meet `slug`. */
 export type IntroductionDto = { by: string; slug: string }

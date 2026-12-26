@@ -58,7 +58,7 @@ const pictureUrl = (slug: string, face: number, kind: 'avatar' | 'portrait') => 
 const pictureKey = (slug: string, face: number, kind: 'avatar' | 'portrait') => `generated/person-${slug}-${face}-${kind}.webp`
 
 /** Writes the row, with a plain version of them in it. `make` does the slow part. Null when that slug is taken. */
-export async function begin(user: User, dna: Dna, origin: Exclude<SpiritOrigin, 'TOWN'>, slug: string, now = new Date()): Promise<string | null> {
+export async function begin(user: User, dna: Dna, origin: Exclude<SpiritOrigin, 'TOWN' | 'NIGHT'>, slug: string, now = new Date()): Promise<string | null> {
   const age = yearsOf(dna)
   const { place } = JOBS.find(({ id }) => id === dna.job)!
   const [accent, accentAlt] = pickOne(PALETTE, Math.random)

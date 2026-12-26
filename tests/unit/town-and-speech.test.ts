@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SHEET } from '@/components/map/sheet'
+import { NIGHT_ISLAND, SHEET } from '@/components/map/sheet'
+import { nightfolk } from '@/prisma/nightfolk'
 import { SPEECH, speechLine } from '@/lib/speech'
 import { LIVES } from '@/lib/life/lives'
 import { PLACE_IDS, PLACES } from '@/lib/town'
@@ -9,16 +10,20 @@ describe('the painted town', () => {
   it('has room for the people at every place', () => {
     for (const one of PLACE_IDS) {
       const { x, y } = PLACES[one]
-      expect(x > 60 && x < SHEET.width - 60 && y > 100 && y < SHEET.height - 100, one).toBe(true)
+      expect(x > 60 && x < 1140 && y > 100 && y < SHEET.height - 100, one).toBe(true)
       for (const other of PLACE_IDS) if (one < other) expect(Math.hypot(x - PLACES[other].x, y - PLACES[other].y), `${one} and ${other}`).toBeGreaterThan(95)
     }
+  })
+  it('has After Dark across the water, and all of it on the map', () => {
+    expect(NIGHT_ISLAND.x - NIGHT_ISLAND.width / 2).toBeGreaterThan(1200)
+    expect(NIGHT_ISLAND.x + NIGHT_ISLAND.width / 2).toBeLessThan(SHEET.width)
   })
 })
 
 describe('how residents sound', () => {
-  it('is written for everybody in town, and differs', () => {
-    expect(Object.keys(SPEECH).sort()).toEqual(Object.keys(LIVES).sort())
-    expect(new Set(Object.values(SPEECH).map(({ how }) => how)).size).toBe(16)
+  it('is written for everybody, and differs', () => {
+    expect(Object.keys(SPEECH).sort()).toEqual([...Object.keys(LIVES), ...nightfolk.map(({ slug }) => slug)].sort())
+    expect(new Set(Object.values(SPEECH).map(({ how }) => how)).size).toBe(24)
     expect(speechLine('walt', 'Walt')).toContain('Now then.')
     expect(speechLine('somebody-made', 'Ana')).toBe('')
   })

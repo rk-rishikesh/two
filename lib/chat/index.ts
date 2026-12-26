@@ -1,6 +1,6 @@
 import 'server-only'
-import { findMatch, streakOf, touchMatch, visibleTo } from '@/lib/activity'
-import { NIGHT_SPOTS, nightOf } from '@/lib/after-dark'
+import { findMatch, streakOf, touchMatch, townFor } from '@/lib/activity'
+import { homeOf, NIGHT_SPOTS } from '@/lib/after-dark'
 import { spendMessage } from '@/lib/allowance'
 import { asksForVoice, asSpoken, MAX_SPOKEN_CHARS, wantsVoice } from '@/lib/chat/aloud'
 import { isClose, isComingAlong, isHeated, lastSpot, mayBeTogether } from '@/lib/chat/outings'
@@ -60,7 +60,7 @@ export async function receive(
 ): Promise<{ turn: Turn; ack: Extract<ChatEvent, { type: 'ack' }> } | { blocked: Blocked }> {
   const match = await findMatch(user, slug)
   const before = await db.message.findMany({
-    where: { matchId: match.id, kind: { in: ['TEXT', 'VOICE'] }, dark: nightOf(match) !== null },
+    where: { matchId: match.id, kind: { in: ['TEXT', 'VOICE'] } },
     orderBy: { createdAt: 'desc' },
     take: 8,
     select: { role: true, text: true },
@@ -83,7 +83,6 @@ export async function receive(
         role: 'USER',
         kind: 'TEXT',
         text: input.text,
-        dark: nightOf(match) !== null,
         openedAt: now,
       },
       include: withSnap(user.id),
@@ -101,7 +100,7 @@ export async function receive(
 /** For "try again": answers the last thing the user said without saying it twice. */
 export async function resume(user: User, slug: string): Promise<Turn> {
   const match = await findMatch(user, slug)
-  const last = await db.message.findFirst({ where: { matchId: match.id, dark: nightOf(match) !== null, OR: [{ role: 'USER' }, { kind: 'TEXT' }, { voice: { isNot: null } }] }, orderBy: { createdAt: 'desc' }, select: { role: true, createdAt: true } })
+  const last = await db.message.findFirst({ where: { matchId: match.id, OR: [{ role: 'USER' }, { kind: 'TEXT' }, { voice: { isNot: null } }] }, orderBy: { createdAt: 'desc' }, select: { role: true, createdAt: true } })
   if (last?.role !== 'USER') throw new ApiError(409, 'nothing_to_answer', 'There’s nothing waiting for an answer.')
   return { user, match, answering: last.createdAt }
 }
@@ -111,7 +110,7 @@ const MORE_MS = 3 * 60_000
 /** One more text after an answer, when the user is quiet. Once, and never on top of a button, a voice note or bad news. */
 export async function addMore(user: User, slug: string, now = new Date()): Promise<Turn> {
   const match = await findMatch(user, slug)
-  const [last, before] = await db.message.findMany({ where: { matchId: match.id, dark: nightOf(match) !== null }, orderBy: { createdAt: 'desc' }, take: 2, select: { role: true, kind: true, text: true, offer: true, createdAt: true } })
+  const [last, before] = await db.message.findMany({ where: { matchId: match.id }, orderBy: { createdAt: 'desc' }, take: 2, select: { role: true, kind: true, text: true, offer: true, createdAt: true } })
   const fits = match.spirit.format !== 'CARDS' && last?.role === 'SPIRIT' && last.kind === 'TEXT' && !last.offer && now.getTime() - last.createdAt.getTime() < MORE_MS && before?.role === 'USER' && !isHeavy(before.text ?? '')
   if (!fits) throw new ApiError(409, 'nothing_to_add', 'They have said what they wanted to say.')
   return { user, match, after: last.createdAt }
@@ -125,22 +124,20 @@ async function isLate({ match, answering, after }: Turn, tx: Tx = db): Promise<b
 }
 
 export async function conversation({ user, match }: Turn) {
-  const dark = nightOf(match) !== null
   const [messages, vault, turnCount] = await Promise.all([
     db.message.findMany({
-      where: { matchId: match.id, dark },
+      where: { matchId: match.id },
       orderBy: { createdAt: 'desc' },
       take: 40,
       include: { snap: { select: { caption: true, status: true } } },
     }),
     db.vaultItem.findMany({
-      // By day, nothing from a date is brought up.
-      where: { userId: user.id, spiritId: match.spiritId, kind: 'LORE', ...(!dark && { message: { dark: false } }) },
+      where: { userId: user.id, spiritId: match.spiritId, kind: 'LORE' },
       orderBy: { createdAt: 'desc' },
       take: 40,
       include: { message: { select: { role: true, text: true } } },
     }),
-    db.message.count({ where: { matchId: match.id, role: 'USER', dark } }),
+    db.message.count({ where: { matchId: match.id, role: 'USER' } }),
   ])
   const deck = deckOf(match.spirit.deck)
   const history = messages.reverse().flatMap((message): Line[] => {
@@ -176,7 +173,7 @@ export async function whatsOn({ user, match }: { user: User; match: { spirit: { 
   const plans = await plansOn(time.day)
   const doing = whereIs(match.spirit, time, plans)
   if (!doing) return undefined
-  const [others, story, life, tables] = await Promise.all([db.spirit.findMany({ where: { ...visibleTo(user), id: { not: match.spiritId } }, select: { slug: true, name: true, district: true, routine: true } }), lastStory(user, match.spiritId), lifeOf(user, match.spirit.slug, time), tablesWith(user, match.spirit.slug, time, at)])
+  const [others, story, life, tables] = await Promise.all([db.spirit.findMany({ where: { ...townFor(user), id: { not: match.spiritId } }, select: { slug: true, name: true, district: true, routine: true } }), lastStory(user, match.spiritId), lifeOf(user, match.spirit.slug, time), tablesWith(user, match.spirit.slug, time, at)])
   const here = others.filter((other) => whereIs(other, time, plans)?.place === doing.place).map(({ name }) => name)
   return [
     `RIGHT NOW: it is ${spoken(time)} in town, about ${time.hour}:00, ${weatherIn(time)}. You are at ${PLACES[doing.place].name}, ${doing.doing}.${here.length ? ` ${here.join(' and ')} ${here.length > 1 ? 'are' : 'is'} here too.` : ''} This is true, so never say you are somewhere else. Bring it up when it fits, not every time.`,
@@ -212,7 +209,7 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
   try {
     const { history, lore, turnCount } = await conversation(turn)
     // On a date. Not while they are having a hard time, or when a child has come up: then this is a friend who happens to be there.
-    const spot = nightOf(match)
+    const spot = homeOf(spirit)
     const mine = history.filter(({ role }) => role === 'user').slice(-6)
     const romance = spot !== null && !isHeavy(mine.at(-1)?.text ?? '') && !mine.some(({ text }) => mentionsMinor(text))
     // Someone is flirting with a friend, or pushing on a date. The answer is read in full before any of it is shown.
@@ -377,7 +374,6 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
           role: 'SPIRIT',
           kind: note ? 'VOICE' : 'TEXT',
           text,
-          dark: spot !== null,
           ...(note && { voice: { create: note } }),
           offer: beside && !asked ? todo : coming ? (heading ? `go:${heading}` : 'go') : asked === 'undressed' ? null : asked,
           // On screen is read. A voice note is not heard until it is played.

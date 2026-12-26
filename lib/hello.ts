@@ -1,4 +1,5 @@
 import 'server-only'
+import { homeOf, NIGHT_SPOTS, type NightSpotId } from '@/lib/after-dark'
 import { whatsOn } from '@/lib/chat'
 import { openerFor, timeOnly } from '@/lib/chat/openers'
 import { buildMessages, tidyReply } from '@/lib/chat/prompt'
@@ -7,7 +8,7 @@ import { db } from '@/lib/db'
 import type { Spirit, User } from '@/lib/generated/prisma/client'
 import { aiMode, complete, forJob } from '@/lib/llm'
 import { moderate } from '@/lib/safety'
-import { isComeOn, mentionsMinor } from '@/lib/safety/rules'
+import { goesTooFar, isComeOn, mentionsMinor } from '@/lib/safety/rules'
 import { lastTableWith } from '@/lib/tables'
 import { toTaste } from '@/lib/taste'
 import { townTime } from '@/lib/town'
@@ -18,7 +19,8 @@ const PATIENCE_MS = 5_000
 
 /** The first thing someone says to someone new. Falls back to the line everybody used to get. */
 export async function hello(user: User, spirit: Spirit): Promise<string> {
-  const written = aiMode() !== 'live' ? null : await Promise.race([write(user, spirit).catch(() => null), new Promise<null>((resolve) => setTimeout(resolve, PATIENCE_MS, null))])
+  const spot = homeOf(spirit)
+  const written = aiMode() !== 'live' ? null : await Promise.race([(spot ? greetAtNight(user, spirit, spot) : write(user, spirit)).catch(() => null), new Promise<null>((resolve) => setTimeout(resolve, PATIENCE_MS, null))])
   return written ?? spirit.greeting
 }
 
@@ -57,4 +59,28 @@ async function write(user: User, spirit: Spirit): Promise<string | null> {
   const text = tidyReply(answer, spirit.name)
   if (!text || text.length > 260 || isComeOn(text) || mentionsMinor(text) || !(await moderate(text)).ok) return null
   return text
+}
+
+/** Somebody just walked up to them in After Dark. */
+async function greetAtNight(user: User, spirit: Spirit, spot: NightSpotId): Promise<string | null> {
+  const answer = await complete(
+    {
+      messages: buildMessages({
+        persona: spirit.systemPrompt,
+        speech: speechLine(spirit.slug, spirit.name),
+        name: spirit.name,
+        reader: false,
+        taste: user.tasteAt ? toTaste(user) : null,
+        evening: { scene: NIGHT_SPOTS[spot].scene, open: true },
+        lore: [],
+        history: [],
+      }),
+      maxTokens: 120,
+      temperature: 1,
+      signal: AbortSignal.timeout(PATIENCE_MS),
+    },
+    forJob('friendly'),
+  )
+  const text = tidyReply(answer, spirit.name)
+  return text && text.length <= 260 && !goesTooFar(text) && !mentionsMinor(text) && (await moderate(text)).ok ? text : null
 }

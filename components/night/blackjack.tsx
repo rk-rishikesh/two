@@ -8,21 +8,21 @@ import { deal, double, faceOf, hit, isRed, mayDouble, nameOf, paysBack, shuffled
 import { chance, isBroke } from '@/lib/casino/chips'
 
 const SAYS: Record<Outcome, readonly string[]> = {
-  blackjack: ['Blackjack! My friend, I nearly dropped the deck.', 'Blackjack. Who sent you, and why do they hate me?'],
-  win: ['Yours. Take it before the house changes its mind.', 'You win, my friend. Again? No? Again.'],
-  push: ['A tie. Nobody cries, nobody dances.', 'Even. Your chips go home with you.'],
-  lose: ['The house takes it. The house feels terrible, I promise.', 'Mine, this time. You should have seen your face.'],
-  bust: ['Too many. One card less and I’d be crying.', 'Over! I told my cousin the same thing for years.'],
+  blackjack: ['Blackjack. And I wasn’t even cheating for you.', 'Twenty-one, first try. You should be on the stage.'],
+  win: ['Yours. I’d applaud, but I’m holding the deck.', 'You win, and I am secretly delighted. Again?'],
+  push: ['A tie. The least magical of all outcomes.', 'Even. Your chips reappear, as if nothing happened.'],
+  lose: ['The house takes it. The house apologises.', 'Mine. For my next trick, I give you another chance.'],
+  bust: ['Too many. I’ve had doves behave like that.', 'Over. One card less and I’d have thrown you a rose.'],
 }
 const pick = (lines: readonly string[]) => lines[Math.floor(chance() * lines.length)]
-const TITLES: Record<Outcome, string> = { blackjack: 'Blackjack', win: 'You win', push: 'A tie', lose: 'Omar wins', bust: 'Over 21' }
+const TITLES: Record<Outcome, string> = { blackjack: 'Blackjack', win: 'You win', push: 'A tie', lose: 'Cassius wins', bust: 'Over 21' }
 
 export function Blackjack({ onClose }: { onClose: () => void }) {
   const { chips, change } = usePurse()
   const [size, setSize] = useState(25)
   const [bet, setBet] = useState(0)
   const [hand, setHand] = useState<Hand | null>(null)
-  const [says, setSays] = useState('Sit, my friend, sit. Get closer to 21 than me. That’s all there is to it.')
+  const [says, setSays] = useState('Sit, sit. Get closer to 21 than I do, without going over. That’s the whole trick.')
   const playing = hand !== null && hand.outcome === null
 
   const show = (next: Hand) => {
@@ -41,11 +41,11 @@ export function Blackjack({ onClose }: { onClose: () => void }) {
   const again = hand?.outcome ? hand.bet : 0
 
   return (
-    <CasinoTable label="Blackjack" dealer="omar" says={says} onClose={onClose}>
+    <CasinoTable label="Blackjack" dealer="night-cassius" says={says} onClose={onClose}>
       <div className="felt flex min-h-[19rem] flex-col justify-center gap-5 p-4 lg:min-h-[27rem] lg:p-7">
         {hand ? (
           <>
-            <Row label="Omar" cards={hand.dealer} hidden={playing} />
+            <Row label="Cassius" cards={hand.dealer} hidden={playing} />
             <Row label="You" cards={hand.player} />
             {hand.outcome && (
               <p className="text-center text-lg font-bold lg:text-2xl" data-testid="outcome" data-outcome={hand.outcome}>

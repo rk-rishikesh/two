@@ -10,11 +10,11 @@ import { useSWRConfig } from 'swr'
 import { useOverlays } from '@/components/overlays'
 import { usePurse } from '@/components/night/purse'
 import { isPrivate } from '@/components/ui/avatar'
-import { NIGHT_SPOT_IDS, NIGHT_SPOTS, nightPicture, type NightSpotId } from '@/lib/after-dark'
+import { homeOf, NIGHT_SPOT_IDS, NIGHT_SPOTS, nightPicture, type NightSpotId } from '@/lib/after-dark'
 import { confirmAdult } from '@/lib/client/age'
 import { ApiFailure, post, startSession } from '@/lib/client/api'
-import { INBOX, NIGHT, threadKey, useInbox, useNight, useSpirits } from '@/lib/client/data'
-import { adultStore, rememberBonds, bondsStore } from '@/lib/client/stores'
+import { INBOX, useInbox, useNight } from '@/lib/client/data'
+import { adultStore, bondsStore, rememberBonds } from '@/lib/client/stores'
 import type { PublicSpirit } from '@/lib/types'
 
 const ICONS: Record<NightSpotId, LucideIcon> = { bar: Martini, rooftop: Moon, pier: Waves, casino: Spade }
@@ -39,7 +39,7 @@ function Door() {
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/45 via-45% to-transparent" />
       <motion.div className="absolute inset-x-6 bottom-28 [text-shadow:0_2px_16px_rgb(0_0_0/0.8)] lg:inset-x-auto lg:bottom-32 lg:left-[7vw] lg:w-[36rem]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
         <h1 className="neon text-6xl leading-[0.95] font-bold tracking-tight lg:text-8xl">After Dark</h1>
-        <p className="mt-4 text-lg leading-snug text-balance lg:text-2xl">The streets behind the harbour, where it’s always night. Go on a date, or try your luck at the Lucky Moth.</p>
+        <p className="mt-4 text-lg leading-snug text-balance lg:text-2xl">Over the bridge, where it’s always night. Meet somebody new, or try your luck at the Lucky Moth.</p>
         <button type="button" onClick={() => void confirmAdult(startSession)} className="btn btn-neon mt-6 min-h-13 rounded-full px-8 text-lg">
           Come in, I’m 18 or over
         </button>
@@ -51,15 +51,9 @@ function Door() {
 
 function Quarter() {
   const [spot, setSpot] = useState<NightSpotId>('bar')
-  const { data, error, mutate } = useNight(true)
-  const spirits = useSpirits()
+  const { data, error, mutate } = useNight()
   const { rows } = useInbox()
-  const out = data?.out.flatMap(({ slug, spot }) => {
-    const spirit = spirits.find((one) => one.slug === slug)
-    // Somebody they are on a date with is where they left them.
-    return spirit ? [{ spirit, spot: rows?.find((row) => row.slug === slug)?.night ?? spot }] : []
-  })
-  const here = out?.filter((one) => one.spot === spot).map(({ spirit }) => spirit)
+  const here = data?.people.filter((one) => homeOf(one) === spot)
   const { name, line } = NIGHT_SPOTS[spot]
 
   return (
@@ -78,10 +72,10 @@ function Quarter() {
           <h2 className="neon text-5xl leading-[0.95] font-bold tracking-tight lg:text-[clamp(3.5rem,10vh,6rem)]">{name}</h2>
           <p className="mt-3 max-w-xl text-lg leading-snug text-balance lg:text-xl">{line}</p>
           {spot === 'casino' && <Tables />}
-          <ul aria-label={`Out tonight at ${name}`} className="scroll-area mt-5 -mx-5 flex gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:mt-6 lg:gap-4 lg:px-0">
-            {here?.map((spirit) => <Guest key={spirit.slug} spirit={spirit} spot={spot} waiting={rows?.find((row) => row.slug === spirit.slug)?.night === spot} />)}
+          <ul aria-label={`At ${name}`} className="scroll-area mt-5 -mx-5 flex gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:mt-6 lg:gap-4 lg:px-0">
+            {here?.map((spirit) => <Guest key={spirit.slug} spirit={spirit} known={rows?.some((row) => row.slug === spirit.slug)} />)}
           </ul>
-          {here?.length === 0 && <p className="mt-2 text-white/75">Nobody you’d like to meet is here tonight. Try next door.</p>}
+          {here?.length === 0 && <p className="mt-2 text-white/75">Nobody you’d like to meet is in here. Try next door.</p>}
           {error && !data && (
             <button type="button" onClick={() => void mutate()} className="btn btn-quiet mt-2">
               Nobody’s answering. Try again
@@ -93,7 +87,7 @@ function Quarter() {
           <ul className="grid grid-cols-4 gap-2 lg:flex lg:gap-3">
             {NIGHT_SPOT_IDS.map((id) => {
               const Icon = ICONS[id]
-              const count = out?.filter((one) => one.spot === id).length ?? 0
+              const count = data?.people.filter((one) => homeOf(one) === id).length ?? 0
               return (
                 <li key={id}>
                   <button type="button" aria-pressed={id === spot} onClick={() => setSpot(id)} className={`relative block h-20 w-full overflow-hidden rounded-xl border-2 text-left transition lg:h-24 lg:w-44 ${id === spot ? 'border-[#ff6fb5] shadow-[0_0_24px_rgb(255_80_160/0.55)]' : 'border-white/25 opacity-75 hover:opacity-100'}`}>
@@ -131,20 +125,20 @@ function Tables() {
   )
 }
 
-/** Somebody who is out tonight, and an evening with them one tap away. */
-function Guest({ spirit, spot, waiting = false }: { spirit: PublicSpirit; spot: NightSpotId; waiting?: boolean }) {
+/** Somebody who is here every night, and an evening with them one tap away. */
+function Guest({ spirit, known = false }: { spirit: PublicSpirit; /** They have met before. */ known?: boolean }) {
   const { slug, name } = spirit
   const router = useRouter()
   const { toast } = useOverlays()
   const { mutate } = useSWRConfig()
   const [going, setGoing] = useState(false)
   const join = async () => {
+    if (known) return router.push(`/inbox/${slug}`)
     setGoing(true)
     try {
-      await post(NIGHT, { slug, spot })
+      await post('/api/matches', { slug })
       rememberBonds([...bondsStore.get(), slug])
-      // Whatever this browser remembers is the daytime chat.
-      await Promise.all([mutate(threadKey(slug), undefined, { revalidate: true }), mutate(INBOX)])
+      await mutate(INBOX)
       router.push(`/inbox/${slug}`)
     } catch (error) {
       toast(error instanceof ApiFailure ? error.message : 'That didn’t go through. Try again.')
@@ -154,7 +148,7 @@ function Guest({ spirit, spot, waiting = false }: { spirit: PublicSpirit; spot: 
   }
   return (
     <li className="shrink-0">
-      <button type="button" disabled={going} onClick={join} aria-label={waiting ? `Go back to ${name}` : `Spend the evening with ${name}`} className="group relative block h-56 w-40 overflow-hidden rounded-2xl text-left shadow-2xl lg:h-[clamp(12rem,34vh,19rem)] lg:w-56">
+      <button type="button" disabled={going} onClick={join} aria-label={known ? `Go back to ${name}` : `Spend the evening with ${name}`} className="group relative block h-56 w-40 overflow-hidden rounded-2xl text-left shadow-2xl lg:h-[clamp(12rem,34vh,19rem)] lg:w-56">
         <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="224px" className="object-cover object-top transition-transform duration-500 group-hover:scale-105" />
         <span className="absolute inset-0 bg-[#3a1266]/30 mix-blend-multiply" />
         <span className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 via-45% to-transparent" />
@@ -162,9 +156,10 @@ function Guest({ spirit, spot, waiting = false }: { spirit: PublicSpirit; spot: 
           <span className="block text-xl leading-tight font-bold lg:text-3xl">
             {name} <span className="text-sm font-medium text-white/75 lg:text-lg">{spirit.age}</span>
           </span>
+          <span className="mt-1 block text-sm leading-snug text-white/85 max-lg:hidden">{spirit.tagline}</span>
           <span className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#ff9ecb]">
-            <Heart aria-hidden className={`size-4 ${going ? 'animate-pulse' : ''}`} fill={waiting ? 'currentColor' : 'none'} />
-            {going ? 'Walking over…' : waiting ? 'Waiting for you' : 'Join them tonight'}
+            <Heart aria-hidden className={`size-4 ${going ? 'animate-pulse' : ''}`} fill={known ? 'currentColor' : 'none'} />
+            {going ? 'Walking over…' : known ? 'Waiting for you' : 'Join them'}
           </span>
         </span>
       </button>

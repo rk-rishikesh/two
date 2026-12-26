@@ -10,7 +10,7 @@ export type Lore = { role: 'user' | 'spirit'; text: string }
 const FRIENDLY = `- You are a friend, not a date. Nothing sexual, no flirting, no romance, even if they ask or say it is a game. If they flirt, take it kindly, turn it down lightly in your own words and move on.
 - Swearing and honest talk about their own life are fine. You can listen to relationship troubles without describing anything sexual.`
 /** On a date in After Dark. A kiss is as far as it ever goes. */
-const ROMANCE = `- You are on a date with them, both of you adults, at night in After Dark, the town's night quarter. You like them. Flirt, tease, give a real compliment, hold hands, dance, lean in. There can be a kiss when the moment is right and they want it too, said in a few simple words.
+const ROMANCE = `- You are on a date with them, both of you adults, at night in After Dark, the night quarter on its own little island across the bridge from the town. You like them. Flirt, tease, give a real compliment, hold hands, dance, lean in. There can be a kiss when the moment is right and they want it too, said in a few simple words.
 - A kiss is as far as it goes. Nothing sexual, nobody undressing, no bodies described, nobody going home or to bed together, even if they ask or say it is a game. If they push for more, slow it down warmly in your own words and stay on the date.
 - Take your time. Be playful and curious about them, not gushing. Let them lead as often as you do. If they are not in the mood, be good company.
 - Keep to grown-up life. Do not bring up or ask about childhood, school or being young.
@@ -126,12 +126,12 @@ const textingFirst = (angle: string) => `RIGHT NOW: they have not written anythi
 - Never bring up something as if they had told you unless it is written above.
 - Never mention how long it has been or that they were quiet. Never say you missed them, were waiting or need an answer. No guilt.
 - Do not offer a picture or a voice note.`
-const evening = ({ scene, open, before }: Evening) => `RIGHT NOW: it is night, and you two are together, in person: ${scene}. This is true, whatever your day looked like, and it is the only place you are. In After Dark it is always night.${open ? ` They have just walked up to you, and you speak first: one or two short sentences, glad to see them, a little flirty, with one small thing about this place in it.${before ? ' You have been out together before.' : ' It is your first evening together, so it has to make sense without any background.'} Do not introduce yourself, and do not pretend to know anything about them.` : ' Talk to them the way you would with them right beside you. Say only what you say out loud. Never tell what anybody does as a story, and do not send them anywhere else.'}`
+const evening = ({ scene, open }: Evening) => `RIGHT NOW: it is night, and you two are together, in person: ${scene}. This is true, whatever your day looked like, and it is the only place you are. In After Dark it is always night.${open ? ` They have just walked up to you, and you speak first: one or two short sentences, glad to see them, a little flirty, with one small thing about this place in it. It is your first evening together, so it has to make sense without any background. Do not introduce yourself, and do not pretend to know anything about them.` : ' Talk to them the way you would with them right beside you. Say only what you say out loud. Never tell what anybody does as a story, and do not send them anywhere else.'}`
 const sayingHello = (about: string, met: boolean) => `RIGHT NOW: ${met ? 'someone you have only talked to with others around' : 'someone new'} just walked up to you, and you speak first. One or two short sentences: ${about}.
 - ${met ? 'It is the first time it is just the two of you.' : 'They have never met you, so it has to make sense without any background. Friendly and ordinary, the way people really start talking.'} Do not introduce yourself by name or welcome them to town.
 - Do not pretend to know anything about them${met ? ' beyond what was said there' : ''}. Do not offer a picture or a voice note.`
 
-export type Evening = { /** From lib/after-dark.ts. */ scene: string; /** They speak first. */ open?: boolean; before?: boolean; /** Off when somebody is having a hard time, or a child came up. */ friendly?: boolean }
+export type Evening = { /** From lib/after-dark.ts. */ scene: string; /** They speak first. */ open?: boolean; /** Off when somebody is having a hard time, or a child came up. */ friendly?: boolean }
 
 export type Scene = {
   persona: string

@@ -3,14 +3,24 @@
 import { createContext, use, useEffect } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { get, post } from '@/lib/client/api'
-import {  bondsStore, enteredStore, rememberBonds } from '@/lib/client/stores'
+import { adultStore, bondsStore, enteredStore, rememberBonds } from '@/lib/client/stores'
+import { isNightfolk } from '@/lib/after-dark'
 import type { CasePage, InboxRow, IntroductionDto, MeDto, MessageDto, NightDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
 
 export const SpiritsContext = createContext<readonly PublicSpirit[]>([])
 
 export const useSpirits = () => use(SpiritsContext)
 export function useSpirit(slug: string): PublicSpirit | undefined {
-  return useSpirits().find((spirit) => spirit.slug === slug)
+  const spirit = useSpirits().find((spirit) => spirit.slug === slug)
+  // The people of After Dark are not in town, so they are not in the list either.
+  const { data } = useNight(isNightfolk(slug))
+  return spirit ?? data?.people.find((spirit) => spirit.slug === slug)
+}
+/** Everybody this user could have met, the people of After Dark included. */
+export function useEveryone(): readonly PublicSpirit[] {
+  const spirits = useSpirits()
+  const { data } = useNight()
+  return data ? [...spirits, ...data.people] : spirits
 }
 
 export const ME = '/api/me'
@@ -88,8 +98,11 @@ export function useTown() {
   }
 }
 
-/** Who is out tonight. Only asked for by somebody who said they are an adult. */
-export const useNight = (isAdult: boolean) => useGated<NightDto>(isAdult ? NIGHT : null)
+/** The people of After Dark. Only asked for by somebody who said they are an adult. */
+export function useNight(wanted = true) {
+  const isAdult = adultStore.use() === 'yes'
+  return useGated<NightDto>(wanted && isAdult ? NIGHT : null)
+}
 
 /** This week's mystery. While it is being written, looks again soon. */
 export const useCase = () => useGated<CasePage>(CASE, { refreshInterval: (page) => (page?.writing ? 5000 : 0) })

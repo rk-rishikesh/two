@@ -9,7 +9,7 @@ import { Chatter } from '@/components/town/chatter'
 import { CaseCard, CaseMark, CaseZone } from '@/components/town/case-card'
 import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
-import { SHEET } from '@/components/map/sheet'
+import { NIGHT_ISLAND, SHEET } from '@/components/map/sheet'
 import { Sky } from '@/components/map/sky'
 import { useOverlays } from '@/components/overlays'
 import { Avatar } from '@/components/ui/avatar'
@@ -31,9 +31,9 @@ const ICONS: Record<PlaceId, LucideIcon> = {
 const SKY: Record<Weather, LucideIcon> = { clear: Sun, cloudy: Cloud, 'light rain': CloudDrizzle, 'heavy rain': CloudRain, fog: CloudFog, windy: Wind }
 const at = ({ x, y }: { x: number; y: number }): CSSProperties => ({ left: `${(x / SHEET.width) * 100}%`, top: `${(y / SHEET.height) * 100}%` })
 /** How far from a place a tap still means that place, as a share of the sheet's width. */
-const NEAR = 0.075
-/** How many pixels wide the whole town is on a phone, from all of it to one street. On a desktop: the whole island, a full window, and closer (see .town-sheet). */
-const ZOOMS = [900, 1280, 1800]
+const NEAR = 0.052
+/** How many pixels wide the whole town is on a phone, from all of it to one street. On a desktop: everything, a full window, and closer (see .town-sheet). */
+const ZOOMS = [1294, 1840, 2588]
 const START = 1
 const PIP: Partial<Record<InboxRow['status'], string>> = {
   'new-cards': 'var(--color-deck)',
@@ -57,6 +57,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null)
   /** What the middle of the screen is looking at, as a share of the sheet. */
   const middle = useRef({ x: 500 / SHEET.width, y: 485 / SHEET.height })
+  const started = useRef(false)
   const drag = useMouseDrag(frame)
   const scene = useCase().data?.case?.place
   const spirit = spirits.find((item) => item.slug === picked)
@@ -64,17 +65,23 @@ export function SpiritMap({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const view = frame.current
     if (!view) return
+    // A desktop has room for the town and the island across the bridge.
+    if (!started.current && view.clientWidth >= 1024) middle.current.x = 0.5
+    started.current = true
     view.scrollLeft = middle.current.x * view.scrollWidth - view.clientWidth / 2
     view.scrollTop = middle.current.y * view.scrollHeight - view.clientHeight / 2
   }, [zoom])
 
+  const lookAt = ({ x, y }: { x: number; y: number }) => {
+    const view = frame.current
+    view?.scrollTo({ left: (x / SHEET.width) * view.scrollWidth - view.clientWidth / 2, top: (y / SHEET.width) * view.scrollWidth - view.clientHeight * 0.4, behavior: 'smooth' })
+  }
   const goTo = (slug: string) => {
     const person = spirits.find((item) => item.slug === slug)
     const place = time && person && whereIs(person, time, plans)?.place
-    const view = frame.current
     setPicked(slug)
     // The card covers the bottom, so the person goes above the middle.
-    if (place && view) view.scrollTo({ left: (PLACES[place].x / SHEET.width) * view.scrollWidth - view.clientWidth / 2, top: (PLACES[place].y / SHEET.height) * (view.scrollWidth * SHEET.height) / SHEET.width - view.clientHeight * 0.4, behavior: 'smooth' })
+    if (place) lookAt(PLACES[place])
   }
 
   const people = spirits.map((item) => ({ spirit: item, now: time && whereIs(item, time, plans) }))
@@ -120,10 +127,11 @@ export function SpiritMap({ children }: { children: ReactNode }) {
           {children}
           {time && <Sky weather={weatherIn(time)} part={time.part} />}
           {scene && (
-            <div style={at(PLACES[scene])} className="pointer-events-none absolute w-[17%] -translate-1/2">
+            <div style={at(PLACES[scene])} className="pointer-events-none absolute w-[11.8%] -translate-1/2">
               <CaseZone />
             </div>
           )}
+          <NightIsland small={zoom === 0} />
           {PLACE_IDS.map((id) => (
             <PlaceMark
               key={id}
@@ -178,9 +186,10 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
         <PaperButton />
         <ThinkingButton />
-        <Link href="/after-dark" aria-label="After Dark, 18+" className="glass relative grid size-11 place-items-center rounded-full text-[#ff9ecb] shadow-[0_0_18px_rgb(255_80_160/0.45)]">
+        {/* On a phone the island is off to the side. This only looks over there: going is a tap on it. */}
+        <button type="button" onClick={() => lookAt(NIGHT_ISLAND)} aria-label="Look across the bridge" className="glass relative grid size-11 place-items-center rounded-full text-[#ff9ecb] lg:hidden">
           <MoonStar aria-hidden className="size-5" />
-        </Link>
+        </button>
         <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Imagine someone" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
           <UserRoundPlus aria-hidden className="size-5" />
         </button>
@@ -225,6 +234,23 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** After Dark, over the bridge. It is night there whatever the time is in town, and all of it is the way in. */
+function NightIsland({ small }: { small: boolean }) {
+  return (
+    <Link
+      href="/after-dark"
+      aria-label="After Dark, 18+"
+      draggable={false}
+      style={{ ...at(NIGHT_ISLAND), width: `${(NIGHT_ISLAND.width / SHEET.width) * 100}%`, height: `${(NIGHT_ISLAND.height / SHEET.height) * 100}%` }}
+      className="night-island group absolute z-[5] flex -translate-1/2 justify-center"
+    >
+      <span className={`neon absolute bottom-[88%] flex items-center gap-2 leading-none font-bold tracking-tight whitespace-nowrap transition-transform group-hover:scale-105 ${small ? 'text-xl' : 'text-2xl lg:text-3xl'}`}>
+        After Dark <span className="rounded-full border border-current px-1.5 py-1 text-[0.6875rem] leading-none tracking-normal">18+</span>
+      </span>
+    </Link>
   )
 }
 

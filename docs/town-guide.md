@@ -68,11 +68,10 @@ One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they
 
 ## After Dark
 
-The moon button on the map leads to the night quarter ([components/night/after-dark.tsx](../components/night/after-dark.tsx)), where it is always night. It asks for an adult at the door, and the server checks again on every request.
+After Dark is the small island across the bridge, on the right of the map ([components/night/after-dark.tsx](../components/night/after-dark.tsx)), where it is always night. On a phone the moon button looks over there. It asks for an adult at the door, and the server checks again on every request.
 
-- **Dates.** Residents of 25 and older who are single are out each night, spread over four places ([lib/after-dark.ts](../lib/after-dark.ts)). Joining one starts an evening ([lib/nights.ts](../lib/nights.ts)): flirting, dancing and a kiss are fine, and nothing goes further. The prompt says so, and every reply is read in full before any of it is shown. One that goes too far is replaced.
-- **Two sides that never mix.** What is said on a date is kept apart from the daytime chat, saved lines included. "Say goodnight" goes back to being friends.
-- **Never a date** with the user's own twin or anyone in a couple. When a child comes up or somebody is having a hard time, the reply is a friend's.
+- **Its own people.** Eight characters, two in each place, all 30 or older ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, in the paper, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws their portraits.
+- **Dates.** Flirting, dancing and a kiss are fine, and nothing goes further. The prompt says so, and every reply is read in full before any of it is shown. One that goes too far is replaced. When a child comes up or somebody is having a hard time, the reply is a friend's.
 - **No pictures** can be asked for or sent there.
 - **The Lucky Moth.** Blackjack and roulette ([lib/casino](../lib/casino)) with play chips: 500 a day for free, and more on the house for whoever runs out. They live in the browser, cannot be bought or cashed out, and have nothing to do with credits.
 
@@ -142,6 +141,6 @@ Each picture is made up and drawn fresh, up to ten a day per person. With `NEW_P
 ## Adding to it
 
 - **Each character has a `format`.** `MESSENGER` has bubbles and reactions. `CARDS` has a deck to draw from.
-- **Friends, not dates, by day.** Outside After Dark the prompt rules out flirting, and a reply that turns explicit is dropped before it is shown.
+- **Friends, not dates, in town.** Outside After Dark the prompt rules out flirting, and a reply that turns explicit is dropped before it is shown.
 
 To add someone for everybody, add them to `prisma/townsfolk.ts` with a district and a format, give them a routine in `lib/town.ts`, then run `pnpm db:seed`. For a placeholder picture, give them a look in `scripts/art/cast.mts` and run `pnpm placeholders <slug>`.

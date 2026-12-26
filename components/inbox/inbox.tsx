@@ -68,7 +68,7 @@ function Portrait({ row }: { row: InboxRow }) {
         </span>
         <span className="absolute inset-x-0 bottom-0 p-3.5 lg:p-4">
           <span className="block truncate text-xl leading-tight font-bold lg:text-2xl">{spirit.name}</span>
-          {row.night && <span className="block text-sm font-semibold text-[#ff9ecb]">On a date at {NIGHT_SPOTS[row.night].name}</span>}
+          {row.night && <span className="block text-sm font-semibold text-[#ff9ecb]">After Dark, {NIGHT_SPOTS[row.night].name}</span>}
           {!row.night && row.level > 0 && <span className="block text-sm text-white/75">{LEVELS[row.level].name}</span>}
           <span className="mt-1 block">
             <StatusLine status={row.status} age={now ? shortAge(row.at, now) : ''} />

@@ -5,6 +5,7 @@ import { PrismaClient } from '../lib/generated/prisma/client'
 import type { Prisma } from '../lib/generated/prisma/client'
 import type { SnapKind } from '../lib/generated/prisma/enums'
 import { POOL, sceneFor } from '../lib/snap-scenes'
+import { nightfolk } from './nightfolk'
 import { seedSpirits, type SeedSpirit } from './spirits'
 
 try {
@@ -70,6 +71,28 @@ async function main() {
       if (existing) await db.snap.update({ where: { id: existing.id }, data: snap })
       else await db.snap.create({ data: { spiritId, ...snap } })
     }
+    console.log(`seeded ${slug}`)
+  }
+
+  for (const [index, person] of nightfolk.entries()) {
+    const { slug, ...rest } = person
+    const columns: Partial<typeof rest> = { ...rest }
+    delete columns.scene
+    const media = `/media/spirits/${slug}`
+    const data = {
+      ...(columns as Omit<typeof rest, 'scene'>),
+      origin: 'NIGHT' as const,
+      // They have no place on the map. The column wants one.
+      district: 'CORNER' as const,
+      mapX: 0,
+      mapY: 0,
+      quickReplies: [],
+      sortOrder: 1000 + index,
+      active: true,
+      avatarUrl: `${media}/avatar.webp`,
+      teaserSnapUrl: `${media}/teaser.webp`,
+    }
+    await db.spirit.upsert({ where: { slug }, create: { slug, ...data }, update: data })
     console.log(`seeded ${slug}`)
   }
 }
