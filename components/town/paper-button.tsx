@@ -93,13 +93,13 @@ export function PaperCard({ talking }: { talking?: TownSceneDto }) {
   }
   const { decided, choices, about } = paper.question
   return (
-    <div data-testid="paper-card" className="mx-3 mb-2 flex items-center gap-3 rounded-2xl bg-[#dedfd8] p-3 text-[#16181d]">
+    <div data-testid="paper-card" className="mx-3 mb-2 flex items-center gap-3 newsprint p-3">
       <Newspaper aria-hidden className="size-6 shrink-0" />
       <p className="min-w-0 flex-1 leading-snug">
         <span className="block text-sm opacity-75">{decided === null ? 'In today’s paper' : 'The town has decided'}</span>
-        <span className="line-clamp-2 font-bold">{decided === null ? paper.headline : about.length ? choices[decided] : paper.headline}</span>
+        <span className="line-clamp-2 font-head text-lg leading-tight font-extrabold">{decided === null ? paper.headline : about.length ? choices[decided] : paper.headline}</span>
       </p>
-      <button type="button" onClick={() => open({ kind: 'paper' })} className="min-h-11 shrink-0 rounded-full bg-[#16181d] px-5 font-bold text-white">
+      <button type="button" onClick={() => open({ kind: 'paper' })} className="press press-dark shrink-0">
         Read
       </button>
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Caveat, Figtree } from 'next/font/google'
+import { Caveat, Figtree, Newsreader, Playfair_Display } from 'next/font/google'
 import { AppShell } from '@/components/app-shell'
 import { getSpirits } from '@/lib/spirits'
 import { ENTERED_KEY, BONDS_KEY, TASTE_KEY } from '@/lib/storage-keys'
@@ -8,6 +8,10 @@ import './globals.css'
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
 /** The notebook in The Weekly Case. */
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat', preload: false })
+
+/** The town's newspaper: its headlines, and its columns. */
+const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', preload: false })
+const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', preload: false })
 
 export const metadata: Metadata = {
   title: { default: 'Spirits.world', template: '%s · Spirits.world' },
@@ -32,7 +36,7 @@ const beforePaint = `try{var d=document.documentElement.dataset;if(localStorage.
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const spirits = await getSpirits()
   return (
-    <html lang="en" className={`${figtree.variable} ${caveat.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${caveat.variable} ${playfair.variable} ${newsreader.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
       </head>

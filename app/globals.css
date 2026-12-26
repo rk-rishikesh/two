@@ -2,6 +2,9 @@
 
 @theme inline {
   --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-head: var(--font-playfair), Georgia, serif;
+  --font-print: var(--font-newsreader), Georgia, serif;
+  --font-hand: var(--font-caveat), cursive;
 }
 
 @theme {
@@ -106,6 +109,34 @@
     font-family: var(--font-caveat), cursive;
     border-radius: 3px;
   }
+  /* Anything printed or pinned up in town. The specks are the fibres in cheap paper. */
+  .newsprint, .slip, .ledger {
+    --specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    color: #241d14;
+    font-family: var(--font-newsreader), Georgia, serif;
+  }
+  .newsprint {
+    background: var(--specks), linear-gradient(90deg, transparent 49.7%, rgb(70 45 15 / 0.13) 50%, transparent 51.2%), radial-gradient(ellipse at center, transparent 55%, rgb(120 80 30 / 0.28)), #e6dabd;
+    box-shadow: 0 2px 0 #cdbf9d, 2px 5px 0 -1px #d9ccac, 0 30px 70px rgb(0 0 0 / 0.65);
+  }
+  .slip { background: var(--specks), #f5edd8; box-shadow: 0 5px 16px rgb(40 20 0 / 0.42); }
+  .ledger {
+    --color-muted: #6a5a43;
+    --color-line: rgb(90 60 25 / 0.28);
+    --color-lit: #9a4a20;
+    background: var(--specks), linear-gradient(90deg, transparent 1.6rem, rgb(170 60 45 / 0.45) 1.6rem, rgb(170 60 45 / 0.45) calc(1.6rem + 1px), transparent calc(1.6rem + 1px)), #ede2c6;
+    box-shadow: 0 0 0 10px #5b2a1c, 0 0 0 11px #35170e, 0 30px 70px rgb(0 0 0 / 0.65);
+  }
+  .press { border: 2px solid currentColor; border-radius: 3px; padding: 0.4rem 1rem; min-height: 2.75rem; font-weight: 700; transition: background 0.15s, color 0.15s; }
+  .press:hover, .press[aria-pressed='true'], .press-dark { background: #241d14; color: #f5edd8; border-color: #241d14; }
+  .press-dark:hover { background: #43351f; }
+  /* A photograph, as a newspaper prints it. */
+  .halftone { filter: grayscale(1) sepia(0.35) contrast(1.25) brightness(1.05); mix-blend-mode: multiply; }
+  .dots { background: radial-gradient(circle, rgb(36 29 20 / 0.4) 0.7px, transparent 1px) 0 0 / 3px 3px; mix-blend-mode: multiply; }
+  .pin::before { content: ''; position: absolute; z-index: 2; top: -0.45rem; left: 50%; width: 1rem; height: 1rem; margin-left: -0.5rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, #c98f2c 55%, #7a4d0e); box-shadow: 1px 4px 4px rgb(0 0 0 / 0.5); }
+  .stamp { border: 3px solid currentColor; border-radius: 4px; color: #a8321f; font-weight: 800; mix-blend-mode: multiply; }
+  .cork { background: url(/media/town/cork.webp) center / 100% 100%; }
+  @media (min-width: 1024px) { .cork { background-image: url(/media/town/board.webp); } }
   .glass {
     background: rgb(29 26 22 / 0.82);
     border: 1px solid var(--color-line);

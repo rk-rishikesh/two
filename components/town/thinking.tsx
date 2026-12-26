@@ -1,7 +1,8 @@
 'use client'
 
-import { Cpu, X } from 'lucide-react'
-import { Dialog, useOverlays } from '@/components/overlays'
+import { Cpu } from 'lucide-react'
+import { useOverlays } from '@/components/overlays'
+import { Desk } from '@/components/town/desk'
 import { useThinking, useThoughts } from '@/lib/client/data'
 import type { ThoughtDto } from '@/lib/types'
 
@@ -47,14 +48,9 @@ export function Thinking({ onClose }: { onClose: () => void }) {
   const { data, error } = useThinking()
   const { open } = useOverlays()
   return (
-    <Dialog label="Who is thinking?" onClose={onClose} size="page" className="bg-ink">
-      <div className="scroll-area pad-top pad-bottom h-full px-5 lg:px-8">
-        <div className="flex items-center justify-between pt-2">
-          <h2 className="text-2xl font-bold">Who is thinking?</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid size-11 place-items-center rounded-full">
-            <X aria-hidden className="size-6" />
-          </button>
-        </div>
+    <Desk label="Who is thinking?" onClose={onClose}>
+      <div className="ledger mx-2.5 rounded-sm py-6 pr-4 pl-10 text-[1.0625rem] sm:pr-8 sm:pl-14 lg:py-9">
+        <h2 className="font-head text-4xl leading-tight font-black lg:text-5xl">Who is thinking?</h2>
         {!data ? (
           <p role="status" className="mt-4 text-muted">{error ? 'This didn’t load. Close it and try again.' : 'Counting…'}</p>
         ) : (
@@ -62,7 +58,7 @@ export function Thinking({ onClose }: { onClose: () => void }) {
             <p className="mt-1 leading-relaxed text-muted">
               {data.subnet ? `The residents think on Chutes, subnet ${data.subnet} of Bittensor.` : data.provider ? `The residents think through ${data.provider.replace(/^./, (letter) => letter.toUpperCase())}.` : 'No model is connected, so the residents keep to their routines.'} Every call is counted here. What was said is not kept with it.{data.hippius && ' New pictures are encrypted and kept with Hippius, subnet 75.'}
             </p>
-            <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-y-4 border-double border-current py-4 sm:grid-cols-4">
               <Figure name="Calls today" value={count(data.today.calls)} />
               <Figure name="Tokens" value={count(data.today.tokens)} />
               <Figure name="Cost" value={dollars(data.today.usd)} />
@@ -70,13 +66,13 @@ export function Thinking({ onClose }: { onClose: () => void }) {
             </dl>
             {data.budget && (
               <section className="mt-7">
-                <h3 className="font-bold">Daily limits</h3>
+                <h3 className="font-head text-2xl font-extrabold">Daily limits</h3>
                 <Limit name="Town life" {...data.budget.town} />
                 <Limit name="Everything" {...data.budget.all} />
               </section>
             )}
             <section className="mt-7">
-              <h3 className="font-bold">Models today</h3>
+              <h3 className="font-head text-2xl font-extrabold">Models today</h3>
               {data.models.length ? (
                 <div className="scroll-area mt-2 overflow-x-auto">
                   <table className="w-full text-left text-sm whitespace-nowrap tabular-nums">
@@ -101,25 +97,24 @@ export function Thinking({ onClose }: { onClose: () => void }) {
             </section>
             {data.recent.length > 0 && (
               <section className="mt-7">
-                <h3 className="font-bold">The town, just now</h3>
+                <h3 className="font-head text-2xl font-extrabold">The town, just now</h3>
                 <ul className="mt-1 divide-y divide-line">
                   {data.recent.map((thought) => <Thought key={thought.id} thought={thought} onOpen={thought.scene && thought.ok ? () => open({ kind: 'scene', id: thought.scene! }) : undefined} />)}
                 </ul>
               </section>
             )}
-            <div className="h-6" />
           </>
         )}
       </div>
-    </Dialog>
+    </Desk>
   )
 }
 
 function Figure({ name, value }: { name: string; value: string }) {
   return (
-    <div className="flex flex-col-reverse justify-end bg-card p-3.5">
+    <div className="flex flex-col-reverse justify-end">
       <dt className="text-sm text-muted">{name}</dt>
-      <dd className="text-lg font-bold tabular-nums">{value}</dd>
+      <dd className="font-hand text-4xl leading-none font-bold text-[#1f356f] tabular-nums">{value}</dd>
     </div>
   )
 }
@@ -132,8 +127,8 @@ function Limit({ name, spent, limit }: { name: string; spent: number; limit: num
         <span>{name}</span>
         <span className="text-muted tabular-nums">{dollars(spent)} of ${limit.toFixed(2)}</span>
       </p>
-      <div role="meter" aria-label={`${name}, share of the daily limit`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)} className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-lit" style={{ width: `${share}%` }} />
+      <div role="meter" aria-label={`${name}, share of the daily limit`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)} className="mt-1.5 h-2.5 overflow-hidden border border-current/40">
+        <div className="h-full bg-lit" style={{ width: `${share}%` }} />
       </div>
     </div>
   )
@@ -142,7 +137,7 @@ function Limit({ name, spent, limit }: { name: string; spent: number; limit: num
 function Thought({ thought: { job, model, ok, error, stoodIn, tookMs, inputTokens, outputTokens, usd, at }, onOpen }: { thought: ThoughtDto; onOpen?: () => void }) {
   return (
     <li className="flex items-center gap-3 py-2.5 text-sm">
-      <span aria-hidden className={`size-2 shrink-0 rounded-full ${ok ? 'bg-[#7fb77e]' : 'bg-snap'}`} />
+      <span aria-hidden className={`size-2 shrink-0 rounded-full ${ok ? 'bg-[#4c7f45]' : 'bg-snap'}`} />
       <p className="min-w-0 flex-1 leading-snug">
         <span className="block"><span className="font-semibold">{short(model)}</span> {ok ? (stoodIn ? 'took over' : '') : why(error)}</span>
         <span className="text-muted tabular-nums">
@@ -150,7 +145,7 @@ function Thought({ thought: { job, model, ok, error, stoodIn, tookMs, inputToken
           {ok && `${inputTokens + outputTokens ? ` · ${count(inputTokens + outputTokens)} tokens` : ''}${usd === null ? '' : ` · ${dollars(usd)}`}`}
         </span>
       </p>
-      {onOpen && <button type="button" onClick={onOpen} className="btn btn-quiet min-h-9 shrink-0 px-3 text-sm">Scene</button>}
+      {onOpen && <button type="button" onClick={onOpen} className="press shrink-0 text-sm">Scene</button>}
     </li>
   )
 }

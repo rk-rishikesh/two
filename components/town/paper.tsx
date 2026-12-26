@@ -1,12 +1,14 @@
 'use client'
 
-import { Check, Clapperboard, X } from 'lucide-react'
+import { Check, Scissors } from 'lucide-react'
 import { motion } from 'motion/react'
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { Dialog, useOverlays } from '@/components/overlays'
+import { useOverlays } from '@/components/overlays'
+import { Desk } from '@/components/town/desk'
 import { editionOf } from '@/components/town/paper-button'
 import { whenOf } from '@/components/town/overheard'
-import { Avatar } from '@/components/ui/avatar'
+import { isPrivate } from '@/components/ui/avatar'
 import { ApiFailure } from '@/lib/client/api'
 import { useSpirits, useTown } from '@/lib/client/data'
 import { editionStore } from '@/lib/client/stores'
@@ -36,111 +38,136 @@ export function Paper({ onClose }: { onClose: () => void }) {
   const names = (slugs: string[]) => listOf(slugs.map((slug) => person(slug)?.name ?? slug))
   const running = plots.filter(({ outcome }) => outcome === null).length
   const together = plans.filter((plan) => plan.who.length > 1)
+  const pictured = (paper?.question.about ?? []).flatMap((slug) => person(slug) ?? []).slice(0, 2)
   return (
-    <Dialog label="The Last Stop" onClose={onClose} size="page">
-      <motion.div className="scroll-area pad-top pad-bottom absolute inset-0 bg-[#dedfd8] px-5 text-[#16181d]" initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 40 }}>
-        <div className="flex items-start justify-between pt-2">
-          <p className="text-3xl leading-tight font-bold tracking-tight">The Last Stop</p>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full">
-            <X aria-hidden className="size-6" />
-          </button>
-        </div>
+    <Desk label="The Last Stop" wide onClose={onClose}>
+      <div className="newsprint px-4 pt-5 pb-10 sm:px-8 lg:px-12 lg:pt-8">
+        <header className="text-center">
+          <p className="font-head text-[clamp(2.75rem,10vw,6.5rem)] leading-[0.95] font-black tracking-tight">The Last Stop</p>
+          {paper && (
+            <p className="mt-3 flex flex-col justify-between gap-x-6 border-y-4 border-double border-current py-1.5 text-sm font-medium sm:flex-row lg:text-base">
+              <span>{new Date(`${paper.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>
+              <span className="italic">Today, {eventOf(paper.day)}.</span>
+            </p>
+          )}
+        </header>
         {!paper ? (
-          <p className="mt-6">Nothing has been printed yet today.</p>
+          <p className="mt-8 text-center text-xl italic">Nothing has been printed yet today.</p>
         ) : (
           <>
-            <p className="mt-2 border-y-2 border-current py-1.5 text-sm font-medium">
-              {new Date(`${paper.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}. Today, {eventOf(paper.day)}.
-            </p>
-            <h2 className="mt-5 text-2xl leading-tight font-bold text-balance">{paper.headline}</h2>
-            <p className="mt-3 text-[1.0625rem] leading-relaxed">{paper.lead}</p>
-
-            {running > 0 && (
-              <button type="button" onClick={() => open({ kind: 'plots', id: paper.question.plot ?? undefined })} className="mt-5 flex min-h-12 w-full items-center gap-3 rounded-2xl border-2 border-current px-4 py-2 text-left font-bold">
-                <Clapperboard aria-hidden className="size-5 shrink-0" />
-                {paper.question.plot ? 'Read the story behind today’s vote' : running === 1 ? 'Follow the story everyone is talking about' : `Follow the ${running} stories everyone is talking about`}
-              </button>
-            )}
-            <Vote question={paper.question} nameOf={(slug) => person(slug)?.name ?? slug} avatars={paper.question.about.flatMap((slug) => person(slug) ?? [])} />
-
-            <div className="mt-7 divide-y divide-black/20 border-t border-black/20">
-              {paper.items.map((item) => {
-                const heard = scenes.find((scene) => scene.id === item.scene)
-                return (
-                  <article key={item.title} className="py-4">
-                    <h3 className="text-lg leading-tight font-bold">{item.title}</h3>
-                    <p className="mt-1 leading-relaxed">{item.text}</p>
-                    {heard && (
-                      <button type="button" onClick={() => open({ kind: 'scene', id: heard.id })} className="min-h-11 font-bold underline underline-offset-4">
-                        Hear what was said
-                      </button>
-                    )}
-                  </article>
-                )
-              })}
+            <div className="mt-5 grid gap-x-8 gap-y-7 lg:grid-cols-[1.75fr_1fr]">
+              <article>
+                <h2 className="font-head text-[2.1rem] leading-[1.05] font-extrabold text-balance lg:text-[3.4rem]">{paper.headline}</h2>
+                {pictured.length > 0 && (
+                  <figure className="mt-4">
+                    <div className="relative flex aspect-[16/10] gap-0.5 overflow-hidden border border-black/50 lg:aspect-[2/1]">
+                      {pictured.map((spirit) => (
+                        <span key={spirit.slug} className="relative flex-1">
+                          <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill loading="eager" sizes="(max-width: 1023px) 50vw, 22rem" className="halftone object-cover object-[50%_16%]" />
+                        </span>
+                      ))}
+                      <span aria-hidden className="dots absolute inset-0" />
+                    </div>
+                    <figcaption className="mt-1.5 text-sm italic">{names(pictured.map(({ slug }) => slug))}.</figcaption>
+                  </figure>
+                )}
+                <p className="mt-3 text-lg leading-relaxed first-letter:float-left first-letter:mt-1 first-letter:mr-2 first-letter:font-head first-letter:text-[3.6rem] first-letter:leading-[0.8] first-letter:font-black lg:text-xl lg:leading-relaxed">{paper.lead}</p>
+                {running > 0 && (
+                  <button type="button" onClick={() => open({ kind: 'plots', id: paper.question.plot ?? undefined })} className="mt-2 min-h-11 text-left text-lg font-bold italic underline decoration-1 underline-offset-4 hover:decoration-2">
+                    {paper.question.plot ? 'Read the story behind today’s vote' : running === 1 ? 'Follow the story everyone is talking about' : `Follow the ${running} stories everyone is talking about`}
+                  </button>
+                )}
+              </article>
+              <Vote question={paper.question} nameOf={(slug) => person(slug)?.name ?? slug} />
             </div>
+
+            {paper.items.length > 0 && (
+              <div className="mt-8 grid border-t-4 border-double border-current pt-5 max-lg:divide-y max-lg:divide-black/30 lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-black/30">
+                {paper.items.map((item) => {
+                  const heard = scenes.find((scene) => scene.id === item.scene)
+                  return (
+                    <article key={item.title} className="max-lg:py-4 max-lg:first:pt-0 lg:px-6 lg:first:pl-0 lg:last:pr-0">
+                      <h3 className="font-head text-2xl leading-tight font-bold text-balance">{item.title}</h3>
+                      <p className="mt-1.5 text-[1.0625rem] leading-relaxed">{item.text}</p>
+                      {heard && (
+                        <button type="button" onClick={() => open({ kind: 'scene', id: heard.id })} className="min-h-11 font-bold italic underline decoration-1 underline-offset-4">
+                          Hear what was said
+                        </button>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            )}
           </>
         )}
 
-        {together.length > 0 && (
-          <Section title="Today’s plans">
-            {together.map((plan) => (
-              <li key={plan.id} className="flex items-center gap-3 py-2.5 leading-snug">
-                <p className="min-w-0 flex-1">
-                  <span className="font-bold">{LATER[plan.part]}, {PLACES[plan.place].name}.</span> {names(plan.who)}, {plan.what}.
-                </p>
-                <Going
-                  when={PARTS.indexOf(plan.part) - PARTS.indexOf(part)}
-                  table={tables.find((table) => table.plan === plan.id)}
-                  onGo={() => open({ kind: 'table', seat: { plan: plan.id } })}
-                  onPromise={(going) => promise(plan.id, going).catch((error) => toast(error instanceof ApiFailure ? error.message : 'That didn’t go through. Try again.'))}
-                />
-              </li>
-            ))}
-          </Section>
-        )}
-        {scenes.length > 0 && (
-          <Section title="Overheard around town">
-            {scenes.slice(0, 8).map((scene) => (
-              <li key={scene.id}>
-                <button type="button" onClick={() => open({ kind: 'scene', id: scene.id })} className="w-full py-2.5 text-left leading-snug">
-                  <span className="block text-sm opacity-75">
-                    {whenOf(scene, now)}, {PLACES[scene.place].name}
+        <div className="mt-8 gap-10 lg:columns-2">
+          {together.length > 0 && (
+            <Section title="Today’s plans">
+              {together.map((plan) => (
+                <li key={plan.id} className="flex break-inside-avoid items-center gap-3 py-2.5 leading-snug">
+                  <p className="min-w-0 flex-1">
+                    <span className="font-bold">{LATER[plan.part]}, {PLACES[plan.place].name}.</span> {names(plan.who)}, {plan.what}.
+                  </p>
+                  <Going
+                    when={PARTS.indexOf(plan.part) - PARTS.indexOf(part)}
+                    table={tables.find((table) => table.plan === plan.id)}
+                    onGo={() => open({ kind: 'table', seat: { plan: plan.id } })}
+                    onPromise={(going) => promise(plan.id, going).catch((error) => toast(error instanceof ApiFailure ? error.message : 'That didn’t go through. Try again.'))}
+                  />
+                </li>
+              ))}
+            </Section>
+          )}
+          {scenes.length > 0 && (
+            <Section title="Overheard around town">
+              {scenes.slice(0, 8).map((scene) => (
+                <li key={scene.id} className="break-inside-avoid">
+                  <button type="button" onClick={() => open({ kind: 'scene', id: scene.id })} className="w-full py-2.5 text-left leading-snug decoration-1 underline-offset-4 hover:underline">
+                    <span className="block text-sm italic opacity-80">
+                      {whenOf(scene, now)}, {PLACES[scene.place].name}
+                    </span>
+                    {scene.happened}
+                  </button>
+                </li>
+              ))}
+            </Section>
+          )}
+          {town && town.ties.length > 0 && (
+            <Section title="Who is getting on">
+              {town.ties.slice(0, 8).map(({ who, warmth, note }) => (
+                <li key={who.join()} className="flex break-inside-avoid gap-3 py-2.5 leading-snug">
+                  <span className="flex gap-0.5">
+                    {who.flatMap((slug) => person(slug) ?? []).map((spirit) => (
+                      <span key={spirit.slug} className="relative h-12 w-10 overflow-hidden border border-black/40">
+                        <Image src={spirit.avatarUrl} unoptimized={isPrivate(spirit.avatarUrl)} alt="" fill sizes="48px" className="halftone object-cover" />
+                      </span>
+                    ))}
                   </span>
-                  {scene.happened}
-                </button>
-              </li>
-            ))}
-          </Section>
-        )}
-        {town && town.ties.length > 0 && (
-          <Section title="Who is getting on">
-            {town.ties.slice(0, 8).map(({ who, warmth, note }) => (
-              <li key={who.join()} className="flex gap-3 py-2.5 leading-snug">
-                <span className="flex -space-x-2.5">{who.flatMap((slug) => person(slug) ?? []).map((spirit) => <Avatar key={spirit.slug} spirit={spirit} size={34} />)}</span>
-                <p className="min-w-0 flex-1">
-                  <span className="block font-bold">{standing(warmth)}</span>
-                  {note}
-                </p>
-              </li>
-            ))}
-          </Section>
-        )}
-        <div className="h-8" />
-      </motion.div>
-    </Dialog>
+                  <p className="min-w-0 flex-1">
+                    <span className="block font-bold">{standing(warmth)}</span>
+                    {note}
+                  </p>
+                </li>
+              ))}
+            </Section>
+          )}
+        </div>
+      </div>
+    </Desk>
   )
 }
 
 export const PARTS = ['morning', 'day', 'evening', 'night'] as const
 
 /** Come along, or say so ahead of time. `when` is how many parts of the day away it is. */
-export function Going({ when, table, dark, onGo, onPromise }: { when: number; table?: TownTableDto; /** On a dark page. */ dark?: boolean; onGo: () => void; onPromise: (going: boolean) => Promise<unknown> }) {
+export function Going({ when, table, onGo, onPromise }: { when: number; table?: TownTableDto; onGo: () => void; onPromise: (going: boolean) => Promise<unknown> }) {
   const [busy, setBusy] = useState(false)
   if (when < 0 && !table?.open) return table?.went ? <span className="shrink-0 text-sm font-bold">You went</span> : null
   if (when <= 0) {
     return (
-      <button type="button" onClick={onGo} className={`min-h-11 shrink-0 rounded-full px-5 font-bold ${dark ? 'bg-white text-ink' : 'bg-[#16181d] text-white'}`}>
+      <button type="button" onClick={onGo} className="press press-dark shrink-0">
         {table?.open ? 'Go back' : 'Go'}
       </button>
     )
@@ -155,7 +182,7 @@ export function Going({ when, table, dark, onGo, onPromise }: { when: number; ta
         setBusy(true)
         void onPromise(!going).finally(() => setBusy(false))
       }}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 font-bold ${dark ? `border-white ${going ? 'bg-white text-ink' : ''}` : `border-[#16181d] ${going ? 'bg-[#16181d] text-white' : ''}`}`}
+      className="press flex shrink-0 items-center gap-1.5"
     >
       {going && <Check aria-hidden className="size-4" strokeWidth={3} />} I’ll be there
     </button>
@@ -164,15 +191,15 @@ export function Going({ when, table, dark, onGo, onPromise }: { when: number; ta
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6 border-t-2 border-current pt-3">
-      <h3 className="text-lg font-bold">{title}</h3>
-      <ul className="divide-y divide-black/15">{children}</ul>
+    <section className="mb-7 border-t-2 border-current pt-2">
+      <h3 className="break-after-avoid font-head text-2xl font-extrabold">{title}</h3>
+      <ul className="divide-y divide-black/20 text-[1.0625rem]">{children}</ul>
     </section>
   )
 }
 
-/** Readers decide, and that evening the person really does it. */
-function Vote({ question, nameOf, avatars }: { question: Edition['question']; nameOf: (slug: string) => string; avatars: Parameters<typeof Avatar>[0]['spirit'][] }) {
+/** Readers decide, and that evening the person really does it. A slip to cut out of the paper and mark with a pen. */
+function Vote({ question, nameOf }: { question: Edition['question']; nameOf: (slug: string) => string }) {
   const { vote } = useTown()
   const { open, toast } = useOverlays()
   const [busy, setBusy] = useState(false)
@@ -189,29 +216,33 @@ function Vote({ question, nameOf, avatars }: { question: Edition['question']; na
     }
   }
   return (
-    <section aria-label="You decide" className="mt-7 rounded-2xl bg-[#16181d] p-4 text-white">
-      <div className="flex items-center gap-3">
-        <span className="flex -space-x-2.5">{avatars.map((spirit) => <Avatar key={spirit.slug} spirit={spirit} size={40} />)}</span>
-        <h3 className="text-lg leading-tight font-bold">{decided === null ? 'You decide' : 'The town decided'}</h3>
+    <section aria-label="You decide" className="slip relative self-start border-2 border-dashed border-black/55 p-5 lg:rotate-1">
+      <Scissors aria-hidden className="absolute -top-3 left-6 size-6 text-black/70" />
+      <h3 className="font-head text-3xl leading-tight font-black">{decided === null ? 'You decide' : 'The town decided'}</h3>
+      <p className="mt-2 text-lg leading-snug">{ask}</p>
+      <div className="mt-3 flex flex-col divide-y divide-black/25 border-y border-black/25">
+        {choices.map((choice, index) => {
+          const isMarked = mine === index
+          return (
+            <button
+              key={choice}
+              type="button"
+              disabled={busy || !question.open}
+              aria-pressed={isMarked}
+              onClick={() => void cast(index)}
+              className="group relative flex min-h-14 items-center gap-3 px-1 py-2.5 text-left text-lg leading-tight font-semibold enabled:hover:bg-black/5"
+            >
+              {shares && <motion.span aria-hidden className="absolute inset-y-1 left-0 bg-[#d9a23b]/35" initial={{ width: 0 }} animate={{ width: `${shares[index]}%` }} />}
+              <span aria-hidden className="relative grid size-7 shrink-0 place-items-center border-2 border-current">
+                {(isMarked || question.open) && <span className={`absolute -top-5 -left-0.5 font-hand text-[3.4rem] leading-none font-bold text-[#1f3f8f] ${isMarked ? '' : 'opacity-0 group-hover:opacity-25'}`}>x</span>}
+              </span>
+              <span className="relative min-w-0 flex-1">{choice}</span>
+              {shares && <span className="relative font-bold tabular-nums">{shares[index]}%</span>}
+            </button>
+          )
+        })}
       </div>
-      <p className="mt-3 text-[1.0625rem] leading-snug">{ask}</p>
-      <div className="mt-3.5 flex flex-col gap-2">
-        {choices.map((choice, index) => (
-          <button
-            key={choice}
-            type="button"
-            disabled={busy || !question.open}
-            aria-pressed={mine === index}
-            onClick={() => void cast(index)}
-            className={`relative flex min-h-12 items-center justify-between gap-3 overflow-hidden rounded-xl border px-4 py-2.5 text-left font-semibold ${mine === index || decided === index ? 'border-white' : 'border-white/30'}`}
-          >
-            {shares && <motion.span aria-hidden className="absolute inset-y-0 left-0 bg-white/20" initial={{ width: 0 }} animate={{ width: `${shares[index]}%` }} />}
-            <span className="relative">{choice}</span>
-            {shares && <span className="relative tabular-nums">{shares[index]}%</span>}
-          </button>
-        ))}
-      </div>
-      <p role="status" className="mt-3 text-sm text-white/75">
+      <p role="status" className={decided === null ? 'mt-3 leading-snug italic' : 'stamp mt-4 -rotate-2 px-3 py-2 text-lg leading-tight'}>
         {decided !== null
           ? `${nameOf(about[0])} went with “${choices[decided]}”.`
           : !question.open
@@ -221,7 +252,7 @@ function Vote({ question, nameOf, avatars }: { question: Edition['question']; na
               : `You’ve had your say, and can still change it. ${nameOf(about[0])} does it ${evening ? 'later tonight' : 'around 7 this evening'}.`}
       </p>
       {sceneId && (
-        <button type="button" onClick={() => open({ kind: 'scene', id: sceneId })} className="btn btn-plain mt-3 w-full">
+        <button type="button" onClick={() => open({ kind: 'scene', id: sceneId })} className="press press-dark mt-4 w-full">
           See how it went
         </button>
       )}
