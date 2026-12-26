@@ -6,7 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Chatter } from '@/components/town/chatter'
-import { CaseCard, CaseMark } from '@/components/town/case-card'
+import { CaseCard, CaseMark, CaseZone } from '@/components/town/case-card'
 import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
 import { SHEET } from '@/components/map/sheet'
@@ -119,6 +119,11 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         >
           {children}
           {time && <Sky weather={weatherIn(time)} part={time.part} />}
+          {scene && (
+            <div style={at(PLACES[scene])} className="pointer-events-none absolute w-[17%] -translate-1/2">
+              <CaseZone />
+            </div>
+          )}
           {PLACE_IDS.map((id) => (
             <PlaceMark
               key={id}
