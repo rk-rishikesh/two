@@ -2,113 +2,113 @@
   "jonah": {
     "line": "Hey, it’s Jonah. I work nights at the corner shop. Say hi.",
     "url": "/media/spirits/jonah/voice.mp3",
-    "ms": 5400,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Alex"
+    "ms": 4525,
+    "model": "Kokoro-82M",
+    "voice": "am_michael"
   },
   "noor": {
     "line": "Hi, I’m Noor. I’m a running coach. How are you today?",
     "url": "/media/spirits/noor/voice.mp3",
-    "ms": 4120,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Priya"
+    "ms": 3250,
+    "model": "Kokoro-82M",
+    "voice": "bf_emma"
   },
   "walt": {
     "line": "Hello, I’m Walt. I drove the night bus for thirty years.",
     "url": "/media/spirits/walt/voice.mp3",
     "ms": 4500,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Craig"
+    "model": "Kokoro-82M",
+    "voice": "bm_george"
   },
   "bee": {
     "line": "Hi, it’s Bee. I run the plant shop. Come and say hello.",
     "url": "/media/spirits/bee/voice.mp3",
-    "ms": 4780,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Olivia"
+    "ms": 4150,
+    "model": "Kokoro-82M",
+    "voice": "af_alloy"
   },
   "selene": {
     "line": "Hi, I’m Selene. I read birth charts. Tell me your star sign.",
     "url": "/media/spirits/selene/voice.mp3",
-    "ms": 5660,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Elizabeth"
+    "ms": 4450,
+    "model": "Kokoro-82M",
+    "voice": "bf_isabella"
   },
   "omar": {
     "line": "Hello, I’m Omar. I read tarot cards. What’s on your mind?",
     "url": "/media/spirits/omar/voice.mp3",
-    "ms": 5020,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Ronald"
+    "ms": 4550,
+    "model": "Kokoro-82M",
+    "voice": "bm_lewis"
   },
   "juno": {
     "line": "Hi, I’m Juno. I run the big telescope. Do you like stars?",
     "url": "/media/spirits/juno/voice.mp3",
-    "ms": 4380,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Sarah"
+    "ms": 4475,
+    "model": "Kokoro-82M",
+    "voice": "af_bella"
   },
   "wren": {
     "line": "Hi, I’m Wren. I write down people’s dreams. Did you dream today?",
     "url": "/media/spirits/wren/voice.mp3",
-    "ms": 6200,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Theodore"
+    "ms": 4425,
+    "model": "Kokoro-82M",
+    "voice": "am_echo"
   },
   "mika": {
     "line": "Hey, it’s Mika. I make coffee at Second Cup. What’s your order?",
     "url": "/media/spirits/mika/voice.mp3",
-    "ms": 4280,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Sarah"
+    "ms": 4150,
+    "model": "Kokoro-82M",
+    "voice": "af_nova"
   },
   "dev": {
     "line": "Hi, I’m Dev. I’m making a video game. Do you play any?",
     "url": "/media/spirits/dev/voice.mp3",
-    "ms": 4840,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Alex"
+    "ms": 3525,
+    "model": "Kokoro-82M",
+    "voice": "am_puck"
   },
   "zuri": {
     "line": "Hey, I’m Zuri. I run the skate park. Want to learn?",
     "url": "/media/spirits/zuri/voice.mp3",
-    "ms": 4340,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Olivia"
+    "ms": 3375,
+    "model": "Kokoro-82M",
+    "voice": "af_kore"
   },
   "leo": {
     "line": "Hi, I’m Leo. I’m a baker. Have you eaten today?",
     "url": "/media/spirits/leo/voice.mp3",
-    "ms": 4580,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Theodore"
+    "ms": 3700,
+    "model": "Kokoro-82M",
+    "voice": "bm_fable"
   },
   "kai": {
     "line": "Hey, I’m Kai. I coach at the gym. How’s your day going?",
     "url": "/media/spirits/kai/voice.mp3",
-    "ms": 4680,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Mark"
+    "ms": 3600,
+    "model": "Kokoro-82M",
+    "voice": "am_fenrir"
   },
   "amara": {
     "line": "Hi, I’m Amara. I’m a night nurse, so I’m always up late.",
     "url": "/media/spirits/amara/voice.mp3",
-    "ms": 4260,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Ashley"
+    "ms": 3925,
+    "model": "Kokoro-82M",
+    "voice": "af_heart"
   },
   "tess": {
     "line": "Hello, I’m Tess. I’m writing a novel. What are you reading?",
     "url": "/media/spirits/tess/voice.mp3",
-    "ms": 4460,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Priya"
+    "ms": 4025,
+    "model": "Kokoro-82M",
+    "voice": "af_sarah"
   },
   "ash": {
     "line": "Hi, I’m Ash. I do the weather here. Nice to meet you.",
     "url": "/media/spirits/ash/voice.mp3",
-    "ms": 4200,
-    "model": "tts-inworld-1-5-max",
-    "voice": "Alex"
+    "ms": 3250,
+    "model": "Kokoro-82M",
+    "voice": "am_eric"
   }
 }

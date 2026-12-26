@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { aiMode, complete, forJob, thinkingAbout } from '@/lib/llm'
 import { checkChutes, CHUTES_JOBS } from '@/lib/llm/chutes'
 import { thinkingToday, thoughtsOnQuestion, thoughtsOnScene } from '@/lib/thinking'
-import { forgetMedia, generateImage, PICTURE_CHUTES, speak, TALL } from '@/lib/llm/chutes-media'
+import { forgetMedia, generateImage, PICTURE_CHUTES, speak, TALL, VOICE_CHUTE } from '@/lib/llm/chutes-media'
 import { bookMedia, today } from '@/lib/llm/usage'
 import { townLives } from '@/lib/life'
 import { ask } from '@/lib/life/writer'
@@ -157,7 +157,7 @@ describe('the daily limits', () => {
 describe('pictures and voices', () => {
   const picture = () => asPicture(new Uint8Array([1, 2, 3]))
   const options = () => ({ apiKey: 'test-key', signal: AbortSignal.timeout(5_000), book: bookMedia, waitMs: 1 })
-  let asked: { url: string; body: { prompt?: string; width?: number; args?: { prompt?: string; text?: string } } }[]
+  let asked: { url: string; body: { prompt?: string; width?: number; text?: string; voice?: string } }[]
   const chutes = (answer: (url: string, nth: number) => Response, plain = false) => {
     asked = []
     forgetMedia()
@@ -188,8 +188,10 @@ describe('pictures and voices', () => {
   })
   it('go to the model that reads long prompts when one is long', async () => {
     chutes(picture)
-    await generateImage('a kettle '.repeat(200), options())
-    expect(asked.map(({ url }) => url)).toEqual([PICTURE_CHUTES[1].url])
+    const prompt = 'a kettle '.repeat(200)
+    await generateImage(prompt, { ...options(), size: TALL })
+    // Not wrapped in anything: the live one answers 400 to that.
+    expect(asked).toEqual([{ url: PICTURE_CHUTES[1].url, body: { prompt, width: 1024, height: 1792 } }])
   })
   it('are not made past the daily limit', async () => {
     chutes(picture)
@@ -206,6 +208,11 @@ describe('pictures and voices', () => {
     forgetMedia()
     await expect(say()).rejects.toMatchObject({ code: 'model_unavailable' })
     expect(asked).toEqual([])
+  })
+  it('say the line in the voice asked for', async () => {
+    chutes(() => asVoice(new Uint8Array([1])))
+    await speak('see you at nine', { apiKey: 'test-key', voice: 'bm_george', signal: AbortSignal.timeout(5_000), withinMs: 1_000, book: bookMedia })
+    expect(asked).toEqual([{ url: VOICE_CHUTE.url, body: { text: 'see you at nine', voice: 'bm_george' } }])
   })
   it('are not taken from something that is not one', async () => {
     chutes(() => Response.json({ detail: 'soon' }))

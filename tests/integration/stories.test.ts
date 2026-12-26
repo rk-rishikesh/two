@@ -5,6 +5,7 @@ import type { User } from '@/lib/generated/prisma/client'
 import { bond } from '@/lib/matches'
 import { mediaStore } from '@/lib/media'
 import { askForStory, getStories, makeStory, readStoryMedia } from '@/lib/stories'
+import { PICTURE_CHUTES } from '@/lib/llm/chutes-media'
 import { asPicture, fakeMedia } from '../helpers/media'
 import { guest, refusal, say } from './helpers'
 
@@ -30,8 +31,7 @@ beforeEach(async () => {
 
     const body = String(init?.body)
     const media = fakeMedia(url, { picture: () => {
-      const { prompt, args } = JSON.parse(body)
-      if (!args) drawn.push(prompt)
+      if (url === PICTURE_CHUTES[0].url) drawn.push(JSON.parse(body).prompt)
       return up ? asPicture(picture) : new Response('', { status: 503 })
     } })
     if (media) return media

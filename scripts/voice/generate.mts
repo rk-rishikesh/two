@@ -43,13 +43,25 @@ async function record(slug: string, line: string) {
 }
 
 const jobs = seedSpirits.filter(({ slug, voiceLine }) => (!named.length || named.includes(slug)) && (redo || voices[slug]?.line !== voiceLine || voices[slug].voice !== VOICES[slug]))
+/** More than two at a time and Chutes answers that it is too busy. */
+const TRIES = 5
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: 2 }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { slug, voiceLine } = job
-      await record(slug, voiceLine)
-        .catch(() => record(slug, voiceLine))
-        .catch((error) => console.error(`missed ${slug}: ${error instanceof Error ? error.message : error}`))
+      for (let nth = 1; ; nth++) {
+        try {
+          await record(slug, voiceLine)
+          break
+        } catch (error) {
+          if (nth === TRIES) {
+            console.error(`missed ${slug}: ${error instanceof Error ? error.message : error}`)
+            process.exitCode = 1
+            break
+          }
+          await new Promise((resolve) => setTimeout(resolve, nth * 2_000))
+        }
+      }
     }
   }),
 )

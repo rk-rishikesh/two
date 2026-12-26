@@ -8,7 +8,7 @@ type Media = { name: string; id: string; url: string }
 
 export const PICTURE_CHUTES = [
   { name: 'Z-Image-Turbo', id: '2cc39ac2-4e9f-50de-849f-e99e45729396', url: 'https://vonkaiser-z-image-turbo.chutes.ai/generate', longest: 1200, body: (prompt: string, width: number, height: number): object => ({ prompt, width, height }) },
-  { name: 'FLUX.1-schnell', id: 'e36f0212-138c-5395-91fc-12ed21d74cb4', url: 'https://vonkaiser-imageclassic.chutes.ai/image/flux', longest: 10_000, body: (prompt: string, width: number, height: number): object => ({ args: { prompt, width, height } }) },
+  { name: 'FLUX.1-schnell', id: 'e36f0212-138c-5395-91fc-12ed21d74cb4', url: 'https://vonkaiser-imageclassic.chutes.ai/image/flux', longest: 10_000, body: (prompt: string, width: number, height: number): object => ({ prompt, width, height }) },
 ] as const satisfies readonly (Media & { longest: number; body: unknown })[]
 
 /** Kokoro. There is no second one: when it is down, the reply arrives as text. */
@@ -128,7 +128,7 @@ export async function generateImage(prompt: string, { apiKey, signal, size = SQU
 export async function speak(text: string, { apiKey, voice, signal, withinMs, attempt = 0, book }: { apiKey: string; voice: string; signal: AbortSignal; withinMs: number; attempt?: number; book?: Book }): Promise<Buffer> {
   const about = await aboutChute(VOICE_CHUTE.id)
   if (!about || about.gone || !about.confidential) throw new MediaError('model_unavailable', !about ? 'nobody says where the voice runs' : about.gone ? 'the voice is gone' : 'the voice is not on confidential hardware')
-  return fetchFile(VOICE_CHUTE, { args: { text, voice } }, 'audio/', { apiKey, signal, withinMs, job: 'voice', attempt, book })
+  return fetchFile(VOICE_CHUTE, { text, voice }, 'audio/', { apiKey, signal, withinMs, job: 'voice', attempt, book })
 }
 
 export const EVERY_CHUTE = [...PICTURE_CHUTES, VOICE_CHUTE]

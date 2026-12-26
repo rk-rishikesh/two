@@ -13,6 +13,9 @@ const RECORD_MS = 18_000
 /** Most take a second or two and some never come, so a second one is asked for by then. */
 const SECOND_TAKE_MS = 6_000
 
+/** A voice that is too busy still is if it is asked again at once. */
+const BREATH_MS = 1_500
+
 const sleep = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms).unref())
 
 type Speaker = { slug: string; voice: string | null }
@@ -27,7 +30,7 @@ export async function recordNote(spirit: Speaker, text: string): Promise<Recordi
   const take = async (attempt: number) => toMp3(await speak(text, { apiKey: env.chutesApiKey!, voice: voiceOf(spirit), signal, withinMs: RECORD_MS, attempt, book: bookMedia }))
   try {
     const first = take(0)
-    const second = Promise.race([first.catch(() => null), sleep(SECOND_TAKE_MS)]).then((early) => early ?? take(1))
+    const second = Promise.race([first.catch(() => sleep(BREATH_MS)), sleep(SECOND_TAKE_MS)]).then((early) => early ?? take(1))
     return await Promise.any([first, second])
   } catch (error) {
     const reasons = error instanceof AggregateError ? error.errors : [error]

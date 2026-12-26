@@ -7,6 +7,7 @@ import { SNAP_REQUEST_CREDITS, WELCOME_CREDITS } from '@/lib/pricing'
 import { LIMITS } from '@/lib/rate-limit'
 import { fulfilSnap, requestSnap } from '@/lib/snaps'
 import { isFit } from '@/lib/picture-check'
+import { PICTURE_CHUTES } from '@/lib/llm/chutes-media'
 import { asPicture, fakeMedia } from '../helpers/media'
 import { creditsOf, guest, refusal, say, snapsOf } from './helpers'
 
@@ -77,9 +78,9 @@ describe('drawing one', () => {
     vi.stubEnv('VOICE_NOTES', 'off')
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const media = fakeMedia(url, { picture: () => {
-        const { prompt, args } = JSON.parse(String(init.body))
-        ;(args ? stoodIn : prompts).push(args?.prompt ?? prompt)
-        return (args ? spare : up) ? asPicture(picture) : new Response('', { status: 503 })
+        const isFirst = url === PICTURE_CHUTES[0].url
+        ;(isFirst ? prompts : stoodIn).push(JSON.parse(String(init.body)).prompt)
+        return (isFirst ? up : spare) ? asPicture(picture) : new Response('', { status: 503 })
       } })
       if (media) return media
       // Nobody makes up a scene, so the ones written in the app are used.

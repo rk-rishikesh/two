@@ -132,7 +132,7 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const media = fakeMedia(url, { voice: () => {
       if (mute) return new Response('busy', { status: 503 })
-      spoken.push(JSON.parse(String(init.body)).args)
+      spoken.push(JSON.parse(String(init.body)))
       return asVoice(silence())
     } })
     if (media) return media

@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const media = fakeMedia(url, { plain, voice: () => {
-      spoken.push(JSON.parse(String(init.body)).args)
+      spoken.push(JSON.parse(String(init.body)))
       if (hung-- > 0) return new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)))
       return voiceUp ? asVoice(new Uint8Array(wav())) : new Response('', { status: 503 })
     } })
