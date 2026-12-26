@@ -1,0 +1,18 @@
+# Picture and chat safety. Changes here need the owner's review.
+/lib/safety/                 @rk-rishikesh
+/lib/chat/pictures.ts        @rk-rishikesh
+/lib/chat/poses.ts           @rk-rishikesh
+/lib/chat/setting.ts         @rk-rishikesh
+/lib/imagine.ts              @rk-rishikesh
+/lib/llm/jobs.ts             @rk-rishikesh
+/lib/picture-check.ts        @rk-rishikesh
+/lib/picture-prompt.ts       @rk-rishikesh
+/lib/snap-image.ts           @rk-rishikesh
+/lib/snap-scenes.ts          @rk-rishikesh
+/lib/wardrobe.ts             @rk-rishikesh
+/components/ui/support-card.tsx @rk-rishikesh
+/tests/unit/pictures.test.ts @rk-rishikesh
+/tests/unit/safety*.test.ts  @rk-rishikesh
+/tests/unit/wardrobe.test.ts @rk-rishikesh
+/tests/integration/imagine.test.ts @rk-rishikesh
+/tests/integration/pictures.test.ts @rk-rishikesh

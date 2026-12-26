@@ -1,0 +1,16 @@
+import { afterEach, expect, it, vi } from 'vitest'
+afterEach(() => { vi.unstubAllEnvs(); vi.resetModules() })
+it('costs nothing under pnpm dev', async () => {
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.resetModules()
+  const { guest, creditsOf, ledgerOf } = await import('./helpers')
+  const { bond } = await import('@/lib/matches')
+  const { requestSnap } = await import('@/lib/snaps')
+  const { toMe } = await import('@/lib/me')
+  const user = await guest(0)
+  await bond(user, 'walt')
+  expect(toMe(user).credits).toBe(9999)
+  expect((await requestSnap(user, 'walt', 'right-now')).credits).toBe(9999)
+  expect(await creditsOf(user)).toBe(0)
+  expect(await ledgerOf(user)).toEqual([])
+})

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: spirits-two-postgres
+    environment:
+      POSTGRES_USER: spirits
+      POSTGRES_PASSWORD: spirits
+      POSTGRES_DB: spiritsworld
+    ports:
+      # Bound to loopback on an uncommon port so it never clashes with another local Postgres.
+      - "127.0.0.1:54330:5432"
+    volumes:
+      - spirits-two-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spirits -d spiritsworld"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  spirits-two-pg:

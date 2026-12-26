@@ -1,0 +1,605 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum District {
+  CORNER
+  OBSERVATORY
+}
+
+/// Which screen a chat opens in.
+enum ChatFormat {
+  MESSENGER
+  CARDS
+}
+
+enum Gender {
+  WOMAN
+  MAN
+  NON_BINARY
+}
+
+/// TOWN people belong to everyone. The others belong to one user, and nobody else ever sees them:
+/// made by them, made as their own twin, or someone new who got off the bus.
+enum SpiritOrigin {
+  TOWN
+  MADE
+  TWIN
+  ARRIVAL
+}
+
+enum AccountKind {
+  GUEST
+  EMAIL
+  WALLET
+}
+
+enum WalletChain {
+  BASE
+  SOLANA
+}
+
+/// STORY media is public. POOL and GENERATED media are private and only
+/// leave the server through /api/snap/[id]/media after an ownership check.
+enum SnapKind {
+  STORY
+  POOL
+  GENERATED
+}
+
+enum SnapStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+enum MessageRole {
+  USER
+  SPIRIT
+}
+
+enum MessageKind {
+  TEXT
+  SNAP
+  VOICE
+  CARDS
+}
+
+enum MatchEvent {
+  BONDED
+  SNAP_OPENED
+  VOICE_PLAYED
+  CHAT_OPENED
+  CHAT_SENT
+  SNAP_SENT
+}
+
+enum VaultKind {
+  SNAP
+  LORE
+}
+
+enum CreditReason {
+  WELCOME
+  PURCHASE
+  SNAP_REQUEST
+  REFUND
+  MESSAGES
+}
+
+enum SafetyCategory {
+  MINORS
+  REAL_PERSON
+  SELF_HARM
+}
+
+enum SafetyDirection {
+  INPUT
+  OUTPUT
+}
+
+model User {
+  id             String       @id @default(uuid()) @db.Uuid
+  kind           AccountKind  @default(GUEST)
+  email          String?      @unique
+  walletAddress  String?
+  walletChain    WalletChain?
+  /// Cached balance. CreditTransaction is the ledger; both change in one transaction.
+  credits        Int          @default(0)
+  timezone       String?
+  ageConfirmedAt DateTime
+  /// Onboarding answers. Null gender: rather not say. Empty meets: everyone.
+  gender         Gender?
+  meets          Gender[]     @default([])
+  vibes          String[]     @default([])
+  /// What they came for.
+  intents        String[]     @default([])
+  /// Null until onboarding was finished or skipped.
+  tasteAt        DateTime?
+  /// Day (YYYY-MM-DD in the user's time zone) that chatUsed counts.
+  chatDay        String?
+  chatUsed       Int          @default(0)
+  /// Bought with credits. Used after the day's free ones, and kept until then.
+  paidMessages   Int          @default(0)
+  /// Whether characters may text first.
+  textsFirst     Boolean      @default(true)
+  minorsStrikes  Int          @default(0)
+  lockedAt       DateTime?
+  /// Last time they looked at the town. It only lives on while somebody does.
+  seenAt         DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  matches       Match[]
+  vaultItems    VaultItem[]
+  transactions  CreditTransaction[]
+  snaps         Snap[]
+  challenges    AuthChallenge[]
+  stories       Story[]
+  people        Spirit[]
+  townVotes     TownVote[]
+  introductions Introduction[]
+  tables        TownTable[]
+
+  @@unique([walletChain, walletAddress])
+}
+
+model Spirit {
+  id                  String       @id @default(uuid()) @db.Uuid
+  slug                String       @unique
+  name                String
+  age                 Int
+  gender              Gender
+  tagline             String
+  district            District
+  vibeTags            String[]
+  /// Ids from lib/taste.ts, matched against what a user says they are into.
+  vibes               String[]     @default([])
+  /// Ids from lib/taste.ts: what they are good company for.
+  intents             String[]     @default([])
+  format              ChatFormat   @default(MESSENGER)
+  /// Id from lib/cards.ts, for CARDS.
+  deck                String?
+  quickReplies        String[]
+  accent              String
+  accentAlt           String
+  avatarUrl           String
+  teaserSnapUrl       String
+  caption             String
+  /// The first thing they say, when nobody can write a fresh one.
+  greeting            String
+  voiceLine           String
+  voicePitch          Float        @default(1)
+  voiceRate           Float        @default(1)
+  /// A recording of voiceLine. Null: the browser reads it aloud, tuned by the two above.
+  voiceUrl            String?
+  voiceMs             Int?
+  systemPrompt        String
+  /// Fixed physical description. The only text that ever reaches an image model.
+  look                String
+  mapX                Float
+  mapY                Float
+  sortOrder           Int          @default(0)
+  /// False for someone who is still being made.
+  active              Boolean      @default(true)
+  origin              SpiritOrigin @default(TOWN)
+  /// Who they belong to. Null: the whole town.
+  ownerId             String?      @db.Uuid
+  /// The picks they were made from, see lib/dna.ts. Never contains anything typed.
+  dna                 Json?
+  /// Where they go through the day. Null: lib/town.ts knows.
+  routine             Json?
+  /// Who records their voice notes. Null: lib/voices.ts knows.
+  voice               String?
+  /// Counts their portraits, so a new one has a new address.
+  face                Int          @default(0)
+  /// When someone started writing or drawing them. Null when nobody is.
+  makingAt            DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  matches     Match[]
+  introduced  Introduction[] @relation("Introduced")
+  introducing Introduction[] @relation("IntroducedBy")
+  snaps       Snap[]
+  vaultItems  VaultItem[]
+  stories     Story[]
+  owner       User?          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+model Match {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @db.Uuid
+  spiritId    String     @db.Uuid
+  streakCount Int        @default(0)
+  /// Last day (YYYY-MM-DD in the user's time zone) that counted toward the streak.
+  streakDay   String?
+  lastEvent   MatchEvent @default(BONDED)
+  lastEventAt DateTime   @default(now())
+  /// When the user last said something.
+  saidAt      DateTime?
+  /// When this character last texted first. No second one until saidAt is later than this.
+  textedAt    DateTime?
+  /// How close they are, in points. lib/friendship.ts says what they are for.
+  closeness   Int        @default(0)
+  /// What already counted on closeDay (YYYY-MM-DD in the user's time zone).
+  closeDay    String?
+  closeDone   String[]   @default([])
+  createdAt   DateTime   @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spirit   Spirit    @relation(fields: [spiritId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([userId, spiritId])
+  @@index([saidAt])
+}
+
+/// Someone they know told them about someone they do not. Met once there is a Match.
+model Introduction {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  byId      String   @db.Uuid
+  /// Who they should meet. Nobody is introduced twice.
+  spiritId  String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  by     Spirit @relation("IntroducedBy", fields: [byId], references: [id], onDelete: Cascade)
+  spirit Spirit @relation("Introduced", fields: [spiritId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, spiritId])
+}
+
+model Snap {
+  id           String     @id @default(uuid()) @db.Uuid
+  spiritId     String     @db.Uuid
+  /// Set only for GENERATED snaps, which belong to one user.
+  ownerId      String?    @db.Uuid
+  kind         SnapKind
+  status       SnapStatus @default(READY)
+  caption      String
+  /// Public URL for STORY, private storage key for everything else.
+  mediaKey     String?
+  blurredUrl   String?
+  durationMs   Int        @default(8000)
+  vibe         String?
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  spirit     Spirit      @relation(fields: [spiritId], references: [id], onDelete: Cascade)
+  owner      User?       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  messages   Message[]
+  vaultItems VaultItem[]
+
+  @@index([spiritId, kind])
+}
+
+model Message {
+  id        String      @id @default(uuid()) @db.Uuid
+  matchId   String      @db.Uuid
+  role      MessageRole
+  kind      MessageKind @default(TEXT)
+  text      String?
+  snapId    String?     @db.Uuid
+  /// Card ids from lib/cards.ts, in the order they were laid out.
+  cards     String[]    @default([])
+  /// A picture they said they would send, as an id from SNAP_VIBES. Null once it is paid for.
+  offer     String?
+  /// The user's emoji on this message.
+  reaction  String?
+  /// When the user opened, played or read it. Null means unread.
+  openedAt  DateTime?
+  /// Pinned to Lore. Saved messages feed long-term memory.
+  savedAt   DateTime?
+  createdAt DateTime    @default(now())
+
+  match     Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  snap      Snap?      @relation(fields: [snapId], references: [id], onDelete: Cascade)
+  vaultItem VaultItem?
+  voice     VoiceNote?
+
+  @@index([matchId, createdAt])
+}
+
+/// What a character said out loud. Kept with the message. Voice lines everyone
+/// hears are files, see Spirit.voiceUrl.
+model VoiceNote {
+  messageId String @id @db.Uuid
+  audio     Bytes
+  ms        Int
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model VaultItem {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  spiritId  String    @db.Uuid
+  kind      VaultKind
+  snapId    String?   @db.Uuid
+  messageId String?   @unique @db.Uuid
+  createdAt DateTime  @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spirit  Spirit   @relation(fields: [spiritId], references: [id], onDelete: Cascade)
+  snap    Snap?    @relation(fields: [snapId], references: [id], onDelete: Cascade)
+  message Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, snapId])
+  @@index([userId, createdAt])
+}
+
+model CreditTransaction {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @db.Uuid
+  /// Positive adds credits, negative spends them.
+  amount         Int
+  balanceAfter   Int
+  reason         CreditReason
+  ref            String?
+  idempotencyKey String?      @unique
+  createdAt      DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// What tripped the filter, never what was said.
+model SafetyEvent {
+  id        String          @id @default(uuid()) @db.Uuid
+  userId    String?         @db.Uuid
+  category  SafetyCategory
+  direction SafetyDirection
+  rule      String
+  createdAt DateTime        @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model AuthChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  /// "email" or "wallet"
+  kind       String
+  /// Email address, or "<CHAIN>:<address>"
+  subject    String
+  secretHash String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+model RateBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+}
+
+enum StoryStatus {
+  MAKING
+  READY
+  FAILED
+}
+
+/// What someone posted during one part of one day. Made when somebody first looks, gone a day later.
+model Story {
+  id        String      @id @default(uuid()) @db.Uuid
+  spiritId  String      @db.Uuid
+  /// Set when only this user can see it.
+  userId    String?     @db.Uuid
+  /// "town", or the user's id. Null does not count as equal in a unique index.
+  scope     String
+  /// "2026-12-25:evening", by the clock of whoever looked.
+  slot      String
+  place     String
+  status    StoryStatus @default(MAKING)
+  /// What the image model was told. Never contains anything a user wrote.
+  shot      String?
+  caption   String?
+  mediaKey  String?
+  createdAt DateTime    @default(now())
+
+  spirit Spirit @relation(fields: [spiritId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([scope, spiritId, slot])
+  @@index([createdAt])
+}
+
+/// Something that happened between two residents, whether or not anyone was looking. Nothing here
+/// ever comes from a user. `day` and `hour` are by the town's clock, which is everyone's own.
+model TownScene {
+  id        String   @id @default(uuid()) @db.Uuid
+  day       String
+  hour      Int
+  seat      Int
+  place     String
+  who       String[]
+  /// False while it is being written.
+  ready     Boolean  @default(false)
+  lines     Json     @default("[]")
+  happened  String   @default("")
+  /// What sort of conversation it was, so the next few are of another sort.
+  kind      String   @default("")
+  /// The storyline this was a chapter of.
+  plotId    String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  @@unique([day, hour, seat])
+  @@index([createdAt])
+}
+
+/// How two residents get on, in alphabetical order. -10 not speaking, 10 inseparable.
+model TownTie {
+  a         String
+  b         String
+  warmth    Int
+  note      String
+  updatedAt DateTime @updatedAt
+
+  @@id([a, b])
+}
+
+/// Something residents agreed to do. It moves them on the map.
+model TownPlan {
+  id        String   @id @default(uuid()) @db.Uuid
+  day       String
+  part      String
+  place     String
+  who       String[]
+  what      String
+  /// The storyline whose next chapter this is. Null again once it has been told.
+  plotId    String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  @@index([day])
+}
+
+/// One a day, about the day before. Users vote on the question, and the town lives with the answer.
+model TownPaper {
+  day       String   @id
+  ready     Boolean  @default(false)
+  headline  String   @default("")
+  lead      String   @default("")
+  items     Json     @default("[]")
+  question  String   @default("")
+  choices   String[]
+  about     String[]
+  decided   Int?
+  sceneId   String?  @db.Uuid
+  /// The question is the turning point of this storyline.
+  plotId    String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  votes TownVote[]
+}
+
+/// One news programme on Channel Six. Everyone sees the same one, when their own clock gets there.
+model TownBulletin {
+  day       String
+  hour      Int
+  ready     Boolean  @default(false)
+  /// BulletinPart[] from lib/life/news.ts, in the order they are shown.
+  parts     Json     @default("[]")
+  createdAt DateTime @default(now())
+
+  voices TownVoice[]
+
+  @@id([day, hour])
+}
+
+/// One part of a bulletin, said out loud. Recorded once for everybody.
+model TownVoice {
+  day   String
+  hour  Int
+  part  Int
+  audio Bytes
+  ms    Int
+
+  bulletin TownBulletin @relation(fields: [day, hour], references: [day, hour], onDelete: Cascade)
+
+  @@id([day, hour, part])
+}
+
+model TownVote {
+  day    String
+  userId String @db.Uuid
+  choice Int
+
+  paper TownPaper @relation(fields: [day], references: [day], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([day, userId])
+}
+
+/// One user sitting down with residents. Private to them: nothing said here changes the town.
+model TownTable {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  /// "plan:<id>", "scene:<id>", or "out:<slug>" for going somewhere with one person.
+  key       String
+  sceneId   String?   @db.Uuid
+  planId    String?   @db.Uuid
+  day       String
+  part      String
+  place     String
+  who       String[]
+  /// Null while they have only said they would come.
+  joinedAt  DateTime?
+  /// When they last said something.
+  spokeAt   DateTime?
+  /// Whose chat it started in.
+  via       String?
+  /// What the user could do next.
+  choices   String[]  @default([])
+  /// It came to an end by itself.
+  over      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lines TableLine[]
+
+  @@unique([userId, key])
+}
+
+/// Kept for three days.
+model TableLine {
+  id        String   @id @default(uuid()) @db.Uuid
+  seq       Int      @default(autoincrement())
+  tableId   String   @db.Uuid
+  /// Null: the user.
+  who       String?
+  text      String
+  createdAt DateTime @default(now())
+
+  table TownTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  @@index([tableId, seq])
+}
+
+/// A story told over a few days: three chapters, a decision, and an ending that stays true.
+model TownPlot {
+  id        String    @id @default(uuid()) @db.Uuid
+  /// One of PLOT_KINDS in lib/life/plots.ts.
+  kind      String
+  /// The two it is about, whoever has to decide first.
+  who       String[]
+  /// False while it is being written.
+  ready     Boolean   @default(false)
+  title     String    @default("")
+  premise   String    @default("")
+  /// PlotStep[] from lib/life/plot-writer.ts.
+  chapters  Json      @default("[]")
+  question  String    @default("")
+  choices   String[]
+  /// Two PlotEnding, one for each choice.
+  endings   Json      @default("[]")
+  /// Chapters told so far.
+  step      Int       @default(0)
+  /// When the next one is.
+  nextDay   String?
+  nextPart  String?
+  /// Someone is writing the next one right now.
+  claimedAt DateTime?
+  decided   Int?
+  endedAt   DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([endedAt])
+}
