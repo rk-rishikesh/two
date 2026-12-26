@@ -11,6 +11,7 @@ export function Composer({
   onDraft,
   onCamera,
   bare,
+  hint,
 }: {
   name: string
   busy: boolean
@@ -23,6 +24,7 @@ export function Composer({
   onCamera?: () => void
   /** Over a picture, without a bar of its own. */
   bare?: boolean
+  hint?: string
 }) {
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
@@ -65,11 +67,11 @@ export function Composer({
             submit()
           }
         }}
-        placeholder={onCamera ? 'Send a chat' : bare ? `Ask ${name} anything` : 'Message'}
+        placeholder={hint ? hint : onCamera ? 'Send a chat' : bare ? `Ask ${name} anything` : 'Message'}
         aria-label={`Message ${name}`}
         maxLength={1000}
         enterKeyHint="send"
-        className="scroll-area field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-card px-4 py-2.5 text-base leading-snug outline-none placeholder:text-muted focus-visible:ring-1 focus-visible:ring-white/40"
+        className={`scroll-area field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] ${bare ? 'border border-white/20 bg-black/55 backdrop-blur-md' : 'bg-card'} px-4 py-2.5 text-base leading-snug outline-none placeholder:text-muted focus-visible:ring-1 focus-visible:ring-white/40`}
       />
       <button
         type="submit"

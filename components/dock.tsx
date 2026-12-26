@@ -13,13 +13,15 @@ const TABS = [
   { href: '/vault', label: 'Profile', icon: UserRound },
 ] as const
 
-/** The town has the whole window. On a desktop everything else stays above the dock. */
+/** A scene has the whole window. On a desktop everything else stays above the dock. */
 export function Room({ children }: { children: ReactNode }) {
-  const isTown = usePathname() === '/'
+  const pathname = usePathname()
+  // The town, and a chat: pictures as large as the window.
+  const isScene = pathname === '/' || pathname.startsWith('/inbox/')
   return (
     <>
-      {!isTown && <div aria-hidden className="town-behind" />}
-      <main className={`absolute inset-0 ${isTown ? '' : 'lg:bottom-22'}`}>{children}</main>
+      {!isScene && <div aria-hidden className="town-behind" />}
+      <main className={`absolute inset-0 ${isScene ? '' : 'lg:bottom-22'}`}>{children}</main>
     </>
   )
 }

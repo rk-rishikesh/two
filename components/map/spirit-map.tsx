@@ -6,7 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Chatter } from '@/components/town/chatter'
-import { CaseButton, CaseCard, CaseMark } from '@/components/town/case-card'
+import { CaseCard, CaseMark } from '@/components/town/case-card'
 import { PlotsButton } from '@/components/town/plots'
 import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
@@ -172,7 +172,6 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         </p>
       )}
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
-        <CaseButton />
         <PaperButton />
         <PlotsButton />
         <ThinkingButton />

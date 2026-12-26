@@ -27,7 +27,7 @@ export function CardSpread({
       <p className="mb-2.5 px-2 text-sm font-semibold" style={{ color: spirit.accent }}>
         {single ? deck.daily : deck.spread}
       </p>
-      <div className={`relative grid gap-2.5 ${single ? 'mx-auto w-[56%]' : 'grid-cols-3'}`}>
+      <div className={`relative grid gap-2.5 ${single ? 'mx-auto w-44' : 'mx-auto max-w-md grid-cols-3'}`}>
         {cards.map((card, index) => (
           <figure key={card.id} className="min-w-0">
             <Flip card={card} spirit={spirit} opened={opened} index={index} big={single} />

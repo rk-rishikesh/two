@@ -13,10 +13,10 @@ import { GoAlong } from '@/components/thread/go-along'
 import { MoreMessages, RunningLow } from '@/components/thread/allowance'
 import { Photo, PictureOffer } from '@/components/thread/photo'
 import { Reveal } from '@/components/thread/reveal'
+import { Setting, useWhereabouts } from '@/components/thread/setting'
 import { Texts } from '@/components/thread/texts'
 import { useChat } from '@/components/thread/use-chat'
 import { Introduced } from '@/components/thread/introduced'
-import { Avatar } from '@/components/ui/avatar'
 import { StreakBadge } from '@/components/ui/status'
 import { SupportCard } from '@/components/ui/support-card'
 import { ApiFailure, post } from '@/lib/client/api'
@@ -27,6 +27,7 @@ import { deckOf } from '@/lib/cards'
 import { LEVELS } from '@/lib/friendship'
 import type { Reaction } from '@/lib/reactions'
 import { spotOf } from '@/lib/scene'
+import { PLACES } from '@/lib/town'
 import type { MessageDto, PublicSpirit } from '@/lib/types'
 
 const PATIENCE_MS = 25_000
@@ -53,6 +54,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
   const { data: me } = useMe()
   const { open, toast } = useOverlays()
   const now = useNow()
+  const here = useWhereabouts(spirit)
   const [focusSignal, setFocusSignal] = useState(0)
   const messages = thread?.messages
 
@@ -231,48 +233,44 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
   const tookTooLong = unanswered && now > 0 && now - Date.parse(last.createdAt) > PATIENCE_MS
 
   return (
-    <div
-      className="flex h-full flex-col bg-ink"
-      data-format={format}
-      style={
-        format === 'CARDS'
-          ? { background: `radial-gradient(80% 38% at 50% 12%, color-mix(in srgb, ${spirit.accent} 13%, transparent), transparent), radial-gradient(70% 40% at 80% 78%, color-mix(in srgb, ${spirit.accentAlt} 9%, transparent), transparent), var(--color-ink)` }
-          : undefined
-      }
-    >
-      <header className="pad-top flex items-center gap-3 border-b border-line bg-card px-2 pb-3">
-        <Link href="/inbox" aria-label="Back to chats" className="lg:hidden grid size-11 place-items-center rounded-full">
+    <div className="relative flex h-full flex-col overflow-clip bg-black" data-format={format}>
+      <Setting spirit={spirit} />
+      <header className="pad-top relative z-10 flex items-center gap-2 px-2 pb-2 [text-shadow:0_1px_10px_rgb(0_0_0/0.9)] lg:pointer-events-none lg:absolute lg:bottom-24 lg:left-28 lg:w-[34vw] lg:flex-wrap lg:items-end lg:gap-x-4 lg:gap-y-3 lg:p-0">
+        <Link href="/inbox" aria-label="Back to chats" className="grid size-11 shrink-0 place-items-center rounded-full lg:hidden">
           <ChevronLeft aria-hidden className="size-7" />
         </Link>
-        <Avatar spirit={spirit} size={40} />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg leading-tight font-bold">{name}</h1>
-          <p className="truncate text-xs text-muted">{thread ? `${LEVELS[thread.level].name} · ` : ''}
+        <div className="min-w-0 flex-1 lg:flex-none lg:basis-full">
+          <h1 className="truncate text-xl leading-tight font-bold lg:text-7xl lg:tracking-tight">{name}</h1>
+          {here && <p className="truncate text-sm text-white/85 lg:mt-2 lg:line-clamp-2 lg:text-lg lg:leading-snug lg:whitespace-normal">{PLACES[here.place].name}, {here.doing}</p>}
+          <p className="truncate text-xs text-white/65 lg:mt-1 lg:text-sm">{thread ? `${LEVELS[thread.level].name} · ` : ''}
             {thread?.loreCount ? `Remembers ${thread.loreCount} ${thread.loreCount === 1 ? 'thing' : 'things'}` : 'AI character'}</p>
         </div>
         {thread && (
-          <button type="button" onClick={() => open({ kind: 'table', seat: { with: slug } })} aria-label="Meet up" title="Meet up" className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10">
-            <Footprints aria-hidden className="size-5" />
+          <button type="button" onClick={() => open({ kind: 'table', seat: { with: slug } })} aria-label="Meet up" title="Meet up" className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-lit lg:hover:text-lit">
+            <Footprints aria-hidden className="size-5" /> <span className="hidden lg:inline">Meet up</span>
           </button>
         )}
         {thread && (
-          <span className="pr-3">
+          <span className="pr-3 lg:pb-2.5">
             <StreakBadge streak={thread.streak} />
           </span>
         )}
       </header>
 
+      <div className="relative flex min-h-0 flex-1 flex-col lg:ml-auto lg:w-[min(42rem,48vw)] lg:pr-10 lg:pb-24">
       <div
         ref={list}
         role="log"
         aria-label={`Chat with ${name}`}
-        className="scroll-area flex-1 pb-4"
+        className="scroll-area flex-1 pb-4 [mask-image:linear-gradient(transparent,black_12%)] lg:[mask-image:linear-gradient(transparent,black_6rem)]"
         onScroll={(event) => {
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
           pinned.current = scrollHeight - scrollTop - clientHeight < 80
         }}
       >
-        <p className="px-8 pt-5 text-center text-xs leading-relaxed text-balance text-muted">
+        {/* What is said stands at the bottom, next to where it is answered. */}
+        <div className="flex min-h-full flex-col justify-end">
+        <p className="px-8 pt-24 text-center text-xs leading-relaxed text-balance text-white/60">
           {format === 'MESSENGER' && `This chat stays. Save a message to Lore if you want ${name} to always remember it.`}
           {format === 'CARDS' && 'For fun and for thinking out loud, not for big decisions. This chat stays.'}
         </p>
@@ -287,7 +285,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         )}
 
         {groups.map((group) => (
-          <Turn key={group.messages[0].id} role={group.role} spirit={spirit} format={format}>
+          <Turn key={group.messages[0].id} role={group.role} spirit={spirit}>
             {group.messages.map((message) =>
               message.kind === 'cards' ? (
                 deck && (
@@ -318,7 +316,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         {typing &&
           (chat.reply || !chat.outgoing.length) &&
           (
-            <Turn role="spirit" spirit={spirit} format={format}>
+            <Turn role="spirit" spirit={spirit}>
               {!chat.reply ? (
                 dots
               ) : format === 'CARDS' ? (
@@ -340,7 +338,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
           )}
         {chat.outgoing.length > 0 &&
           (
-            <Turn role="user" spirit={spirit} format={format}>
+            <Turn role="user" spirit={spirit}>
               {chat.outgoing.map((line, index) => (
                 <div key={index} className="opacity-60">
                   <Bubble role="user" format={format}>
@@ -383,12 +381,13 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
               <Quiet pulse>Delivered</Quiet>
             </div>
           ))}
+        </div>
       </div>
 
       {messages && !messages.some((message) => message.role === 'user') && !chat.busy && (
         <div className="flex flex-wrap justify-center gap-2 px-4 pb-3">
           {spirit.quickReplies.map((line) => (
-            <button key={line} type="button" onClick={() => send({ text: line, kind: 'text' })} className="min-h-9 rounded-full bg-card px-3.5 py-1.5 text-sm font-semibold">
+            <button key={line} type="button" onClick={() => send({ text: line, kind: 'text' })} className="min-h-10 rounded-full border border-white/30 bg-black/45 px-4 py-1.5 text-sm font-semibold backdrop-blur-md transition-colors hover:border-lit hover:text-lit">
               {line}
             </button>
           ))}
@@ -402,8 +401,8 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
               type="button"
               disabled={drawing || !messages}
               onClick={() => drawCards(spread)}
-              className="flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold disabled:opacity-50"
-              style={{ borderColor: `color-mix(in srgb, ${spirit.accent} 60%, transparent)`, background: `color-mix(in srgb, ${spirit.accent} 12%, transparent)` }}
+              className="flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md disabled:opacity-50"
+              style={{ borderColor: `color-mix(in srgb, ${spirit.accent} 60%, transparent)`, background: `color-mix(in srgb, ${spirit.accent} 14%, rgb(0 0 0 / 0.5))` }}
             >
               <GalleryVerticalEnd aria-hidden className="size-4" style={{ color: spirit.accent }} />
               {spread === 'daily' ? deck.daily : deck.spread}
@@ -412,7 +411,10 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         </div>
       )}
       <RunningLow allowance={me?.allowance} />
+      <div className="px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-0">
       <Composer
+        bare
+        hint={`Say something to ${name}`}
         name={name}
         busy={false}
         focusSignal={focusSignal}
@@ -422,6 +424,8 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         }}
         onDraft={(started) => (drafting.current = started)}
       />
+      </div>
+      </div>
     </div>
   )
 }
@@ -445,7 +449,7 @@ function Typing({ name, recording, color = 'var(--color-spirit)' }: { name: stri
 
 function Missing({ title }: { title: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center bg-ink px-8 text-center">
+    <div className="flex h-full flex-col items-center justify-center px-8 text-center">
       <h1 className="text-xl font-bold">{title}</h1>
       <Link href="/" className="btn btn-plain mt-6">
         Go into town

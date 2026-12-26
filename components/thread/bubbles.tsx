@@ -5,7 +5,6 @@ import { SmilePlus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { acted } from '@/components/thread/acted'
 import { SaveButton, useLongPress } from '@/components/thread/message'
-import { Avatar } from '@/components/ui/avatar'
 import { partsOf } from '@/lib/chat/parts'
 import { REACTIONS, type Reaction } from '@/lib/reactions'
 import type { ChatFormat, MessageDto, PublicSpirit } from '@/lib/types'
@@ -13,15 +12,14 @@ import type { ChatFormat, MessageDto, PublicSpirit } from '@/lib/types'
 type Role = MessageDto['role']
 
 /**
- * A run of messages from one side, in the chats that are kept. Texts get bubbles and a face. At
+ * A run of messages from one side, in the chats that are kept. Texts get bubbles. The face is behind them. At
  * the card table people just talk, so their words sit on the page and yours are the note.
  */
-export function Turn({ role, spirit, format, children }: { role: Role; spirit: PublicSpirit; format: ChatFormat; children: ReactNode }) {
+export function Turn({ role, spirit, children }: { role: Role; spirit: PublicSpirit; children: ReactNode }) {
   const mine = role === 'user'
   return (
     <section className={`mt-4 flex items-end gap-2 px-3 ${mine ? 'justify-end' : ''}`} data-role={role}>
       <h3 className="sr-only">{mine ? 'Me' : spirit.name}</h3>
-      {!mine && format === 'MESSENGER' && <Avatar spirit={spirit} size={30} />}
       <div className={`flex min-w-0 flex-col gap-1 ${mine ? 'max-w-[82%] items-end' : 'flex-1 items-start'}`}>{children}</div>
     </section>
   )
@@ -31,11 +29,11 @@ export function Bubble({ role, format, testId, children }: { role: Role; format:
   const look =
     format === 'CARDS'
       ? role === 'user'
-        ? 'rounded-2xl border border-white/20 px-3.5 py-2 text-white/85'
-        : 'px-2 py-1 text-[1.125rem] leading-relaxed'
+        ? 'rounded-[20px] rounded-br-md bg-[#f3ead8] px-4 py-2.5 text-[#1c1812]'
+        : 'px-2 py-1 text-[1.1875rem] leading-relaxed [text-shadow:0_1px_8px_black]'
       : role === 'user'
-        ? 'rounded-[20px] rounded-br-md bg-[#2f6bff] px-3.5 py-2'
-        : 'rounded-[20px] rounded-bl-md bg-raised px-3.5 py-2'
+        ? 'rounded-[20px] rounded-br-md bg-[#f3ead8] px-4 py-2.5 text-[#1c1812]'
+        : 'rounded-[20px] rounded-bl-md bg-black/60 px-4 py-2.5 backdrop-blur-md'
   return (
     <p data-testid={testId} className={`min-w-0 text-[1.0625rem] leading-snug break-words whitespace-pre-wrap ${look}`}>
       {children}

@@ -16,7 +16,7 @@ test('texting has bubbles and reactions, and the chat is still there tomorrow', 
   await say(page, 'Jonah', 'it is a taco')
   await replied(page)
   const bubble = page.locator('[data-role=user] p').last()
-  await expect(bubble).toHaveCSS('background-color', 'rgb(47, 107, 255)')
+  await expect(bubble).toHaveCSS('background-color', 'rgb(243, 234, 216)')
   expect((await bubble.boundingBox())!.x).toBeGreaterThan(195)
 
   await theirs.last().getByRole('button', { name: 'React or save' }).click()

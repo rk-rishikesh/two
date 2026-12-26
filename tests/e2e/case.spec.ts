@@ -50,7 +50,7 @@ for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a de
       await expect(dialog.getByRole('button', { name: 'Accuse' })).toHaveCount(0)
 
       await page.reload()
-      await page.getByRole('button', { name: 'The Weekly Case', exact: true }).click()
+      await page.getByTestId('case-mark').click()
       await expect(answer).toContainText('It was Leo.')
     })
   })

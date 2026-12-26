@@ -12,7 +12,7 @@ export async function generateStaticParams() {
 
 export default function ThreadPage({ params }: PageProps<'/inbox/[slug]'>) {
   return (
-    <div className="absolute inset-0 bg-ink">
+    <div className="absolute inset-0 bg-black">
       <Suspense>
         {params.then(async ({ slug }) => {
           // Whether one of the user's own people is really theirs is for the browser to find out.

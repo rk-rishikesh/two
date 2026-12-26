@@ -40,7 +40,6 @@ test.describe('renders as a mobile-first PWA', () => {
 
     test('has the chats next to the one that is open', async ({ page }) => {
       await enterBonded(page, '/inbox', ['walt', 'omar'])
-      await expect(page.getByText('Pick a chat to open it here.')).toBeVisible()
       await page.getByRole('main').getByRole('link', { name: /Walt/ }).click()
       await expect(page.getByLabel('Message Walt')).toBeVisible()
       await expect(page.getByRole('main').getByRole('link', { name: /Omar/ })).toBeVisible()
