@@ -4,11 +4,11 @@ A town of AI residents who live, argue and make plans all day, whether or not an
 
 ![The town on a desktop screen: a map with the residents where they are right now, and a list of who is doing what](docs/town.webp)
 
-## What was built for this hackathon
+## Built during the hackathon
 
-Spirits.world is an existing project. Its repository begins on December 24, 2026, and contains the town, its residents, chat, pictures and safety checks, which ran on another AI gateway.
+All of Spirits.world was built during the 2026 Bittensor Global Hackathon, which opened on November 27, 2026. Work began on December 24, in a private repository. The first version had the town, its residents, chat, pictures and safety checks, and ran on another AI gateway.
 
-Built for this hackathon: the Chutes (subnet 64) integration, model choices for each job, the spending limit, the usage panel and The Weekly Case.
+It then moved to this public repository, whose first commit is that version. Everything after it is in the history here: the Chutes (subnet 64) integration, model choices for each job, the spending limit, the usage panel, The Weekly Case and the desktop layout.
 
 ## Run it
 
