@@ -3,6 +3,7 @@ import { db, isUniqueViolation } from '@/lib/db'
 import { env } from '@/lib/env'
 import type { Prisma } from '@/lib/generated/prisma/client'
 import { aiMode, thinkingAbout } from '@/lib/llm'
+import { caseToFind, openCase, weekOf } from '@/lib/cases'
 import { broadcast } from '@/lib/life/news'
 import { plansOn } from '@/lib/life/plans'
 import { pickMeeting, TWISTS, type Meeting } from '@/lib/life/meetings'
@@ -87,9 +88,11 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
 
   await db.townBulletin.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
 
-  await db.llmCall.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - BOOKS_KEPT_MS) } } })
+  // By the real clock, because that is what these are stamped with.
+  await db.llmCall.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - BOOKS_KEPT_MS) } } })
   await arrange(clock, random)
   let happened = 0
+  if (await discover(clock, now)) happened++
   if (await settle(clock, now, random)) happened++
   const everyone = await residents()
   const open = await db.townPaper.findFirst({ where: { day: clock.day, ready: true, decided: null, plotId: { not: null } }, select: { plotId: true } })
@@ -109,6 +112,8 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
 
   await print(clock, now)
   await broadcast(clock, now, await residents())
+  // Last, because a whole mystery takes a while, and it only has to be done once a week.
+  await openCase(weekOf(clock.day), now, random)
   return happened
 }
 
@@ -140,6 +145,20 @@ async function meet(time: TownTime, seat: number, now: Date, random: Random): Pr
   const taken = couplesFrom(ended).flatMap(({ who }) => who)
   const meeting = pickMeeting({ warmth: tie?.warmth ?? null, lately: recent.slice(0, 7).map(({ kind }) => kind), canDate: canDate(pair.one.person, pair.other.person) && !cast.some(({ person }) => taken.includes(person.slug)), random })
   return (await play(cast, pair.one.place, time, seat, now, turnOf(meeting, random))) !== null
+}
+
+/** The week's case begins with somebody finding out, where anyone can overhear it. From there it gets into the paper and the news. */
+async function discover(clock: Clock, now: Date): Promise<boolean> {
+  const engaged = (await plansOn(clock.day)).filter(({ part, who }) => part === clock.part && who.length > 1).flatMap(({ who }) => who)
+  const found = await caseToFind(clock.day, engaged)
+  const sceneId = found && (await chapters(clock, now)({ ...found, romance: false, kind: 'case' }))
+  if (!sceneId) return false
+  await db.$transaction([
+    db.townCase.update({ where: { week: found.week }, data: { sceneId } }),
+    // They really are there now, so the map has to say so.
+    db.townPlan.create({ data: { day: clock.day, part: clock.part, place: found.place, who: found.who, what: 'looking for something that is gone' } }),
+  ])
+  return true
 }
 
 const TWIST_ODDS = 0.35

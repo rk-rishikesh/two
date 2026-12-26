@@ -145,63 +145,65 @@ model User {
   townVotes     TownVote[]
   introductions Introduction[]
   tables        TownTable[]
+  questions     CaseQuestion[]
+  guesses       CaseGuess[]
 
   @@unique([walletChain, walletAddress])
 }
 
 model Spirit {
-  id                  String       @id @default(uuid()) @db.Uuid
-  slug                String       @unique
-  name                String
-  age                 Int
-  gender              Gender
-  tagline             String
-  district            District
-  vibeTags            String[]
+  id            String       @id @default(uuid()) @db.Uuid
+  slug          String       @unique
+  name          String
+  age           Int
+  gender        Gender
+  tagline       String
+  district      District
+  vibeTags      String[]
   /// Ids from lib/taste.ts, matched against what a user says they are into.
-  vibes               String[]     @default([])
+  vibes         String[]     @default([])
   /// Ids from lib/taste.ts: what they are good company for.
-  intents             String[]     @default([])
-  format              ChatFormat   @default(MESSENGER)
+  intents       String[]     @default([])
+  format        ChatFormat   @default(MESSENGER)
   /// Id from lib/cards.ts, for CARDS.
-  deck                String?
-  quickReplies        String[]
-  accent              String
-  accentAlt           String
-  avatarUrl           String
-  teaserSnapUrl       String
-  caption             String
+  deck          String?
+  quickReplies  String[]
+  accent        String
+  accentAlt     String
+  avatarUrl     String
+  teaserSnapUrl String
+  caption       String
   /// The first thing they say, when nobody can write a fresh one.
-  greeting            String
-  voiceLine           String
-  voicePitch          Float        @default(1)
-  voiceRate           Float        @default(1)
+  greeting      String
+  voiceLine     String
+  voicePitch    Float        @default(1)
+  voiceRate     Float        @default(1)
   /// A recording of voiceLine. Null: the browser reads it aloud, tuned by the two above.
-  voiceUrl            String?
-  voiceMs             Int?
-  systemPrompt        String
+  voiceUrl      String?
+  voiceMs       Int?
+  systemPrompt  String
   /// Fixed physical description. The only text that ever reaches an image model.
-  look                String
-  mapX                Float
-  mapY                Float
-  sortOrder           Int          @default(0)
+  look          String
+  mapX          Float
+  mapY          Float
+  sortOrder     Int          @default(0)
   /// False for someone who is still being made.
-  active              Boolean      @default(true)
-  origin              SpiritOrigin @default(TOWN)
+  active        Boolean      @default(true)
+  origin        SpiritOrigin @default(TOWN)
   /// Who they belong to. Null: the whole town.
-  ownerId             String?      @db.Uuid
+  ownerId       String?      @db.Uuid
   /// The picks they were made from, see lib/dna.ts. Never contains anything typed.
-  dna                 Json?
+  dna           Json?
   /// Where they go through the day. Null: lib/town.ts knows.
-  routine             Json?
+  routine       Json?
   /// Who records their voice notes. Null: lib/voices.ts knows.
-  voice               String?
+  voice         String?
   /// Counts their portraits, so a new one has a new address.
-  face                Int          @default(0)
+  face          Int          @default(0)
   /// When someone started writing or drawing them. Null when nobody is.
-  makingAt            DateTime?
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
+  makingAt      DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   matches     Match[]
   introduced  Introduction[] @relation("Introduced")
@@ -259,20 +261,20 @@ model Introduction {
 }
 
 model Snap {
-  id           String     @id @default(uuid()) @db.Uuid
-  spiritId     String     @db.Uuid
+  id         String     @id @default(uuid()) @db.Uuid
+  spiritId   String     @db.Uuid
   /// Set only for GENERATED snaps, which belong to one user.
-  ownerId      String?    @db.Uuid
-  kind         SnapKind
-  status       SnapStatus @default(READY)
-  caption      String
+  ownerId    String?    @db.Uuid
+  kind       SnapKind
+  status     SnapStatus @default(READY)
+  caption    String
   /// Public URL for STORY, private storage key for everything else.
-  mediaKey     String?
-  blurredUrl   String?
-  durationMs   Int        @default(8000)
-  vibe         String?
-  sortOrder    Int        @default(0)
-  createdAt    DateTime   @default(now())
+  mediaKey   String?
+  blurredUrl String?
+  durationMs Int        @default(8000)
+  vibe       String?
+  sortOrder  Int        @default(0)
+  createdAt  DateTime   @default(now())
 
   spirit     Spirit      @relation(fields: [spiritId], references: [id], onDelete: Cascade)
   owner      User?       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -637,4 +639,62 @@ model LlmSpend {
   usd   Float
 
   @@id([day, scope])
+}
+
+/// The Weekly Case. One mystery for everybody, settled before anyone is asked about it.
+model TownCase {
+  /// The Monday it starts on.
+  week      String   @id
+  ready     Boolean  @default(false)
+  title     String   @default("")
+  /// What is gone, for everyone to read.
+  brief     String   @default("")
+  /// The clue everybody starts with.
+  opening   String   @default("")
+  place     String   @default("")
+  /// Never leaves the server before somebody has earned it.
+  culprit   String   @default("")
+  truth     String   @default("")
+  /// CaseWitness[] from lib/life/case-writer.ts.
+  witnesses Json     @default("[]")
+  /// Where residents found out about it.
+  sceneId   String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  questions CaseQuestion[]
+  guesses   CaseGuess[]
+}
+
+/// One user asking one resident. Private to them, and forgotten soon after the week is over.
+model CaseQuestion {
+  id        String   @id @default(uuid()) @db.Uuid
+  week      String
+  userId    String   @db.Uuid
+  who       String
+  /// How many they had asked this person before. It decides what they get to hear.
+  nth       Int
+  text      String
+  answer    String
+  createdAt DateTime @default(now())
+
+  case TownCase @relation(fields: [week], references: [week], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([week, userId, who, nth])
+  @@index([createdAt])
+}
+
+model CaseGuess {
+  week      String
+  userId    String   @db.Uuid
+  /// 0 or 1: there are two tries.
+  nth       Int
+  who       String
+  right     Boolean
+  createdAt DateTime @default(now())
+
+  case TownCase @relation(fields: [week], references: [week], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([week, userId, nth])
 }

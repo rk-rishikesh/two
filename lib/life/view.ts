@@ -1,6 +1,7 @@
 import 'server-only'
 import { db } from '@/lib/db'
 import type { User } from '@/lib/generated/prisma/client'
+import { caseTalk } from '@/lib/cases'
 import { growWith } from '@/lib/friends'
 import { ApiError } from '@/lib/http'
 import { townLives, wakeTown } from '@/lib/life'
@@ -89,14 +90,15 @@ export async function vote(user: User, choice: number, now = new Date()): Promis
 
 /** What a resident knows about their own week, for a chat. Only what this person could have heard of too. */
 export async function lifeOf(user: User, slug: string, time: TownTime): Promise<string[]> {
-  const [scenes, ties, tv, plots] = await Promise.all([
+  const [scenes, ties, tv, plots, talk] = await Promise.all([
     scenesFor(user, time, slug),
     db.townTie.findMany({ where: { OR: [{ a: slug }, { b: slug }] }, orderBy: { updatedAt: 'desc' }, take: 4 }),
     onAir(slug, time),
     plotsOf(slug, time),
+    caseTalk(time.day),
   ])
   const life = lifeLine(slug)
-  const always = [...(life ? [`WHAT YOU ARE AFTER. ${life} It is on your mind most days. Talk about it the way people talk about their own lives, and ask them about theirs.`] : []), ...plots, ...tv]
+  const always = [...(life ? [`WHAT YOU ARE AFTER. ${life} It is on your mind most days. Talk about it the way people talk about their own lives, and ask them about theirs.`] : []), ...plots, ...talk, ...tv]
   const seen = new Set(scenes.map(({ who }) => [...who].sort().join('+')))
   const known = ties.filter(({ a, b }) => seen.has(`${a}+${b}`))
   if (!scenes.length) return always

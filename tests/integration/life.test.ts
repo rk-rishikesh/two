@@ -16,6 +16,14 @@ vi.mock('@/lib/voices', async (original) => {
   return Object.defineProperty({ ...real }, 'VOICE_OUTSIDE_CHATS', { get: () => sound.on, enumerable: true })
 })
 
+/** The Weekly Case has tests of its own. Here the town gets on without one, except where it says so. */
+const mystery = vi.hoisted(() => ({ who: null as string[] | null }))
+vi.mock('@/lib/cases', async (original) => ({
+  ...(await original<typeof import('@/lib/cases')>()),
+  openCase: async () => {},
+  caseToFind: async () => mystery.who && { week: '2027-03-08', who: mystery.who, place: 'depot', turn: 'The bell is gone.' },
+}))
+
 const NOW = new Date('2027-03-10T10:40:00Z')
 const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000)
 const still = () => 0
@@ -166,6 +174,17 @@ describe('the town by itself', () => {
     const now = town.scenes.find(({ hour }) => hour === time.hour)!
     const people = await db.spirit.findMany({ where: { slug: { in: now.who } } })
     for (const person of people) expect(whereIs(person, time, plans)?.place).toBe(now.place)
+  })
+
+  it('finds out about the case where it happened, and the map has them there', async () => {
+    const user = await visitor()
+    await db.townCase.upsert({ where: { week: '2027-03-08' }, create: { week: '2027-03-08' }, update: { sceneId: null } })
+    mystery.who = ['dev', 'mika']
+    await live(NOW, still).finally(() => (mystery.who = null))
+    const { sceneId } = await db.townCase.findUniqueOrThrow({ where: { week: '2027-03-08' } })
+    const town = await getTown(user, NOW)
+    expect(town.scenes.find(({ id }) => id === sceneId)).toMatchObject({ place: 'depot', who: ['dev', 'mika'] })
+    for (const slug of ['dev', 'mika']) expect(whereIs({ slug }, townTime(NOW, 'UTC'), town.plans)?.place).toBe('depot')
   })
 
   it('writes a meeting once, however many servers are looking', async () => {

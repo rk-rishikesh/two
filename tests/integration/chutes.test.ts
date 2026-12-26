@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/lib/db'
 import { aiMode, complete, forJob, thinkingAbout } from '@/lib/llm'
 import { checkChutes, CHUTES_JOBS } from '@/lib/llm/chutes'
+import { thinkingToday, thoughtsOnQuestion, thoughtsOnScene } from '@/lib/thinking'
 import { today } from '@/lib/llm/usage'
 import { townLives } from '@/lib/life'
 import { ask } from '@/lib/life/writer'
@@ -88,6 +89,32 @@ describe('when a model is not there', () => {
     const world = fakeChutes(() => 'ok')
     world.listDown = true
     expect(await complete(request, forJob('friendly'))).toBe('ok')
+  })
+})
+
+describe('who is thinking', () => {
+  it('is open to everybody for the town, and only to the one who asked for a question', async () => {
+    fakeChutes(({ model }) => (model === CHUTES_JOBS.life[0] ? 503 : 'Morning.'))
+    const scene = crypto.randomUUID()
+    await thinkingAbout(`scene:${scene}`, () => ask(request))
+    expect(await thoughtsOnScene(scene)).toMatchObject([{ ok: false, stoodIn: false }, { ok: true, stoodIn: true, model: CHUTES_JOBS.life[1], usd: 0.002 }])
+
+    const [one, other] = [await guest(), await guest()]
+    const at = new Date('2099-01-07T10:00:00Z')
+    await db.townCase.upsert({ where: { week: '2099-01-05' }, create: { week: '2099-01-05' }, update: {} })
+    const { id } = await db.caseQuestion.create({ data: { week: '2099-01-05', userId: one.id, who: 'dev', nth: 0, text: 'so?', answer: 'So.', createdAt: at } })
+    await thinkingAbout(`question:${id}`, () => complete(request, forJob('friendly')))
+    expect(await thoughtsOnQuestion(one, id)).toMatchObject([{ model: CHUTES_JOBS.friendly[0], ok: true }])
+    expect(await thoughtsOnQuestion(other, id)).toEqual([])
+
+    const all = await thinkingToday()
+    expect(all).toMatchObject({ provider: 'chutes', subnet: 64, budget: { all: { limit: 5 }, town: { spent: expect.closeTo(0.002), limit: 1 } } })
+    // Other tests keep the town busy meanwhile, with models of their own.
+    const of = (model: string) => all.models.find((row) => row.model === model)
+    expect(of(CHUTES_JOBS.life[0])).toMatchObject({ calls: 1, failed: 1, usd: 0 })
+    expect(of(CHUTES_JOBS.life[1])).toMatchObject({ calls: 1, failed: 0, tokens: 1500, usd: 0.002 })
+    expect(all.today.rescued).toBeGreaterThanOrEqual(1)
+    expect(JSON.stringify(all)).not.toContain(id)
   })
 })
 

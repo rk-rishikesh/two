@@ -4,6 +4,7 @@ import { Clapperboard } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Sheet, useOverlays } from '@/components/overlays'
+import { ThoughtLine } from '@/components/town/thinking'
 import { Stage } from '@/components/town/stage'
 import { useBonds, useSpirits, useTown } from '@/lib/client/data'
 import { intend } from '@/lib/client/intents'
@@ -91,6 +92,7 @@ export function Overheard({ id, onClose }: { id: string; onClose: () => void }) 
         </div>
       }
     >
+      <ThoughtLine about={{ scene: scene.id }} onOpen={() => open({ kind: 'thinking' })} />
       <div className="flex flex-wrap gap-2.5">
         {cast.map((spirit) => (
           <button key={spirit.slug} type="button" onClick={() => ask(spirit.slug)} className="btn btn-plain min-w-[40%] flex-1">

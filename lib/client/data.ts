@@ -4,7 +4,7 @@ import { createContext, use, useEffect } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { get, post } from '@/lib/client/api'
 import { ageStore, bondsStore, rememberBonds } from '@/lib/client/stores'
-import type { InboxRow, IntroductionDto, MeDto, MessageDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThreadDto, TownDto, VaultDto } from '@/lib/types'
+import type { CasePage, InboxRow, IntroductionDto, MeDto, MessageDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
 
 export const SpiritsContext = createContext<readonly PublicSpirit[]>([])
 
@@ -19,6 +19,8 @@ export const VAULT = '/api/vault'
 export const STORIES = '/api/stories'
 export const PEOPLE = '/api/people'
 export const TOWN = '/api/town'
+export const CASE = '/api/case'
+export const THINKING = '/api/thinking'
 export const threadKey = (slug: string) => `/api/matches/${slug}`
 
 export type Inbox = { rows: InboxRow[]; /** People somebody told them about. */ introductions: IntroductionDto[] }
@@ -84,6 +86,13 @@ export function useTown() {
     vote: (choice: number) => mutate(post<TownDto>(TOWN, { choice }), { revalidate: false, populateCache: true }),
   }
 }
+
+/** This week's mystery. While it is being written, looks again soon. */
+export const useCase = () => useGated<CasePage>(CASE, { refreshInterval: (page) => (page?.writing ? 5000 : 0) })
+
+/** Which models did the thinking today, for as long as somebody is looking. */
+export const useThinking = () => useGated<ThinkingDto>(THINKING, { refreshInterval: 15_000 })
+export const useThoughts = (about: { scene: string } | { question: string }) => useGated<ThoughtDto[]>(`${THINKING}?${new URLSearchParams(about)}`, { revalidateOnFocus: false })
 
 type StoryNow = { frames: readonly StoryFrame[]; state: 'fresh' | 'making' | 'wanted' }
 

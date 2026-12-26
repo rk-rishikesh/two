@@ -207,3 +207,54 @@ export type ChatEvent =
   | { type: 'done'; message: MessageDto; /** Someone they said to go and meet. */ introduction?: string }
   | { type: 'blocked'; by: 'user' | 'spirit'; reason: 'MINORS' | 'REAL_PERSON' | 'SELF_HARM'; message: string; support: boolean; locked: boolean }
   | { type: 'error'; code: string; message: string }
+
+/** One call to a model, without a word of what was said. */
+export type ThoughtDto = {
+  id: string
+  job: string
+  model: string
+  provider: string
+  /** It took over from a model that failed. */
+  stoodIn: boolean
+  ok: boolean
+  error: string | null
+  firstMs: number | null
+  tookMs: number
+  inputTokens: number
+  outputTokens: number
+  /** Null when the price is not known. */
+  usd: number | null
+  isEstimate: boolean
+  at: string
+}
+export type ThinkingDto = {
+  provider: string | null
+  /** The Bittensor subnet it runs on, when it does. */
+  subnet: number | null
+  today: { calls: number; failed: number; /** Answers that came from a second choice. */ rescued: number; tokens: number; usd: number }
+  /** Today's bill against the daily limits. Null when nothing is paid for. */
+  budget: { all: { spent: number; limit: number }; town: { spent: number; limit: number } } | null
+  models: { model: string; calls: number; failed: number; /** The middle one. */ tookMs: number; tokens: number; usd: number }[]
+  /** The town thinking by itself, newest first. Nothing a user asked for is in here. */
+  recent: (ThoughtDto & { scene: string | null })[]
+}
+
+export type CaseNote = { from: string | null; text: string }
+export type CaseDto = {
+  week: string
+  title: string
+  brief: string
+  place: PlaceId
+  suspects: { who: string; /** Things they still have to say. */ left: number }[]
+  /** What has been found out, in the case's own words and not a model's. */
+  notebook: CaseNote[]
+  talk: { id: string; who: string; text: string; answer: string; note: string | null }[]
+  guesses: { who: string; right: boolean }[]
+  guessesLeft: number
+  /** Only once they got it, or ran out of guesses. */
+  reveal: { culprit: string; truth: string; solved: boolean } | null
+  /** How many people have worked it out. */
+  solvers: number
+}
+export type CasePage = { case: CaseDto | null; /** Nobody has written this week's yet. */ writing: boolean; last: { title: string; culprit: string; truth: string } | null }
+export type CaseReply = { page: CasePage; asked: string; allowance: AllowanceDto } | { blocked: Extract<ChatEvent, { type: 'blocked' }> }

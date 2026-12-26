@@ -26,6 +26,8 @@ export const LIMITS = {
   townStory: { name: 'town-story', max: 110, windowSeconds: 86_400 },
   /** Tables sat down at. The residents say something about it each time. */
   table: { name: 'table', max: 20, windowSeconds: 600 },
+  /** Accusations. There are two a week anyway. */
+  accuse: { name: 'accuse', max: 10, windowSeconds: 600 },
   vote: { name: 'vote', max: 20, windowSeconds: 600 },
   storyAsk: { name: 'story-ask', max: 60, windowSeconds: 600 },
   /** Texts a day from characters who write first, all of them together. */

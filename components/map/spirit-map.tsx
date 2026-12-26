@@ -7,7 +7,9 @@ import Link from 'next/link'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Chatter } from '@/components/town/chatter'
 import { NewsButton } from '@/components/town/news-button'
+import { CaseButton, CaseCard } from '@/components/town/case-card'
 import { PlotsButton } from '@/components/town/plots'
+import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
 import { SHEET } from '@/components/map/sheet'
 import { useOverlays } from '@/components/overlays'
@@ -170,9 +172,13 @@ export function SpiritMap({ children }: { children: ReactNode }) {
           <span className="font-medium text-white/70">{weatherIn(time)}</span>
         </p>
       )}
-      <PaperButton />
-      <NewsButton />
-      <PlotsButton />
+      <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2">
+        <CaseButton />
+        <PaperButton />
+        <NewsButton />
+        <PlotsButton />
+        <ThinkingButton />
+      </div>
       <div className="glass absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 flex flex-col rounded-lg lg:right-[21rem]">
         <button type="button" aria-label="Zoom in" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)} className="grid size-11 place-items-center disabled:opacity-35">
           <Plus aria-hidden className="size-5" />
@@ -185,6 +191,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       {known.length > 0 && (
         <div className={`${spirit ? 'hidden lg:block' : ''} scroll-area absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-black/75 to-transparent pt-8 lg:inset-y-0 lg:left-auto lg:w-80 lg:border-l lg:border-line lg:bg-card lg:bg-none lg:pt-5`}>
           <h2 className="hidden px-4 pb-3 text-lg font-bold lg:block">In town now</h2>
+          <CaseCard />
           {!expected && first?.now && (
             <Greet person={first} line={<><span className="font-bold">Start with {first.spirit.name}.</span> <span className="text-muted">At {PLACES[first.now.place].name}, {first.now.doing}.</span></>} testId="first-hello" onGo={goTo} />
           )}

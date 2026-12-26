@@ -24,7 +24,7 @@ export function PaperButton() {
       type="button"
       onClick={() => open({ kind: 'paper' })}
       aria-label={fresh ? 'Today’s paper, not read yet' : 'Today’s paper'}
-      className="glass absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 grid size-11 place-items-center rounded-full"
+      className="glass relative grid size-11 place-items-center rounded-full"
     >
       <Newspaper aria-hidden className="size-5" />
       {fresh && <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full border-2 border-ink bg-lit" />}

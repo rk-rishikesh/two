@@ -27,7 +27,7 @@ export function PlotsButton() {
       type="button"
       onClick={() => open({ kind: 'plots' })}
       aria-label={fresh ? 'Storylines, something new happened' : 'Storylines'}
-      className="glass absolute top-[calc(env(safe-area-inset-top)+10.25rem)] left-3 grid size-11 place-items-center rounded-full"
+      className="glass relative grid size-11 place-items-center rounded-full"
     >
       <Clapperboard aria-hidden className="size-5" />
       {fresh && <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full border-2 border-ink bg-[#ffb53d]" />}

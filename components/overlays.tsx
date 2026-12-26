@@ -7,10 +7,12 @@ import { CheckoutSheet } from '@/components/checkout-sheet'
 import { Maker } from '@/components/maker/maker'
 import { SnapViewer } from '@/components/snap-viewer'
 import { PlaceStories } from '@/components/place-stories'
+import { Case } from '@/components/town/case'
 import { News } from '@/components/town/news'
 import { Paper } from '@/components/town/paper'
 import { Overheard } from '@/components/town/overheard'
 import { Plots } from '@/components/town/plots'
+import { Thinking } from '@/components/town/thinking'
 import { Table, type Seat } from '@/components/town/table'
 import { StoryViewer } from '@/components/story-viewer'
 import type { PlaceId } from '@/lib/town'
@@ -34,6 +36,10 @@ export type Overlay =
   | { kind: 'plots'; id?: string }
   /** Channel Six. The latest bulletin, unless `id` says which. */
   | { kind: 'news'; id?: string }
+  /** The Weekly Case. */
+  | { kind: 'case' }
+  /** Which model thought up what, and what it cost. */
+  | { kind: 'thinking' }
   | { kind: 'bond'; slug: string }
   /** With `slug`: someone already made, or on the way. */
   | { kind: 'maker'; slug?: string }
@@ -84,7 +90,7 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
             </Layer>
           ))}
         </AnimatePresence>
-        <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-28 z-[90] lg:bottom-8 flex justify-center px-6">
+        <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-28 z-[90] flex justify-center px-6 lg:bottom-8">
           <AnimatePresence mode="wait">
             {toast && (
               <motion.p
@@ -130,6 +136,10 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
       return <Plots first={overlay.id} onClose={onClose} />
     case 'news':
       return <News id={overlay.id} onClose={onClose} />
+    case 'case':
+      return <Case onClose={onClose} />
+    case 'thinking':
+      return <Thinking onClose={onClose} />
     case 'bond':
       return <BondModal slug={overlay.slug} onClose={onClose} />
     case 'maker':

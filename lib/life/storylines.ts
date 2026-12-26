@@ -66,7 +66,7 @@ async function invite(plot: TownPlot, step: PlotStep, time: TownTime, everyone: 
   await db.townPlan.createMany({ data: guests.map(({ slug }) => ({ day: time.day, part: time.part, place: step.place, who: [slug], what: `at the wedding of ${names}` })) })
 }
 
-export type Play = (options: { who: string[]; place: PlaceId; turn: string; romance: boolean; kind: string; plotId: string }) => Promise<string | null>
+export type Play = (options: { who: string[]; place: PlaceId; turn: string; romance: boolean; kind: string; plotId?: string }) => Promise<string | null>
 
 /** Plays the next chapter, or the ending. Whatever is scheduled is where the map already has them. */
 async function tell(plot: TownPlot, clock: TownTime, now: Date, random: Random, everyone: Person[], play: Play, choice?: 0 | 1): Promise<string | null> {

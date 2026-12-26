@@ -26,7 +26,7 @@ export function NewsButton() {
   const { latest, isNew, watch } = useNews()
   if (!latest) return null
   return (
-    <button type="button" onClick={watch} aria-label={isNew ? 'Channel Six, not watched yet' : 'Channel Six'} className="glass absolute top-[calc(env(safe-area-inset-top)+7rem)] left-3 grid size-11 place-items-center rounded-full">
+    <button type="button" onClick={watch} aria-label={isNew ? 'Channel Six, not watched yet' : 'Channel Six'} className="glass relative grid size-11 place-items-center rounded-full">
       <Tv aria-hidden className="size-5" />
       {isNew && <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full border-2 border-ink bg-[#ffd426]" />}
     </button>
