@@ -5,6 +5,8 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { BondModal } from '@/components/bond-modal'
 import { CheckoutSheet } from '@/components/checkout-sheet'
 import { Maker } from '@/components/maker/maker'
+import { Blackjack } from '@/components/night/blackjack'
+import { Roulette } from '@/components/night/roulette'
 import { SnapViewer } from '@/components/snap-viewer'
 import { PlaceStories } from '@/components/place-stories'
 import { Case } from '@/components/town/case'
@@ -35,6 +37,8 @@ export type Overlay =
   | { kind: 'case' }
   /** Which model thought up what, and what it cost. */
   | { kind: 'thinking' }
+  /** A table at the Lucky Moth. */
+  | { kind: 'casino'; game: 'blackjack' | 'roulette' }
   | { kind: 'bond'; slug: string }
   /** With `slug`: someone already made, or on the way. */
   | { kind: 'maker'; slug?: string }
@@ -136,6 +140,8 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
       return <Case onClose={onClose} />
     case 'thinking':
       return <Thinking onClose={onClose} />
+    case 'casino':
+      return overlay.game === 'blackjack' ? <Blackjack onClose={onClose} /> : <Roulette onClose={onClose} />
     case 'bond':
       return <BondModal slug={overlay.slug} onClose={onClose} />
     case 'maker':

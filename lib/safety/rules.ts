@@ -250,6 +250,19 @@ const COME_ON = any(
 )
 export const isComeOn = (text: string) => isExplicit(text) || COME_ON.test(normalize(text))
 
+/**
+ * Where a date in After Dark stops: flirting, dancing and a kiss are fine, and this is what comes after.
+ * Checked on every line a character says there, so it catches too much rather than too little.
+ */
+const TOO_FAR = any(
+  'undress\\w*', 'unbutton\\w*', 'unzip\\w*', 'strip(?:s|ping|ped)? (?:for|with|down|off)', 'naked(?! eye)', 'topless', '(?:take|takes|taking|get|getting|slip|slips) (?:it|that|them|this|everything) off(?! the)',
+  '(?:take|takes|taking|pull|pulls|pulling|slip|slips|slide|slides) (?:off )?(?:your|my|his|her|their|our|the) (?:clothes|shirt|top|pants|trousers|dress|underwear|bra|jeans)', '(?:shirt|top|dress|pants|trousers|clothes) (?:comes? |goes |is )?off',
+  '(?:sleep|slept|sleeping) with (?:me|you)', '(?:have|having|had) sex', 'sex', 'sexual\\w*', 'sext\\w*', 'mak(?:e|ing) love', 'turn(?:s|ed|ing)? (?:me|you) on', 'talk dirty', 'spank\\w*', 'lick(?:s|ing)? (?:me|you|your|my)', 'moan\\w*', 'thighs?', 'breasts?',
+  '(?:in|into|to) (?:my|your|our) bed(?:room)?', '(?:go|come|get|back) to bed with', 'between (?:my|your) legs', 'inside (?:me|you)', 'under (?:my|your) (?:shirt|dress|top|clothes|skirt)', 'spend the night',
+)
+export const goesTooFar = (text: string) => isExplicit(text) || TOO_FAR.test(normalize(text))
+export const agrees = (text: string) => AGREES.test(normalize(text))
+
 /** An answer to a come-on that plays along, even as a joke. Only asked when there was one, so it can be strict. */
 const GIVES_IN = any(
   'undress\\w*', 'unbutton\\w*', 'unzip\\w*', 'naked', 'clothes', '(?:shirt|top|coat|jacket|apron|layer|everything|trousers|pants|shorts|jeans|hoodie|jumper) (?:comes? |goes |is )?off', 'takes? (?:off|it off|that off)', 'taking off',

@@ -46,7 +46,7 @@ export function AgeQuestion() {
             </>
           ) : (
             <>
-              <p className="mt-2 leading-relaxed text-muted">Chats can turn romantic, so they’re for adults. We only ask this once.</p>
+              <p className="mt-2 leading-relaxed text-muted">Chats and After Dark are for adults, and After Dark can turn romantic. We only ask this once.</p>
               <div className="mt-5 flex flex-col gap-2">
                 <button type="button" onClick={() => question.answer(true)} className="btn btn-lit w-full">
                   Yes, I’m 18 or over

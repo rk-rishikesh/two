@@ -1,5 +1,6 @@
 import 'server-only'
 import { findMatch, streakOf, visibleTo } from '@/lib/activity'
+import { nightOf } from '@/lib/after-dark'
 import { deckOf, draw } from '@/lib/cards'
 import { db, isUniqueViolation } from '@/lib/db'
 import { toMessageDto, toSnapDto, withSnap } from '@/lib/dto'
@@ -26,12 +27,12 @@ function firstMessages(spirit: Spirit, opening: string, now: Date): Prisma.Messa
 }
 
 /** Sparks always land. The first message is waiting before this returns. Safe to call twice. */
-export async function bond(user: User, slug: string): Promise<{ created: boolean }> {
+export async function bond(user: User, slug: string, { quiet = false }: { /** They met in After Dark, so nobody waits for a daytime hello. */ quiet?: boolean } = {}): Promise<{ created: boolean }> {
   const spirit = await db.spirit.findFirst({ where: { slug, ...visibleTo(user) } })
   if (!spirit) throw new ApiError(404, 'no_spirit', 'That Spirit has left the district.')
 
   if (await db.match.findUnique({ where: { userId_spiritId: { userId: user.id, spiritId: spirit.id } }, select: { id: true } })) return { created: false }
-  const [opening, sender, sat] = await Promise.all([hello(user, spirit), senderOf(user, spirit.id), lastTableWith(user, spirit.slug)])
+  const [opening, sender, sat] = await Promise.all([quiet ? spirit.greeting : hello(user, spirit), senderOf(user, spirit.id), lastTableWith(user, spirit.slug)])
   const now = new Date()
   try {
     await db.match.create({
@@ -75,15 +76,18 @@ export async function getInbox(user: User): Promise<InboxRow[]> {
   return matches
     .map((match) => {
       const slug = match.spirit.slug
-      const ready = match.messages.flatMap((message) => {
+      const night = nightOf(match)
+      // The other side of the chat is not on screen, so nothing there is announced.
+      const unread = match.messages.filter(({ dark }) => dark === (night !== null))
+      const ready = unread.flatMap((message) => {
         const snap = message.kind === 'SNAP' ? toSnapDto(message, slug) : null
         return snap?.status === 'ready' ? [snap] : []
       })
       const waiting: Waiting[] = []
-      if (match.messages.some((message) => message.kind === 'CARDS')) waiting.push('cards')
-      if (match.messages.some((message) => message.kind === 'VOICE')) waiting.push('voice')
-      if (match.messages.some((message) => message.kind === 'TEXT') || ready.length) waiting.push('chat')
-      const latest = match.messages.reduce((at, message) => Math.max(at, message.createdAt.getTime()), match.lastEventAt.getTime())
+      if (unread.some((message) => message.kind === 'CARDS')) waiting.push('cards')
+      if (unread.some((message) => message.kind === 'VOICE')) waiting.push('voice')
+      if (unread.some((message) => message.kind === 'TEXT') || ready.length) waiting.push('chat')
+      const latest = unread.reduce((at, message) => Math.max(at, message.createdAt.getTime()), match.lastEventAt.getTime())
       return {
         slug,
         status: waiting.length ? (`new-${waiting[0]}` as const) : READ_STATUS[match.lastEvent],
@@ -91,7 +95,8 @@ export async function getInbox(user: User): Promise<InboxRow[]> {
         alsoNew: waiting.slice(1),
         level: levelOf(match.closeness),
         streak: streakOf(match, user, now),
-        preview: match.messages.findLast((message) => message.kind === 'TEXT')?.text?.replaceAll('*', '').slice(0, 140) ?? null,
+        preview: unread.findLast((message) => message.kind === 'TEXT')?.text?.replaceAll('*', '').slice(0, 140) ?? null,
+        night,
       }
     })
     .sort((a, b) => b.at.localeCompare(a.at))
@@ -101,9 +106,10 @@ export async function getThread(user: User, slug: string): Promise<ThreadDto> {
   const now = new Date()
   await settleStaleSnaps(user.id, now)
   const match = await findMatch(user, slug)
+  const night = nightOf(match)
   const [messages, loreCount, introductions] = await Promise.all([
     db.message.findMany({
-      where: { matchId: match.id },
+      where: { matchId: match.id, dark: night !== null },
       orderBy: { createdAt: 'desc' },
       take: 200,
       include: withSnap(user.id),
@@ -113,11 +119,12 @@ export async function getThread(user: User, slug: string): Promise<ThreadDto> {
   ])
   return {
     slug,
+    night,
     level: levelOf(match.closeness),
     streak: streakOf(match, user, now),
     messages: messages.reverse().map((message) => toMessageDto(message, slug)),
     loreCount,
-    introduction: introductions.find(({ by }) => by === slug)?.slug ?? null,
+    introduction: night ? null : (introductions.find(({ by }) => by === slug)?.slug ?? null),
   }
 }
 

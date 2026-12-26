@@ -1,4 +1,5 @@
 import 'server-only'
+import { nightOf } from '@/lib/after-dark'
 import { findMatch, touchMatch } from '@/lib/activity'
 import { addCredits, deductCredits } from '@/lib/credits'
 import { db, isUniqueViolation, type Tx } from '@/lib/db'
@@ -59,6 +60,7 @@ export async function readSnapMedia(user: User, snapId: string): Promise<Uint8Ar
  */
 export async function requestSnap(user: User, slug: string, ask: SnapVibe | { offer: string }): Promise<{ snapId: string; credits: number; message: MessageDto }> {
   const match = await findMatch(user, slug)
+  if (nightOf(match)) throw new ApiError(409, 'no_pictures_here', 'No cameras in After Dark.')
   return db.$transaction(async (tx) => {
     const now = new Date()
     const vibe = typeof ask === 'string' ? ask : await takeOffer(tx, match.id, ask.offer)
@@ -93,7 +95,7 @@ async function takeOffer(tx: Tx, matchId: string, messageId: string): Promise<Sn
 
 /** What they last asked this character to wear, today. */
 async function wishOf(userId: string, spiritId: string): Promise<string | null> {
-  const said = await db.message.findMany({ where: { match: { userId, spiritId }, role: 'USER', kind: 'TEXT', text: { not: null }, createdAt: { gt: new Date(Date.now() - 12 * 3_600_000) } }, orderBy: { createdAt: 'desc' }, take: 30, select: { text: true } })
+  const said = await db.message.findMany({ where: { match: { userId, spiritId }, dark: false, role: 'USER', kind: 'TEXT', text: { not: null }, createdAt: { gt: new Date(Date.now() - 12 * 3_600_000) } }, orderBy: { createdAt: 'desc' }, take: 30, select: { text: true } })
   return lastWish(said.reverse().map(({ text }) => text!))
 }
 

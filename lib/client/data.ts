@@ -4,7 +4,7 @@ import { createContext, use, useEffect } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { get, post } from '@/lib/client/api'
 import {  bondsStore, enteredStore, rememberBonds } from '@/lib/client/stores'
-import type { CasePage, InboxRow, IntroductionDto, MeDto, MessageDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
+import type { CasePage, InboxRow, IntroductionDto, MeDto, MessageDto, NightDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
 
 export const SpiritsContext = createContext<readonly PublicSpirit[]>([])
 
@@ -21,6 +21,7 @@ export const PEOPLE = '/api/people'
 export const TOWN = '/api/town'
 export const CASE = '/api/case'
 export const THINKING = '/api/thinking'
+export const NIGHT = '/api/after-dark'
 export const threadKey = (slug: string) => `/api/matches/${slug}`
 
 export type Inbox = { rows: InboxRow[]; /** People somebody told them about. */ introductions: IntroductionDto[] }
@@ -86,6 +87,9 @@ export function useTown() {
     vote: (choice: number) => mutate(post<TownDto>(TOWN, { choice }), { revalidate: false, populateCache: true }),
   }
 }
+
+/** Who is out tonight. Only asked for by somebody who said they are an adult. */
+export const useNight = (isAdult: boolean) => useGated<NightDto>(isAdult ? NIGHT : null)
 
 /** This week's mystery. While it is being written, looks again soon. */
 export const useCase = () => useGated<CasePage>(CASE, { refreshInterval: (page) => (page?.writing ? 5000 : 0) })

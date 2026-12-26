@@ -22,7 +22,7 @@ export async function settingOf(userId: string, spirit: Spirit, now = new Date()
   if (aiMode() !== 'live') return null
   const since = new Date(now.getTime() - BACK_MS)
   const [messages, scene] = await Promise.all([
-    db.message.findMany({ where: { match: { userId, spiritId: spirit.id }, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null }, createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 30, select: { role: true, text: true, offer: true, createdAt: true } }),
+    db.message.findMany({ where: { match: { userId, spiritId: spirit.id }, dark: false, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null }, createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 30, select: { role: true, text: true, offer: true, createdAt: true } }),
     db.townTable.findUnique({ where: { userId_key: { userId, key: `out:${spirit.slug}` } }, include: { lines: { where: { createdAt: { gt: since } }, orderBy: { seq: 'asc' } } } }),
   ])
   const lines = messages.reverse().map(({ role, text, offer, createdAt }): Line & { at: Date } => ({ role: role === 'USER' ? 'user' : 'spirit', kind: 'text', text: text!, opened: true, at: createdAt, led: goOf(offer) !== null || sceneOf(offer) !== null, spot: spotFrom(offer) }))

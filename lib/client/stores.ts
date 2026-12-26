@@ -1,7 +1,8 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { ADULT_KEY, BONDS_KEY, ENTERED_KEY, TASTE_KEY } from '@/lib/storage-keys'
+import { toPurse, type Purse } from '@/lib/casino/chips'
+import { ADULT_KEY, BONDS_KEY, CHIPS_KEY, ENTERED_KEY, TASTE_KEY } from '@/lib/storage-keys'
 import { toTaste, type Taste } from '@/lib/taste'
 
 /** Small localStorage-backed stores. Private browsing can refuse storage, so memory is the fallback. */
@@ -68,6 +69,9 @@ export const adultStore = createStore<'' | 'yes' | 'no'>(ADULT_KEY, '', (raw) =>
 
 /** Onboarding answers. Null means they have not been asked yet. */
 export const tasteStore = createStore<Taste | null>(TASTE_KEY, null, (raw) => toTaste(parseJson(raw)))
+
+/** Play chips for the casino. Worth nothing, so this browser may keep them. */
+export const purseStore = createStore<Purse | null>(CHIPS_KEY, null, (raw) => toPurse(parseJson(raw)))
 
 /** Slugs already bonded with, so the deck is right before the inbox has loaded. */
 const NO_BONDS: readonly string[] = []

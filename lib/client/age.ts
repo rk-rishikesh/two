@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { adultStore } from '@/lib/client/stores'
 
 /**
- * Anyone can look around town. Chats can turn romantic, so whoever starts one is asked, once,
+ * Anyone can look around town. Chats are for adults, and so is After Dark, so whoever starts one is asked, once,
  * whether they are 18 or over. components/age-question.tsx does the asking.
  */
 type Question = { answer: (isAdult: boolean) => void; answered: Promise<boolean> }

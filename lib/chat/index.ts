@@ -1,5 +1,6 @@
 import 'server-only'
 import { findMatch, streakOf, touchMatch, visibleTo } from '@/lib/activity'
+import { NIGHT_SPOTS, nightOf } from '@/lib/after-dark'
 import { spendMessage } from '@/lib/allowance'
 import { asksForVoice, asSpoken, MAX_SPOKEN_CHARS, wantsVoice } from '@/lib/chat/aloud'
 import { isClose, isComingAlong, isHeated, lastSpot, mayBeTogether } from '@/lib/chat/outings'
@@ -8,7 +9,7 @@ import { actionOf, whereNow, whereTo } from '@/lib/chat/whereto'
 import { firstParts } from '@/lib/chat/parts'
 import { pictureAsked } from '@/lib/chat/pictures'
 import { isHeavy, isMoment } from '@/lib/chat/moments'
-import { buildMessages, friendlyNo, isPressed, MOST_TEXTS, textsFor, tidyReply, tidyStart, type Line } from '@/lib/chat/prompt'
+import { buildMessages, friendlyNo, isPressed, isPushing, MOST_TEXTS, slowDown, textsFor, tidyReply, tidyStart, type Line } from '@/lib/chat/prompt'
 import { createClauseBuffer } from '@/lib/chat/clauses'
 import { cardsOf, deckOf } from '@/lib/cards'
 import { db, type Tx } from '@/lib/db'
@@ -21,7 +22,7 @@ import { isWithin, LIMITS } from '@/lib/rate-limit'
 import { moderate, recordViolation } from '@/lib/safety'
 import { REPLY_STOPPED } from '@/lib/safety/messages'
 import { refuse, type Blocked, type Refusal } from '@/lib/safety/refuse'
-import { givesIn, isExplicit, mentionsMinor } from '@/lib/safety/rules'
+import { agrees, givesIn, goesTooFar, isExplicit, mentionsMinor } from '@/lib/safety/rules'
 import { lastWish } from '@/lib/wardrobe'
 import { lastStory } from '@/lib/stories'
 import { lastSceneAt, tablesWith } from '@/lib/tables'
@@ -59,7 +60,7 @@ export async function receive(
 ): Promise<{ turn: Turn; ack: Extract<ChatEvent, { type: 'ack' }> } | { blocked: Blocked }> {
   const match = await findMatch(user, slug)
   const before = await db.message.findMany({
-    where: { matchId: match.id, kind: { in: ['TEXT', 'VOICE'] } },
+    where: { matchId: match.id, kind: { in: ['TEXT', 'VOICE'] }, dark: nightOf(match) !== null },
     orderBy: { createdAt: 'desc' },
     take: 8,
     select: { role: true, text: true },
@@ -82,6 +83,7 @@ export async function receive(
         role: 'USER',
         kind: 'TEXT',
         text: input.text,
+        dark: nightOf(match) !== null,
         openedAt: now,
       },
       include: withSnap(user.id),
@@ -99,7 +101,7 @@ export async function receive(
 /** For "try again": answers the last thing the user said without saying it twice. */
 export async function resume(user: User, slug: string): Promise<Turn> {
   const match = await findMatch(user, slug)
-  const last = await db.message.findFirst({ where: { matchId: match.id, OR: [{ role: 'USER' }, { kind: 'TEXT' }, { voice: { isNot: null } }] }, orderBy: { createdAt: 'desc' }, select: { role: true, createdAt: true } })
+  const last = await db.message.findFirst({ where: { matchId: match.id, dark: nightOf(match) !== null, OR: [{ role: 'USER' }, { kind: 'TEXT' }, { voice: { isNot: null } }] }, orderBy: { createdAt: 'desc' }, select: { role: true, createdAt: true } })
   if (last?.role !== 'USER') throw new ApiError(409, 'nothing_to_answer', 'There’s nothing waiting for an answer.')
   return { user, match, answering: last.createdAt }
 }
@@ -109,7 +111,7 @@ const MORE_MS = 3 * 60_000
 /** One more text after an answer, when the user is quiet. Once, and never on top of a button, a voice note or bad news. */
 export async function addMore(user: User, slug: string, now = new Date()): Promise<Turn> {
   const match = await findMatch(user, slug)
-  const [last, before] = await db.message.findMany({ where: { matchId: match.id }, orderBy: { createdAt: 'desc' }, take: 2, select: { role: true, kind: true, text: true, offer: true, createdAt: true } })
+  const [last, before] = await db.message.findMany({ where: { matchId: match.id, dark: nightOf(match) !== null }, orderBy: { createdAt: 'desc' }, take: 2, select: { role: true, kind: true, text: true, offer: true, createdAt: true } })
   const fits = match.spirit.format !== 'CARDS' && last?.role === 'SPIRIT' && last.kind === 'TEXT' && !last.offer && now.getTime() - last.createdAt.getTime() < MORE_MS && before?.role === 'USER' && !isHeavy(before.text ?? '')
   if (!fits) throw new ApiError(409, 'nothing_to_add', 'They have said what they wanted to say.')
   return { user, match, after: last.createdAt }
@@ -123,20 +125,22 @@ async function isLate({ match, answering, after }: Turn, tx: Tx = db): Promise<b
 }
 
 export async function conversation({ user, match }: Turn) {
+  const dark = nightOf(match) !== null
   const [messages, vault, turnCount] = await Promise.all([
     db.message.findMany({
-      where: { matchId: match.id },
+      where: { matchId: match.id, dark },
       orderBy: { createdAt: 'desc' },
       take: 40,
       include: { snap: { select: { caption: true, status: true } } },
     }),
     db.vaultItem.findMany({
-      where: { userId: user.id, spiritId: match.spiritId, kind: 'LORE' },
+      // By day, nothing from a date is brought up.
+      where: { userId: user.id, spiritId: match.spiritId, kind: 'LORE', ...(!dark && { message: { dark: false } }) },
       orderBy: { createdAt: 'desc' },
       take: 40,
       include: { message: { select: { role: true, text: true } } },
     }),
-    db.message.count({ where: { matchId: match.id, role: 'USER' } }),
+    db.message.count({ where: { matchId: match.id, role: 'USER', dark } }),
   ])
   const deck = deckOf(match.spirit.deck)
   const history = messages.reverse().flatMap((message): Line[] => {
@@ -207,14 +211,19 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
 
   try {
     const { history, lore, turnCount } = await conversation(turn)
-    // Someone is flirting with a friend. The answer is read in full before any of it is shown.
-    const pressed = isPressed(history)
+    // On a date. Not while they are having a hard time, or when a child has come up: then this is a friend who happens to be there.
+    const spot = nightOf(match)
+    const mine = history.filter(({ role }) => role === 'user').slice(-6)
+    const romance = spot !== null && !isHeavy(mine.at(-1)?.text ?? '') && !mine.some(({ text }) => mentionsMinor(text))
+    // Someone is flirting with a friend, or pushing on a date. The answer is read in full before any of it is shown.
+    const pressed = romance ? isPushing(history) : isPressed(history)
+    const held = pressed || spot !== null
     if (more && pressed) return emit({ type: 'error', code: 'nothing_to_add', message: '' })
     const models = modelsFor('friendly')
     const moment =
-      !more && !byok && models !== undefined && isMoment({ history, turnCount, metAt: match.createdAt, now: new Date() }) && (await isWithin(LIMITS.moment, user.id))
-    const asked = pressed || more ? null : pictureAsked(history)
-    const could = !more && !pressed && !asked && !isHeavy(history.at(-1)?.text ?? '') && isComingAlong(history)
+      !more && !spot && !byok && models !== undefined && isMoment({ history, turnCount, metAt: match.createdAt, now: new Date() }) && (await isWithin(LIMITS.moment, user.id))
+    const asked = pressed || more || spot ? null : pictureAsked(history)
+    const could = !more && !spot && !pressed && !asked && !isHeavy(history.at(-1)?.text ?? '') && isComingAlong(history)
     const last = history.at(-1)
     const saidIn = (lines: readonly Line[]) => lines.filter(({ kind }) => kind === 'text' || kind === 'voice').map((line) => ({ who: line.role, text: line.text }))
     const said = saidIn(history)
@@ -223,11 +232,11 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
     const fresh = history.filter(({ at }) => at && at > since)
     // Somebody who is there already is not on the way, whatever "let's go" sounds like. Unless that last way there was never taken.
     const already = mayBeTogether(fresh) && !fresh.findLast(({ led }) => led)?.ahead
-    const near = !pressed && asked !== 'undressed' && (!could || already) && !isHeavy(last?.text ?? '') && mayBeTogether(fresh)
+    const near = !spot && !pressed && asked !== 'undressed' && (!could || already) && !isHeavy(last?.text ?? '') && mayBeTogether(fresh)
     const clock = townTime(new Date(), user.timezone)
     const wish = lastWish(history.filter(({ role, kind }) => role === 'user' && kind === 'text').map(({ text }) => text))
     const [day, standing, heard, found, shared] = await Promise.all([
-      whatsOn(turn),
+      spot ? undefined : whatsOn(turn),
       standingOf(turn),
       could ? whereTo({ name: spirit.name, said }) : null,
       near ? whereNow({ name: spirit.name, said: saidIn(fresh), ...lastSpot(fresh) }) : null,
@@ -242,15 +251,15 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
     // Talking stays in the chat. Only something to do is worth a scene, and scenes are never explicit.
     const acts = beside !== null && beside.acts && !asked && !hot
     // Their own key pays for words, not for voices. And a no should be read, not heard. Nobody sends a voice note across a sofa.
-    const speakable = !more && !byok && !pressed && !asked && !coming && !beside && canRecord(spirit)
+    const speakable = !more && !spot && !byok && !pressed && !asked && !coming && !beside && canRecord(spirit)
     const aloud = speakable && wantsVoice(history, turnCount) && (await isWithin(LIMITS.voice, user.id))
     // Told where their day has them, they would send the user there instead.
-    const now = agreed || beside ? [timeOnly(clock), ...shared].join('\n') : day
+    const now = spot ? undefined : agreed || beside ? [timeOnly(clock), ...shared].join('\n') : day
     // Not over somebody's bad news, not in the middle of a moment, and not before they have talked a little.
-    const calm = !pressed && !asked && !coming && !near && !isClose(history) && !aloud && turnCount > 2 && last?.role === 'user' && !isHeavy(last.text)
+    const calm = !spot && !pressed && !asked && !coming && !near && !isClose(history) && !aloud && turnCount > 2 && last?.role === 'user' && !isHeavy(last.text)
     const candidate = calm ? await wouldIntroduce(user, match) : null
     // Someone in a bad way gets the whole answer, however it comes. Cards take as long as they take.
-    const chatty = !pressed && spirit.format !== 'CARDS' && !isHeavy(last?.text ?? '')
+    const chatty = !pressed && (spot !== null || spirit.format !== 'CARDS') && !isHeavy(last?.text ?? '')
     const most = more ? 1 : chatty ? MOST_TEXTS : Infinity
     const stream = streamChat(
       {
@@ -258,7 +267,8 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
           persona: spirit.systemPrompt,
           speech: speechLine(spirit.slug, spirit.name),
           name: spirit.name,
-          reader: spirit.format === 'CARDS',
+          reader: spirit.format === 'CARDS' && !spot,
+          evening: spot ? { scene: NIGHT_SPOTS[spot].scene, friendly: !romance } : undefined,
           now,
           standing,
           introduce: candidate?.ask,
@@ -300,11 +310,11 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
       if (!text) return null
       const decision = await moderate(reply + text, { cleared })
       if (!decision.ok) return decision
-      strayed = isExplicit(reply + text)
+      strayed = romance ? goesTooFar(reply + text) || mentionsMinor(reply + text) : isExplicit(reply + text)
       if (strayed) return null
       reply += text
       // "She's fifteen," is innocent until you know how the sentence ends, so it waits for the end.
-      if (!mentionsMinor(reply) && !pressed && !aloud) show()
+      if (!mentionsMinor(reply) && !held && !aloud) show()
       return null
     }
 
@@ -325,12 +335,13 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
       if (refused) return await stop(refused)
     }
     // Nobody broke a rule. It just does not belong in this town, so none of it is kept.
-    if (strayed && !pressed) return emit({ type: 'error', code: 'strayed', message: `${spirit.name} lost the thread there.` })
+    if (strayed && !held) return emit({ type: 'error', code: 'strayed', message: `${spirit.name} lost the thread there.` })
 
     const answered = tidyReply(reply, spirit.name)
     const spoken = aloud ? asSpoken(answered) : ''
-    const text = pressed && (strayed || givesIn(answered)) ? friendlyNo(turnCount) : spoken || answered
-    if (pressed || aloud) reply = text
+    const slipped = strayed || (pressed && (romance ? agrees(answered) : givesIn(answered)))
+    const text = held && slipped ? (romance ? slowDown(turnCount) : friendlyNo(turnCount)) : spoken || answered
+    if (held || aloud) reply = text
     if (!text) throw new LlmError('empty', 'Nothing left after tidying')
     // Whatever was cleared early was cleared on part of the text. Look once more at all of it.
     if (cleared.size || (spoken && spoken !== answered)) {
@@ -366,6 +377,7 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
           role: 'SPIRIT',
           kind: note ? 'VOICE' : 'TEXT',
           text,
+          dark: spot !== null,
           ...(note && { voice: { create: note } }),
           offer: beside && !asked ? todo : coming ? (heading ? `go:${heading}` : 'go') : asked === 'undressed' ? null : asked,
           // On screen is read. A voice note is not heard until it is played.

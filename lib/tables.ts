@@ -88,7 +88,7 @@ export async function meet(user: User, slug: string, now = new Date()): Promise<
   const plans = await plansOn(time.day)
   const key = { userId_key: { userId: user.id, key: `out:${slug}` } }
   const [mine, since] = await Promise.all([db.townTable.findUnique({ where: key, include: withLines }), lastSceneAt(user, slug, now)])
-  const recent = await db.message.findMany({ where: { matchId, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null }, createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 10, select: { role: true, text: true, offer: true } })
+  const recent = await db.message.findMany({ where: { matchId, dark: false, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null }, createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 10, select: { role: true, text: true, offer: true } })
   // Having set off again since then is a new scene.
   const setOff = recent.map(({ offer }) => goOf(offer)).find((go) => go !== null)
   const talked = recent.some(({ role }) => role === 'USER')
@@ -261,7 +261,7 @@ async function write(user: User, table: TownTable, cast: Spirit[], lines: AtTabl
     db.townTie.findFirst({ where: { a: { in: slugs }, b: { in: slugs } } }),
     db.match.findMany({ where: { userId: user.id, spirit: { slug: { in: slugs } } }, select: { closeness: true, spirit: { select: { slug: true } } } }),
     table.via
-      ? db.message.findMany({ where: { match: { userId: user.id, spirit: { slug: table.via } }, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null } }, orderBy: { createdAt: 'desc' }, take: 8, select: { role: true, text: true } })
+      ? db.message.findMany({ where: { match: { userId: user.id, spirit: { slug: table.via } }, dark: false, kind: { in: ['TEXT', 'VOICE'] }, text: { not: null } }, orderBy: { createdAt: 'desc' }, take: 8, select: { role: true, text: true } })
       : [],
   ])
   const place = spotOf(placeOf(table), cast[0].name)

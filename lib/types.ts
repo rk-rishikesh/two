@@ -1,3 +1,4 @@
+import type { NightSpotId } from '@/lib/after-dark'
 /** What the API sends. Safe to import from the browser. */
 
 import type { Level } from '@/lib/friendship'
@@ -162,9 +163,14 @@ export type InboxRow = {
   streak: StreakDto
   /** The newest unread text. */
   preview: string | null
+  /** They are on a date, and this is where. */
+  night: NightSpotId | null
 }
 
-export type ThreadDto = { slug: string; streak: StreakDto; level: Level; messages: MessageDto[]; loreCount: number; /** Somebody they told this user about, who has not been met yet. */ introduction: string | null }
+/** Who is out in After Dark tonight. */
+export type NightDto = { out: { slug: string; spot: NightSpotId }[] }
+
+export type ThreadDto = { slug: string; /** Set while this is a date. `messages` are only the ones from there. */ night: NightSpotId | null; streak: StreakDto; level: Level; messages: MessageDto[]; loreCount: number; /** Somebody they told this user about, who has not been met yet. */ introduction: string | null }
 
 /** `by` thinks the user should meet `slug`. */
 export type IntroductionDto = { by: string; slug: string }

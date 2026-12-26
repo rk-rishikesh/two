@@ -69,7 +69,7 @@ export function saveTaste(taste: Taste): Promise<MeDto> {
 }
 
 /** What only adults may do. lib/session.ts decides. This is for asking before the server has to refuse. */
-const ADULTS_ONLY = /^\/api\/(?:chat|matches|cards|snap\/generate|table(?:\/(?!going)[^/]+)?|people(?:\/[^/]+)?)$/
+const ADULTS_ONLY = /^\/api\/(?:chat|matches|cards|after-dark|snap\/generate|table(?:\/(?!going)[^/]+)?|people(?:\/[^/]+)?)$/
 
 /** Retries once behind a fresh session, so the first swipe never has to wait for sign-up. */
 async function request(path: string, method: string, body: unknown, options: { signal?: AbortSignal; keepalive?: boolean }) {

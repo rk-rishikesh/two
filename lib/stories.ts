@@ -133,8 +133,8 @@ export async function makeStory(id: string) {
 
 async function remembered(user: User, spirit: Parameters<typeof captionFor>[0] & { id: string }, caption: string, doing: string) {
   const [lore, lines] = await Promise.all([
-    db.vaultItem.findMany({ where: { userId: user.id, spiritId: spirit.id, kind: 'LORE' }, orderBy: { createdAt: 'desc' }, take: 6, include: { message: { select: { role: true, text: true } } } }),
-    db.message.findMany({ where: { match: { userId: user.id, spiritId: spirit.id }, role: 'USER', kind: 'TEXT' }, orderBy: { createdAt: 'desc' }, take: 6, select: { text: true } }),
+    db.vaultItem.findMany({ where: { userId: user.id, spiritId: spirit.id, kind: 'LORE', message: { dark: false } }, orderBy: { createdAt: 'desc' }, take: 6, include: { message: { select: { role: true, text: true } } } }),
+    db.message.findMany({ where: { match: { userId: user.id, spiritId: spirit.id }, dark: false, role: 'USER', kind: 'TEXT' }, orderBy: { createdAt: 'desc' }, take: 6, select: { text: true } }),
   ])
   const texts = (list: (string | null | undefined)[]) => list.filter((text): text is string => Boolean(text)).reverse()
   return captionFor(spirit, user, { caption, doing, lore: texts(lore.filter(({ message }) => message?.role === 'USER').map(({ message }) => message?.text)), said: texts(lines.map(({ text }) => text)) })

@@ -235,6 +235,8 @@ model Match {
   /// What already counted on closeDay (YYYY-MM-DD in the user's time zone).
   closeDay    String?
   closeDone   String[]   @default([])
+  /// Where the two of them are in After Dark, an id from lib/after-dark.ts. Null by day.
+  night       String?
   createdAt   DateTime   @default(now())
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -296,6 +298,8 @@ model Message {
   cards     String[]    @default([])
   /// A picture they said they would send, as an id from SNAP_VIBES. Null once it is paid for.
   offer     String?
+  /// Said in After Dark. The two sides of a chat never see each other.
+  dark      Boolean     @default(false)
   /// The user's emoji on this message.
   reaction  String?
   /// When the user opened, played or read it. Null means unread.

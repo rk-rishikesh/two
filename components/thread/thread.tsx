@@ -1,7 +1,8 @@
 'use client'
 
-import { ChevronLeft, Footprints, GalleryVerticalEnd, Mic } from 'lucide-react'
+import { ChevronLeft, Footprints, GalleryVerticalEnd, Mic, MoonStar } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { useOverlays } from '@/components/overlays'
@@ -20,9 +21,10 @@ import { Introduced } from '@/components/thread/introduced'
 import { StreakBadge } from '@/components/ui/status'
 import { SupportCard } from '@/components/ui/support-card'
 import { ApiFailure, post } from '@/lib/client/api'
-import { awaitingReply, INBOX, useMe, usePeople, useSpirit, useThread, VAULT } from '@/lib/client/data'
+import { awaitingReply, INBOX, NIGHT, threadKey, useMe, usePeople, useSpirit, useThread, VAULT } from '@/lib/client/data'
 import { onIntent, takeIntent } from '@/lib/client/intents'
 import { useNow } from '@/lib/client/time'
+import { NIGHT_SPOTS } from '@/lib/after-dark'
 import { deckOf } from '@/lib/cards'
 import { LEVELS } from '@/lib/friendship'
 import type { Reaction } from '@/lib/reactions'
@@ -46,10 +48,14 @@ export function Thread({ slug }: { slug: string }) {
 }
 
 function Conversation({ spirit }: { spirit: PublicSpirit }) {
-  const { slug, name, format } = spirit
-  const deck = deckOf(spirit.deck)
+  const { slug, name } = spirit
   const chat = useChat(slug, name)
   const { data: thread, error, mutate: refresh } = useThread(slug, chat.busy)
+  const night = thread?.night ? NIGHT_SPOTS[thread.night] : null
+  // Nobody lays cards on a date.
+  const deck = night ? undefined : deckOf(spirit.deck)
+  const format = night ? 'MESSENGER' : spirit.format
+  const router = useRouter()
   const { mutate } = useSWRConfig()
   const { data: me } = useMe()
   const { open, toast } = useOverlays()
@@ -224,6 +230,17 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
     return result
   }, [messages])
 
+  const goodnight = async () => {
+    try {
+      await post(NIGHT, { slug, spot: null })
+      router.push('/after-dark')
+      // Once this is off the screen, so the daytime chat does not flash by.
+      setTimeout(() => void Promise.all([mutate(threadKey(slug)), mutate(INBOX)]), 400)
+    } catch (failure) {
+      toast(failure instanceof ApiFailure ? failure.message : 'That didn’t go through. Try again.')
+    }
+  }
+
   if (error instanceof ApiFailure && error.code === 'not_bound') return <Missing title={`You and ${name} haven’t met`} />
 
   const last = awaitingReply(messages)
@@ -234,23 +251,29 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
 
   return (
     <div className="relative flex h-full flex-col overflow-clip bg-black" data-format={format}>
-      <Setting spirit={spirit} />
+      <Setting spirit={spirit} night={thread?.night} />
       <header className="pad-top relative z-10 flex items-center gap-2 px-2 pb-2 [text-shadow:0_1px_10px_rgb(0_0_0/0.9)] lg:pointer-events-none lg:absolute lg:bottom-24 lg:left-28 lg:w-[34vw] lg:flex-wrap lg:items-end lg:gap-x-4 lg:gap-y-3 lg:p-0">
-        <Link href="/inbox" aria-label="Back to chats" className="grid size-11 shrink-0 place-items-center rounded-full lg:hidden">
+        <Link href={night ? '/after-dark' : '/inbox'} aria-label={night ? 'Back to After Dark' : 'Back to chats'} className="grid size-11 shrink-0 place-items-center rounded-full lg:hidden">
           <ChevronLeft aria-hidden className="size-7" />
         </Link>
         <div className="min-w-0 flex-1 lg:flex-none lg:basis-full">
           <h1 className="truncate text-xl leading-tight font-bold lg:text-7xl lg:tracking-tight">{name}</h1>
-          {here && <p className="truncate text-sm text-white/85 lg:mt-2 lg:line-clamp-2 lg:text-lg lg:leading-snug lg:whitespace-normal">{PLACES[here.place].name}, {here.doing}</p>}
+          {night && <p className="truncate text-sm font-semibold text-[#ff9ecb] lg:mt-2 lg:text-lg">With you at {night.name}</p>}
+          {!night && here && <p className="truncate text-sm text-white/85 lg:mt-2 lg:line-clamp-2 lg:text-lg lg:leading-snug lg:whitespace-normal">{PLACES[here.place].name}, {here.doing}</p>}
           <p className="truncate text-xs text-white/65 lg:mt-1 lg:text-sm">{thread ? `${LEVELS[thread.level].name} · ` : ''}
             {thread?.loreCount ? `Remembers ${thread.loreCount} ${thread.loreCount === 1 ? 'thing' : 'things'}` : 'AI character'}</p>
         </div>
-        {thread && (
+        {night && (
+          <button type="button" onClick={goodnight} className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
+            <MoonStar aria-hidden className="size-5" /> Say goodnight
+          </button>
+        )}
+        {thread && !night && (
           <button type="button" onClick={() => open({ kind: 'table', seat: { with: slug } })} aria-label="Meet up" title="Meet up" className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-lit lg:hover:text-lit">
             <Footprints aria-hidden className="size-5" /> <span className="hidden lg:inline">Meet up</span>
           </button>
         )}
-        {thread && (
+        {thread && !night && (
           <span className="pr-3 lg:pb-2.5">
             <StreakBadge streak={thread.streak} />
           </span>
@@ -271,7 +294,8 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         {/* What is said stands at the bottom, next to where it is answered. */}
         <div className="flex min-h-full flex-col justify-end">
         <p className="px-8 pt-24 text-center text-xs leading-relaxed text-balance text-white/60">
-          {format === 'MESSENGER' && `This chat stays. Save a message to Lore if you want ${name} to always remember it.`}
+          {night && `${name} is an AI character. What’s said here stays in After Dark.`}
+          {!night && format === 'MESSENGER' && `This chat stays. Save a message to Lore if you want ${name} to always remember it.`}
           {format === 'CARDS' && 'For fun and for thinking out loud, not for big decisions. This chat stays.'}
         </p>
         {me?.ai === 'demo' && <p className="mx-4 mt-3 rounded-xl bg-streak/10 px-3 py-2 text-center text-xs text-streak">Demo replies. No AI is connected.</p>}
@@ -386,7 +410,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
 
       {messages && !messages.some((message) => message.role === 'user') && !chat.busy && (
         <div className="flex flex-wrap justify-center gap-2 px-4 pb-3">
-          {spirit.quickReplies.map((line) => (
+          {(night?.starters ?? spirit.quickReplies).map((line) => (
             <button key={line} type="button" onClick={() => send({ text: line, kind: 'text' })} className="min-h-10 rounded-full border border-white/30 bg-black/45 px-4 py-1.5 text-sm font-semibold backdrop-blur-md transition-colors hover:border-lit hover:text-lit">
               {line}
             </button>

@@ -178,6 +178,9 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
         <PaperButton />
         <ThinkingButton />
+        <Link href="/after-dark" aria-label="After Dark, 18+" className="glass relative grid size-11 place-items-center rounded-full text-[#ff9ecb] shadow-[0_0_18px_rgb(255_80_160/0.45)]">
+          <MoonStar aria-hidden className="size-5" />
+        </Link>
         <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Imagine someone" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
           <UserRoundPlus aria-hidden className="size-5" />
         </button>

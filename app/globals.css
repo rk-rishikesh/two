@@ -166,6 +166,18 @@
   .btn:disabled { opacity: 0.5; }
   .btn-lit { background: var(--color-lit); color: var(--color-ink); }
   .btn-lit:hover { background: #f2c469; }
+  .btn-neon { background: #ff6fb5; color: #2a0719; box-shadow: 0 0 26px rgb(255 80 160 / 0.45); }
+  .btn-neon:hover { background: #ff92c8; }
+  .neon { color: #ffe3f1; text-shadow: 0 0 6px rgb(255 120 185 / 0.75), 0 0 28px rgb(255 60 150 / 0.75), 0 2px 18px rgb(0 0 0 / 0.7); }
+  /* The casino: cloth, chips, cards and the wheel. */
+  .felt { border: 8px solid #4a2413; border-radius: 26px; background: radial-gradient(120% 90% at 50% 0%, rgb(24 122 84 / 0.95), rgb(8 58 42 / 0.96)); box-shadow: inset 0 0 40px rgb(0 0 0 / 0.55), 0 24px 60px rgb(0 0 0 / 0.55); }
+  .chip { border-radius: 999px; border: 3px dashed rgb(255 255 255 / 0.85); background: #b3202f; background-clip: padding-box; outline: 2px solid #7c121e; outline-offset: -1px; color: #fff; }
+  .chip[data-size='25'] { background: #1f6b45; outline-color: #124229; }
+  .chip[data-size='100'] { background: #232028; outline-color: #000; }
+  .playing-card { position: relative; width: 4.75rem; height: 6.75rem; border-radius: 9px; background: #fdf9f0; box-shadow: 0 6px 16px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+  .playing-card-back { background: repeating-linear-gradient(45deg, #7a1c4b 0 7px, #912a5e 7px 14px); border: 5px solid #fdf9f0; }
+  @media (min-width: 1024px) { .playing-card { width: 6.75rem; height: 9.5rem; border-radius: 12px; } }
+  .wheel { transform-origin: 100px 100px; transition: transform cubic-bezier(0.12, 0.7, 0.12, 1); }
   .btn-plain { background: var(--color-fg); color: var(--color-ink); }
   .btn-plain:hover { background: #fff; }
   .btn-quiet { background: rgb(255 255 255 / 0.09); color: var(--color-fg); }
@@ -287,6 +299,6 @@ html[data-returning] .deck:not([data-ready]) { opacity: 0; }
 @media (min-width: 1280px) { .one-thing { bottom: 1rem; width: min(23rem, 50vw - 18rem); } }
 /* What a round button is, for a mouse. */
 @media (hover: hover) and (min-width: 1024px) {
-  .tips button:hover::after, .tips button:focus-visible::after { content: attr(aria-label); position: absolute; left: calc(100% + 0.6rem); padding: 0.35rem 0.75rem; border-radius: 999px; background: rgb(20 18 15 / 0.9); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .tips :is(button, a):hover::after, .tips :is(button, a):focus-visible::after { content: attr(aria-label); position: absolute; left: calc(100% + 0.6rem); padding: 0.35rem 0.75rem; border-radius: 999px; background: rgb(20 18 15 / 0.9); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
 }
 .town-place { color: #fff; -webkit-text-stroke: 3px #0d141f; paint-order: stroke fill; }

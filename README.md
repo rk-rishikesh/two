@@ -42,6 +42,8 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **The town.** People meet, fall out, make plans and carry them out. In the morning there is a paper with a question for its readers, and a resident does what wins. [How the town works](docs/town-guide.md) has the details.
 
+**After Dark (18+).** The moon button on the map opens a night quarter with a bar, a rooftop, a pier and a casino. Go on a date with a resident: flirting and a kiss, nothing explicit, no pictures. Or play blackjack and roulette with free chips that cannot be bought or cashed out.
+
 ## How it uses the subnets
 
 ### Chutes, subnet 64: thinking, pictures and voices
