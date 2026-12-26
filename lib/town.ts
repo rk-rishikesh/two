@@ -48,8 +48,8 @@ export const PLACES = {
 } as const satisfies Record<string, Place>
 export type PlaceId = keyof typeof PLACES
 export const PLACE_IDS = Object.keys(PLACES) as PlaceId[]
-/** Where everyone new gets off. */
-export const LAST_STOP = { name: 'Last Stop', x: 395, y: 640 }
+/** Where the bus gave up (lib/story.ts), on Long Road. */
+export const LAST_STOP = { name: 'Last Stop', x: 350, y: 594 }
 
 /** `doing` finishes the sentence "Walt is…". */
 export type Doing = { place: PlaceId; doing: string }

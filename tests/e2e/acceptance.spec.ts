@@ -81,9 +81,9 @@ test.describe('renders as a mobile-first PWA', () => {
 test.describe('coming in', () => {
   test('starts with the town and not with a warning, and is remembered', async ({ page, context }) => {
     await page.goto('/')
-    const welcome = page.getByRole('dialog', { name: 'You just got off the last bus.' })
+    const welcome = page.getByRole('dialog', { name: 'The last bus is about to leave.' })
     await expect(welcome).toContainText('Some parts are 18+')
-    await expect(welcome.getByRole('button')).toHaveText(['Skip', 'Step into town'])
+    await expect(welcome.getByRole('button')).toHaveText(['Skip', 'Get on the bus'])
     await expect(page.locator('.app-content')).toHaveAttribute('inert')
     expect(await context.cookies()).toEqual([])
 

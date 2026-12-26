@@ -19,6 +19,7 @@
     "art": "tsx scripts/art/generate.mts",
     "art:places": "tsx scripts/art/places.mts",
     "voices": "tsx scripts/voice/generate.mts",
+    "voices:story": "tsx scripts/voice/story.mts",
     "placeholders": "tsx scripts/art/render.mts",
     "postinstall": "prisma generate"
   },

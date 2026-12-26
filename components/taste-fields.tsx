@@ -11,7 +11,7 @@ const YOU: { id: GenderId | null; label: string }[] = [
   { id: 'NON_BINARY', label: 'Non-binary' },
   { id: null, label: 'Rather not say' },
 ]
-export const THEM: { id: GenderId; label: string }[] = [
+const THEM: { id: GenderId; label: string }[] = [
   { id: 'WOMAN', label: 'Women' },
   { id: 'MAN', label: 'Men' },
   { id: 'NON_BINARY', label: 'Non-binary people' },

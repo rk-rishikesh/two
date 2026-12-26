@@ -102,7 +102,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       <div
         ref={frame}
         data-testid="town-map"
-        className="scroll-area absolute inset-0 overflow-auto [container-type:size] lg:right-80"
+        className="scroll-area absolute inset-0 isolate overflow-auto [container-type:size] lg:right-80"
         onScroll={({ currentTarget: view }) => {
           middle.current = { x: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth, y: (view.scrollTop + view.clientHeight / 2) / view.scrollHeight }
         }}
@@ -136,11 +136,11 @@ export function SpiritMap({ children }: { children: ReactNode }) {
               onOpen={() => overlays.open({ kind: 'place', place: id })}
             />
           ))}
-          <p style={at(LAST_STOP)} className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+          <p style={at(LAST_STOP)} className="pointer-events-none absolute z-[6] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
             <span className="grid size-8 place-items-center rounded-full border-2 border-white bg-you text-white shadow-lg">
               <BusFront aria-hidden className="size-4" />
             </span>
-            <span className="mt-1 rounded-md bg-you px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold whitespace-nowrap text-ink">You got off here</span>
+            <span className="mt-1 rounded-md bg-you px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold whitespace-nowrap text-ink">Your bus</span>
           </p>
           {zoom > 0 && talking.map((scene) => <Chatter key={scene.id} scene={scene} style={at(PLACES[scene.place])} onOpen={() => overlays.open({ kind: 'scene', id: scene.id })} />)}
           {PLACE_IDS.map((id) => {

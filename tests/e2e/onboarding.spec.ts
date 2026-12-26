@@ -2,24 +2,31 @@ import { api, enter, expect, tab, test } from './fixtures'
 
 const top = /^Say hi to/
 
-test('the story asks who with and what about, and ends with someone to talk to', async ({ page }) => {
-  await enter(page, '/', { onboard: true })
-  await page.getByRole('button', { name: 'Step into town' }).click()
-  await expect(page.getByRole('heading', { name: 'Who do you want to hang out with?' })).toBeVisible()
-  await page.getByRole('button', { name: 'Men', exact: true }).click()
-  await page.getByRole('button', { name: 'Keep walking' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Walt’s on the bench')
-  await expect(page.getByRole('button', { name: 'Romance' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Tarot' }).click()
-  await page.getByRole('button', { name: 'Walk into town' }).click()
-  // Omar is the man who reads tarot.
-  await expect(page.getByRole('heading', { name: 'That’s Omar.' })).toBeVisible()
+test('Walt drives, the bus breaks down, and they walk onto the map', async ({ page }) => {
+  await enter(page, '/discover', { onboard: true })
+  await page.getByRole('button', { name: 'Get on the bus' }).click()
+  const ride = page.getByRole('dialog', { name: 'The ride in' })
+  await expect(ride).toContainText('I drove this bus for thirty years')
+  await ride.getByRole('button', { name: 'Turn Walt’s voice off' }).click()
+  await expect(ride.getByRole('button', { name: 'Turn Walt’s voice on' })).toBeVisible()
+  await ride.getByRole('button', { name: 'Look out of the window' }).click()
+  const stuck = page.getByRole('dialog', { name: 'Bang.' })
+  await expect(stuck).toContainText('That was the engine')
   const saved = page.waitForResponse('**/api/taste')
-  await page.getByRole('button', { name: 'Say hi to Omar' }).click()
+  await stuck.getByRole('button', { name: 'Walk into town' }).click()
   await saved
-  expect((await api(page, '/api/me')).body.taste).toEqual({ intents: [], gender: null, meets: ['MAN'], vibes: ['tarot'] })
-  await page.getByRole('dialog', { name: /^You’ve met/ }).getByRole('button').first().click()
-  await expect(page).toHaveURL('/inbox/omar')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('Your bus', { exact: true })).toBeInViewport()
+  await expect(page.getByRole('status').filter({ hasText: 'Here we are' })).toBeVisible()
+})
+
+test('the bus breaks down by itself when Walt has had his say', async ({ page }) => {
+  await enter(page, '/', { onboard: true })
+  await page.getByRole('button', { name: 'Get on the bus' }).click()
+  await expect(page.getByRole('dialog', { name: 'The ride in' })).toBeVisible()
+  await page.locator('audio').dispatchEvent('ended')
+  await expect(page.getByRole('dialog', { name: 'Bang.' })).toBeVisible()
 })
 
 test('changing it in your Profile follows the account', async ({ page }) => {
@@ -39,7 +46,7 @@ test('changing it in your Profile follows the account', async ({ page }) => {
 
 test('the first thing you see is where you are, and that everyone is AI', async ({ page }) => {
   await enter(page, '/', { onboard: true })
-  const arrival = page.getByRole('dialog', { name: 'You just got off the last bus.' })
+  const arrival = page.getByRole('dialog', { name: 'The last bus is about to leave.' })
   await expect(arrival).toContainText('Everyone here is an AI character. Some parts are 18+.')
   await arrival.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)

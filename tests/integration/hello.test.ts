@@ -43,6 +43,17 @@ it('is written for each person, once', async () => {
   expect(await bond(user, 'jonah')).toEqual({ created: false })
   expect(asked).toHaveLength(1)
 })
+it('knows about the bus that broke down, for the first person they meet and nobody after', async () => {
+  const { user } = await meet('jonah')
+  expect(asked[0]).toContain('Walt, who was driving')
+  await bond(user, 'mika')
+  expect(asked[1]).not.toContain('broke down')
+  await meet('walt')
+  expect(asked[2]).toContain('you drove them here')
+  const old = await db.user.update({ where: { id: (await guest()).id }, data: { createdAt: new Date(Date.now() - 86_400_000) } })
+  await bond(old, 'jonah')
+  expect(asked[3]).not.toContain('broke down')
+})
 it('is about the card for a card reader', async () => {
   await meet('omar')
   expect(asked[0]).toContain('one card face down')
