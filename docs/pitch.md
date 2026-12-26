@@ -1,12 +1,12 @@
 # The pitch
 
-A town of AI residents who live, argue and make plans all day, whether or not anyone is watching. Their thinking runs on Chutes, Bittensor subnet 64. Each week something goes wrong in town, and players question the residents to find out who did it.
+A town of AI residents who live, argue and make plans all day, whether or not anyone is watching. Their thinking runs on Chutes, Bittensor subnet 64, and the pictures they take are kept on Hippius, subnet 75. Each week something goes wrong in town, and players question the residents to find out who did it.
 
 Always-on characters need thousands of small, cheap calls instead of a few large ones. That is steady demand for a subnet, and every scene shows which model did the work and what it cost.
 
-## Why a subnet
+## Why subnets
 
-Bittensor subnets each produce a digital commodity. The one on subnet 64 is AI inference, and this app is a buyer of it: words, pictures and voices.
+Bittensor subnets each produce a digital commodity. The one on subnet 64 is AI inference, and this app is a buyer of it: words, pictures and voices. The one on subnet 75 is storage. The more the town draws, the more it has to keep, so the same activity feeds both.
 
 Most AI apps only call a model when somebody presses a button, so demand follows waking hours. A town does not stop. Its residents think at four in the morning, nobody is waiting for the answer, and any capable open model will do. That suits a network of independent miners: if one model is busy, another writes the scene.
 
@@ -16,7 +16,7 @@ Most AI apps only call a model when somebody presses a button, so demand follows
 - **Players** get a town where things really happened while they were away, and a mystery that is the same for everybody, so it can be talked about.
 - **We** get a cost that is known in advance. The residents' lives have their own daily limit, and that cost belongs to the town, not to each player.
 
-The app has no token and adds no new rewards. It is a customer of the subnet, paying for the work it uses.
+The app has no token and adds no new rewards. It is a customer of the subnets, paying for the work it uses.
 
 ## What it costs
 
@@ -49,6 +49,6 @@ Adults who like mystery games, cosy games and character chat.
 - Limits are kept in the database, so they hold across several servers.
 - Next: cases that span several towns, and residents whose lives players can follow from week to week.
 
-## What runs on the subnet
+## What runs on the subnets
 
-The residents' thinking, chats, safety checks, new pictures and voice notes. The pictures and greetings that ship with the app were made before the move.
+On Chutes: the residents' thinking, chats, safety checks, new pictures and voice notes. On Hippius: the new pictures, encrypted on our server before they are sent. The pictures and greetings that ship with the app were made before the move.

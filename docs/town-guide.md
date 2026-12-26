@@ -119,7 +119,8 @@ Each picture is made up and drawn fresh, up to ten a day per person. With `NEW_P
 | `lib/allowance.ts` | 100 free messages a day, then 20 for a credit. The numbers are in `lib/pricing.ts`. |
 | `lib/credits.ts` | The credit ledger. |
 | `lib/payments.ts` | Where USDC plugs in. Today it is a stub that adds credits without moving money. |
-| `lib/media.ts` | Where private pictures live. Local disk today; swap in R2 or S3 here. |
+| `lib/media.ts` | Where private pictures live: this disk, or Hippius for the ones drawn while the app runs. Encrypts them, and keeps what Hippius did not take yet in `media/waiting`. |
+| `lib/hippius.ts` | The three signed requests to Hippius (subnet 75). |
 | `prisma/townsfolk.ts` | The eight original characters. Edit, then `pnpm db:seed`. |
 | `prisma/newcomers.json` | The eight who came later. |
 | `lib/dna.ts` | Every bubble in the character maker, and the check on what comes back. |

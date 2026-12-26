@@ -60,7 +60,7 @@ export function Thinking({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <p className="mt-1 leading-relaxed text-muted">
-              {data.subnet ? `The residents think on Chutes, subnet ${data.subnet} of Bittensor.` : data.provider ? `The residents think through ${data.provider.replace(/^./, (letter) => letter.toUpperCase())}.` : 'No model is connected, so the residents keep to their routines.'} Every call is counted here. What was said is not kept with it.
+              {data.subnet ? `The residents think on Chutes, subnet ${data.subnet} of Bittensor.` : data.provider ? `The residents think through ${data.provider.replace(/^./, (letter) => letter.toUpperCase())}.` : 'No model is connected, so the residents keep to their routines.'} Every call is counted here. What was said is not kept with it.{data.hippius && ' New pictures are encrypted and kept with Hippius, subnet 75.'}
             </p>
             <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
               <Figure name="Calls today" value={count(data.today.calls)} />

@@ -48,6 +48,7 @@ next-env.d.ts
 
 # snaps generated at runtime by the local media driver
 /media/generated/
+/media/waiting/
 
 # pictures people send in chats: made on each machine, never committed
 /media/private/

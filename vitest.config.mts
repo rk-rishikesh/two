@@ -26,7 +26,7 @@ export default defineConfig({
           maxWorkers: 4,
           globalSetup: './tests/helpers/database.mts',
           // Nothing here may reach a real gateway, whatever is in .env.
-          env: { DATABASE_URL: TEST_DATABASE_URL, DATABASE_POOL: '4', LLM_PROVIDER: 'mock', CHUTES_API_KEY: '' },
+          env: { DATABASE_URL: TEST_DATABASE_URL, DATABASE_POOL: '4', LLM_PROVIDER: 'mock', CHUTES_API_KEY: '', HIPPIUS_BUCKET: '', HIPPIUS_ACCESS_KEY: '', HIPPIUS_SECRET_KEY: '' },
         },
       },
     ],

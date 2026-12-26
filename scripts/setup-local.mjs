@@ -18,7 +18,7 @@ const run = (command, ...args) => {
 const LOCAL_DATABASE = 'postgresql://spirits:spirits@127.0.0.1:54330/spiritsworld'
 const text = existsSync('.env') ? readFileSync('.env', 'utf8') : ''
 const env = parseEnv(text)
-const missing = Object.entries({ DATABASE_URL: LOCAL_DATABASE, SESSION_SECRET: randomBytes(32).toString('base64url') }).filter(([name]) => !env[name])
+const missing = Object.entries({ DATABASE_URL: LOCAL_DATABASE, SESSION_SECRET: randomBytes(32).toString('base64url'), MEDIA_KEY: randomBytes(32).toString('base64url') }).filter(([name]) => !env[name])
 if (missing.length) {
   appendFileSync('.env', `${text && !text.endsWith('\n') ? '\n' : ''}${missing.map(([name, value]) => `${name}="${value}"\n`).join('')}`)
   console.log(`Added to .env: ${missing.map(([name]) => name).join(', ')}`)

@@ -30,6 +30,9 @@ export default defineConfig({
       LLM_PROVIDER: 'mock',
       PAYMENTS_MODE: 'stub',
       CHUTES_API_KEY: '',
+      HIPPIUS_BUCKET: '',
+      HIPPIUS_ACCESS_KEY: '',
+      HIPPIUS_SECRET_KEY: '',
     },
   },
 })

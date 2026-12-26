@@ -110,7 +110,7 @@ describe('who is thinking', () => {
     expect(await thoughtsOnQuestion(other, id)).toEqual([])
 
     const all = await thinkingToday()
-    expect(all).toMatchObject({ provider: 'chutes', subnet: 64, budget: { all: { limit: 5 }, town: { spent: expect.closeTo(0.002), limit: 1 } } })
+    expect(all).toMatchObject({ provider: 'chutes', subnet: 64, hippius: false, budget: { all: { limit: 5 }, town: { spent: expect.closeTo(0.002), limit: 1 } } })
     // Other tests keep the town busy meanwhile, with models of their own.
     const of = (model: string) => all.models.find((row) => row.model === model)
     expect(of(CHUTES_JOBS.life[0])).toMatchObject({ calls: 1, failed: 1, usd: 0 })

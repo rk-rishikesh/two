@@ -41,6 +41,7 @@ export async function thinkingToday(): Promise<ThinkingDto> {
   return {
     provider: aiMode() === 'live' ? (env.provider ?? null) : null,
     subnet: isPaid ? CHUTES_SUBNET : null,
+    hippius: Boolean(env.hippius),
     today: { calls: sum('calls'), failed: sum('failed'), rescued: sum('rescued'), tokens: sum('tokens'), usd: sum('usd') },
     budget: isPaid ? { all: { spent: spent('all'), limit: all }, town: { spent: spent('town'), limit: town } } : null,
     models: rows.map(({ model, calls, failed, tookMs, tokens, usd }) => ({ model, calls, failed, tookMs: Math.round(tookMs ?? 0), tokens, usd })),

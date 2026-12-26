@@ -16,6 +16,8 @@ const dollars = (name: string, usual: number) => {
   return Number.isFinite(amount) && amount >= 0 ? amount : 0
 }
 
+const HIPPIUS = ['HIPPIUS_BUCKET', 'HIPPIUS_ACCESS_KEY', 'HIPPIUS_SECRET_KEY', 'MEDIA_KEY']
+
 export const isProduction = process.env.NODE_ENV === 'production'
 
 /** Getters, so a missing variable only matters to the feature that needs it. */
@@ -74,6 +76,21 @@ export const env = {
   /** Pictures drawn for the moment. On with Chutes, unless turned off. Without them, people send the ones that come with the app. */
   get newPictures(): boolean {
     return env.provider === 'chutes' && Boolean(env.chutesApiKey) && read('NEW_PICTURES')?.toLowerCase() !== 'off'
+  },
+  /** Where drawn pictures are kept, and what they are encrypted with. Without it they stay on this server's disk. */
+  get hippius(): { bucket: { name: string; accessKey: string; secretKey: string }; mediaKey: string } | undefined {
+    const [name, accessKey, secretKey, mediaKey] = HIPPIUS.map(read)
+    return name && accessKey && secretKey && mediaKey && !env.hippiusProblem ? { bucket: { name, accessKey, secretKey }, mediaKey } : undefined
+  },
+  /** What is wrong with the settings, for whoever runs the server. Undefined when they are right, or when Hippius is not wanted. */
+  get hippiusProblem(): string | undefined {
+    const [name, accessKey, secretKey, mediaKey] = HIPPIUS.map(read)
+    if (!name && !accessKey && !secretKey) return undefined
+    const missing = HIPPIUS.filter((setting) => !read(setting))
+    if (missing.length) return `${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set.`
+    if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(name!)) return 'HIPPIUS_BUCKET is not a bucket name. Those are 3 to 63 small letters, digits and dashes, without spaces.'
+    if (mediaKey!.length < 32) return 'MEDIA_KEY must be at least 32 random characters.'
+    return undefined
   },
   get runpodEndpoint() {
     return read('RUNPOD_ENDPOINT_ID')

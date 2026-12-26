@@ -231,6 +231,8 @@ export type ThinkingDto = {
   provider: string | null
   /** The Bittensor subnet it runs on, when it does. */
   subnet: number | null
+  /** New pictures are kept at Hippius, encrypted. */
+  hippius: boolean
   today: { calls: number; failed: number; /** Answers that came from a second choice. */ rescued: number; tokens: number; usd: number }
   /** Today's bill against the daily limits. Null when nothing is paid for. */
   budget: { all: { spent: number; limit: number }; town: { spent: number; limit: number } } | null

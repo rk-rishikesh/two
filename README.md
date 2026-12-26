@@ -1,6 +1,6 @@
 # Spirits.world
 
-A town of AI residents who live, argue and make plans all day, whether or not anyone is watching. Their thinking runs on [Chutes](https://chutes.ai), Bittensor subnet 64. Each week something goes wrong in town, and players question the residents to find out who did it.
+A town of AI residents who live, argue and make plans all day, whether or not anyone is watching. Their thinking runs on [Chutes](https://chutes.ai), Bittensor subnet 64, and the pictures they take can be kept on [Hippius](https://hippius.com), subnet 75. Each week something goes wrong in town, and players question the residents to find out who did it.
 
 ![The town on a desktop screen: a map with the residents where they are right now, and a list of who is doing what](docs/town.webp)
 
@@ -8,7 +8,7 @@ A town of AI residents who live, argue and make plans all day, whether or not an
 
 All of Spirits.world was built during the 2026 Bittensor Global Hackathon, which opened on November 27, 2026. Work began on December 24, in a private repository. The first version had the town, its residents, chat, pictures and safety checks, and ran on another AI gateway.
 
-It then moved to this public repository, whose first commit is that version. Everything after it is in the history here: the move to Chutes (subnet 64) for thinking, pictures and voices, model choices for each job, the spending limit, the usage panel, The Weekly Case and the desktop layout.
+It then moved to this public repository, whose first commit is that version. Everything after it is in the history here: the move to Chutes (subnet 64) for thinking, pictures and voices, model choices for each job, the spending limit, the usage panel, encrypted picture storage on Hippius (subnet 75), The Weekly Case and the desktop layout.
 
 ## Run it
 
@@ -26,6 +26,8 @@ pnpm check:models   # tries the live models: safety, a picture and a voice, for 
 pnpm dev            # http://localhost:3000
 ```
 
+To keep new pictures on Hippius, put the three `HIPPIUS_` settings in `.env` as well and run `pnpm check:storage`, which stores, reads and deletes a small test file. Without them, pictures stay on the server's own disk.
+
 Without a key everything still opens: replies are scripted, the app says so, and The Weekly Case plays a ready-made one. [.env.example](.env.example) lists every setting. The app works on phones and on desktop.
 
 ## What to look at
@@ -40,7 +42,9 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **The town.** People meet, fall out, make plans and carry them out. In the morning there is a paper with a question for its readers, and a resident does what wins. [How the town works](docs/town-guide.md) has the details.
 
-## How it uses the subnet
+## How it uses the subnets
+
+### Chutes, subnet 64: thinking, pictures and voices
 
 | Job | Models, in order | What it is sent |
 |---|---|---|
@@ -60,7 +64,18 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **Not made on the subnet:** the pictures and the short voice greetings that come with the app. They were made earlier on another gateway, and `pnpm art --redo` and `pnpm voices --redo` make them again on Chutes. A visitor may also connect a model key of their own, and then their chat replies come from there.
 
-The integration is in [lib/llm/chutes.ts](lib/llm/chutes.ts) (models and routing), [lib/llm/chutes-media.ts](lib/llm/chutes-media.ts) (pictures and voices), [lib/llm/usage.ts](lib/llm/usage.ts) (limits and books), [lib/life/case-writer.ts](lib/life/case-writer.ts) and [lib/cases.ts](lib/cases.ts) (the case). [The pitch](docs/pitch.md) covers why this suits a subnet and where it goes next.
+### Hippius, subnet 75: keeping the pictures
+
+Every picture drawn while the app runs (photos sent in chats, stories, portraits of new residents) goes to a private Hippius bucket, when one is set up.
+
+- **Encrypted before it leaves.** Each picture is sealed with AES-256-GCM on our server, and its name is scrambled too. Hippius never holds a picture anyone else can open, or learns whose it is.
+- **No photo is lost to an outage.** A picture is written to disk first and sent from there. What Hippius does not take is still shown, and tried again every five minutes.
+- **Deleting means deleting.** A deleted picture is gone from the app at once. If Hippius cannot be reached, the delete waits and is tried again too.
+- **No SDK.** Three signed requests in [lib/hippius.ts](lib/hippius.ts), used by [lib/media.ts](lib/media.ts).
+
+### Where the code is
+
+The Chutes integration is in [lib/llm/chutes.ts](lib/llm/chutes.ts) (models and routing), [lib/llm/chutes-media.ts](lib/llm/chutes-media.ts) (pictures and voices), [lib/llm/usage.ts](lib/llm/usage.ts) (limits and books), [lib/life/case-writer.ts](lib/life/case-writer.ts) and [lib/cases.ts](lib/cases.ts) (the case). [The pitch](docs/pitch.md) covers why this suits a subnet and where it goes next.
 
 ## Test it
 
@@ -69,7 +84,7 @@ pnpm test        # unit and database tests (needs Postgres up)
 pnpm test:e2e    # browser tests against a production build
 ```
 
-Both use their own database and never call a real model. `pnpm check:models` is the one that does.
+Both use their own database and never call a real model or a real bucket. `pnpm check:models` and `pnpm check:storage` are the ones that do.
 
 ## Before you launch
 
@@ -77,7 +92,7 @@ Both use their own database and never call a real model. `pnpm check:models` is 
 - **Server:** the town lives on a timer, so it needs a server that keeps running.
 - **Payments:** wire a real provider into `lib/payments.ts`. Checkout is off in production until you do.
 - **Email sign-in:** wire a mail provider into `sendCode` in `lib/auth.ts`. It is off in production until you do.
-- **Media:** requested snaps are written to local disk, so more than one server needs object storage.
+- **Media:** without Hippius, new pictures are written to local disk, so more than one server needs it. Run `pnpm check:storage`, and keep a copy of `MEDIA_KEY`: without it the stored pictures cannot be opened.
 - **Age checks:** some places, including the UK and several US states, require more than a tap to confirm age. Get legal advice.
 - **Guests:** a closed guest account can come back by clearing its cookies.
 - **Proxy:** rate limits trust `x-forwarded-for`, so run behind a proxy that sets it.
