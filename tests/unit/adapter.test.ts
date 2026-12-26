@@ -63,6 +63,16 @@ describe('one model', () => {
     expect(sent).toHaveLength(2)
   })
 
+  it('lets a model on Chutes that always thinks do as little of it as it can', async () => {
+    answers = ({ body }) => ('chat_template_kwargs' in body ? failure(400, 'invalid_parameter_error') : words('ok'))
+    expect(await read(streamCompletion({ ...target, provider: 'chutes' }, request))).toBe('ok')
+    expect(sent.map(({ body }) => body.reasoning_effort)).toEqual([undefined, 'low'])
+    sent = []
+    answers = ({ body }) => ('chat_template_kwargs' in body || 'reasoning_effort' in body ? failure(400, 'invalid_parameter_error') : words('ok'))
+    expect(await read(streamCompletion({ ...target, provider: 'chutes' }, request))).toBe('ok')
+    expect(sent).toHaveLength(3)
+  })
+
   it.each([
     [401, 'invalid_api_key', 'auth', true],
     [402, 'spend_limit_reached', 'budget', true],

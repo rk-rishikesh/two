@@ -75,7 +75,7 @@ export function createThinkFilter() {
   }
 }
 
-async function post(target: Target, request: ChatRequest, signal: AbortSignal, thinking: 'off' | 'default') {
+async function post(target: Target, request: ChatRequest, signal: AbortSignal, thinking: 'off' | 'low' | 'default') {
   return fetch(`${target.baseUrl}/chat/completions`, {
     method: 'POST',
     signal,
@@ -92,6 +92,7 @@ async function post(target: Target, request: ChatRequest, signal: AbortSignal, t
       temperature: request.temperature,
       // Several of these models reason before they answer. That is seconds of silence in a chat,
       // and a small max_tokens can be spent entirely on it.
+      ...(thinking === 'low' ? { reasoning_effort: 'low' } : {}),
       ...(thinking === 'off' ? (target.provider === 'chutes' ? { chat_template_kwargs: { thinking: false, enable_thinking: false } } : { reasoning_effort: 'none' }) : {}),
       // What it really cost comes in the last event.
       ...(target.provider === 'chutes' ? { stream_options: { include_usage: true } } : {}),
@@ -119,9 +120,11 @@ export async function* streamCompletion(target: Target, request: ChatRequest, on
   try {
     arm(FIRST_TOKEN_MS)
     let response = await post(target, request, controller.signal, 'off')
-    if (response.status === 400 || response.status === 422) {
+    // Some always think, whatever they are told. Then as little as they allow, or the whole answer goes to it.
+    for (const thinking of target.provider === 'chutes' ? (['low', 'default'] as const) : (['default'] as const)) {
+      if (response.status !== 400 && response.status !== 422) break
       await response.body?.cancel()
-      response = await post(target, request, controller.signal, 'default')
+      response = await post(target, request, controller.signal, thinking)
     }
     if (!response.ok) throw await toError(response)
     if (!response.body) throw new LlmError('empty', 'Empty response body')

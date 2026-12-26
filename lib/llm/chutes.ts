@@ -13,12 +13,11 @@ const DEEPSEEK = 'deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE'
 const GEMMA = 'google/gemma-4-31B-turbo-TEE'
 const GEMMA_SMALL = 'google/gemma-4-26B-A4B-it-TEE'
 const QWEN = 'Qwen/Qwen3.8-27B-TEE'
-const GLM = 'zai-org/GLM-5.3'
 
 /**
  * Best first, and never fewer than two: models come and go on a subnet, and the town should not
  * notice. The residents' own days are thousands of small calls, so they go to the cheapest model
- * that writes well. The dear one writes a single mystery a week.
+ * that writes well.
  */
 export const CHUTES_JOBS = {
   friendly: [DEEPSEEK, GEMMA, GEMMA_SMALL],
@@ -28,7 +27,7 @@ export const CHUTES_JOBS = {
   safety: [DEEPSEEK, GEMMA],
   look: [GEMMA, QWEN],
   life: [GEMMA_SMALL, GEMMA],
-  mystery: [GLM, DEEPSEEK],
+  mystery: [DEEPSEEK, GEMMA],
 } as const satisfies Record<Job, readonly [string, string, ...string[]]>
 
 /** These are only ever sent things the town made up. Everything else may hold a user's words, and goes to confidential hardware (TEE) or nowhere. */
@@ -41,7 +40,6 @@ const KNOWN: Record<string, { input: number; output: number }> = {
   [GEMMA]: { input: 0.12, output: 0.37 },
   [GEMMA_SMALL]: { input: 0.04, output: 0.146 },
   [QWEN]: { input: 0.075, output: 1.56 },
-  [GLM]: { input: 1.225, output: 3.85 },
 }
 /** A model nobody knows the price of counts as a dear one, so a spending limit still means something. */
 const UNKNOWN = { input: 5, output: 15 }

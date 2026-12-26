@@ -49,7 +49,7 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 | Job | Models, in order | What it is sent |
 |---|---|---|
 | Residents' own lives, all day | Gemma 4 26B, Gemma 4 31B | only what the town made up |
-| Writing the week's case | GLM 5.3, DeepSeek V4.1 Flash | only what the town made up |
+| Writing the week's case | DeepSeek V4.1 Flash, Gemma 4 31B | only what the town made up |
 | Chats, scenes, questioning, new residents | DeepSeek V4.1 Flash, Gemma 4 31B (chats and questioning have Gemma 4 26B as a third) | may include a user's words |
 | Safety check | DeepSeek V4.1 Flash, Gemma 4 31B | may include a user's words |
 | Drawing pictures | Z-Image Turbo, FLUX.1-schnell | only what the app wrote, never a user's words |

@@ -63,7 +63,7 @@ async function compose(random: () => number) {
   const recent = before.slice(0, 4).map(({ culprit }) => culprit)
   const cast = people.map((person) => ({ person, order: random() })).sort((one, other) => one.order - other.order).map(({ person }) => person)
   const culprit = cast.find(({ slug }) => !recent.includes(slug))
-  return culprit ? writeCase({ cast: [...cast.filter((person) => person !== culprit).slice(0, 3), culprit], titles: before.map(({ title }) => title) }) : null
+  return culprit ? writeCase({ cast: [...cast.filter((person) => person !== culprit).slice(0, 3), culprit], titles: before.map(({ title }) => title), random }) : null
 }
 
 async function toCase(user: Pick<User, 'id'>, row: TownCase): Promise<CaseDto> {

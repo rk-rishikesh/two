@@ -28,13 +28,24 @@ const shape = z.object({
   facts: z.object({ a0: fact, a1: fact, a2: fact, b0: fact, b1: fact, b2: fact, c0: fact, c1: fact, c2: fact, x0: fact, x1: fact, x2: fact }),
 })
 
-export async function writeCase({ cast, titles }: { /** The last one did it. */ cast: Person[]; /** Earlier cases, to stay away from. */ titles: string[] }): Promise<WrittenCase | null> {
+/** What goes missing is decided here too. Left to a model, it is a teapot every week. */
+const THINGS = [
+  'a chess queen', 'a ship in a bottle', 'a trophy', 'a concertina', 'a framed photo', 'a garden gnome', 'a recipe book', 'a brass telescope', 'a neon sign', 'a prize pumpkin', 'a quilt', 'a cuckoo clock',
+  'a stuffed pike', 'a jukebox record', 'a kite', 'a lighthouse lamp', 'a bowling ball', 'a typewriter', 'a disco ball', 'a pinball ticket roll', 'a bonsai tree', 'a pair of dancing shoes', 'a map', 'a model train',
+  'a birdhouse', 'a snow globe', 'a harmonica', 'a guest book', 'a weather vane', 'a carnival mask', 'a karaoke microphone', 'a paper lantern', 'a wooden duck', 'a sourdough starter', 'a hand-painted sign', 'a globe',
+]
+const nounOf = (thing: string) => thing.split(' ').at(-1)!
+
+export async function writeCase({ cast, titles, random = Math.random }: { /** The last one did it. */ cast: Person[]; /** Earlier cases, to stay away from. */ titles: string[]; random?: () => number }): Promise<WrittenCase | null> {
   if (cast.length !== CAST) return null
+  const before = titles.join(' ').toLowerCase()
+  const things = THINGS.filter((thing) => !before.includes(nounOf(thing)))
+  const thing = things[Math.floor(random() * things.length)]
   const [a, b, c, x] = cast
   const messages = [
     {
       role: 'system' as const,
-      content: `You write a small mystery for a town that people play like a board game. Something well loved is missing. Nobody is hurt, nobody is a villain, and the reason is human and a bit funny. The residents are fictional adults.
+      content: `You write a small mystery for a town that people play like a board game. Something the town loves is missing: ${thing}. Nobody is hurt, nobody is a villain, and the reason is human and a bit funny. The residents are fictional adults.
 
 ${x.name} did it. Players question four people and work it out by comparing what they say. So every fact is concrete: a time, a place, an object, a colour, a sum. Everything happened on one evening, and all the times fit together. Simple, everyday English, short sentences.
 
@@ -75,7 +86,10 @@ ${titles.length ? `\nALREADY DONE. Something else entirely:\n${titles.map((title
   ]
   for (let take = 0; take < TAKES; take++) {
     const found = parse(shape, await ask({ messages, maxTokens: 3200, temperature: 0.9 }, { within: 150_000, job: 'mystery' }))
-    if (!found) continue
+    if (!found) {
+      console.warn('[case] a draft was unreadable')
+      continue
+    }
     const clean = ({ note, say }: CaseFact): CaseFact => ({ note: tidy(note), say: tidy(say) })
     const { a0, a1, a2, b0, b1, b2, c0, c1, c2, x0, x1, x2 } = found.facts
     const written: WrittenCase = {
@@ -92,8 +106,9 @@ ${titles.length ? `\nALREADY DONE. Something else entirely:\n${titles.map((title
         { who: x.slug, tells: [x0, x1, x2].map(clean) },
       ],
     }
-    if (!isFair(written, cast) || !(await isSolvable(written, cast))) continue
-    return written
+    const problem = !isFair(written, cast) ? 'not fair' : !(await isSolvable(written, cast)) ? 'not solved by someone who only had the notebook' : null
+    if (!problem) return written
+    console.warn(`[case] a draft was ${problem}`)
   }
   return null
 }
