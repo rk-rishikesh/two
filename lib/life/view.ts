@@ -5,7 +5,6 @@ import { caseTalk } from '@/lib/cases'
 import { growWith } from '@/lib/friends'
 import { ApiError } from '@/lib/http'
 import { townLives, wakeTown } from '@/lib/life'
-import { latestNews, onAir } from '@/lib/life/news'
 import { lifeLine } from '@/lib/life/lives'
 import { plansOn } from '@/lib/life/plans'
 import { plotsFor, plotsOf, toScene } from '@/lib/life/storylines'
@@ -34,12 +33,11 @@ export async function getTown(user: User, now = new Date()): Promise<TownDto> {
     await db.user.update({ where: { id: user.id }, data: { seenAt: now } })
     wakeTown()
   }
-  const [scenes, plans, paper, ties, news, tables] = await Promise.all([
+  const [scenes, plans, paper, ties, tables] = await Promise.all([
     scenesFor(user, time),
     plansOn(time.day),
     db.townPaper.findFirst({ where: { day: time.day, ready: true }, include: { votes: { select: { userId: true, choice: true } } } }),
     db.townTie.findMany({ orderBy: { updatedAt: 'desc' }, take: 60 }),
-    latestNews(time),
     tablesOn(user, time.day, now),
   ])
   const mine = paper?.votes.find(({ userId }) => userId === user.id)?.choice ?? null
@@ -75,7 +73,6 @@ export async function getTown(user: User, now = new Date()): Promise<TownDto> {
     tables,
     plots,
     couples,
-    news,
   }
 }
 
@@ -90,15 +87,14 @@ export async function vote(user: User, choice: number, now = new Date()): Promis
 
 /** What a resident knows about their own week, for a chat. Only what this person could have heard of too. */
 export async function lifeOf(user: User, slug: string, time: TownTime): Promise<string[]> {
-  const [scenes, ties, tv, plots, talk] = await Promise.all([
+  const [scenes, ties, plots, talk] = await Promise.all([
     scenesFor(user, time, slug),
     db.townTie.findMany({ where: { OR: [{ a: slug }, { b: slug }] }, orderBy: { updatedAt: 'desc' }, take: 4 }),
-    onAir(slug, time),
     plotsOf(slug, time),
     caseTalk(time.day),
   ])
   const life = lifeLine(slug)
-  const always = [...(life ? [`WHAT YOU ARE AFTER. ${life} It is on your mind most days. Talk about it the way people talk about their own lives, and ask them about theirs.`] : []), ...plots, ...talk, ...tv]
+  const always = [...(life ? [`WHAT YOU ARE AFTER. ${life} It is on your mind most days. Talk about it the way people talk about their own lives, and ask them about theirs.`] : []), ...plots, ...talk]
   const seen = new Set(scenes.map(({ who }) => [...who].sort().join('+')))
   const known = ties.filter(({ a, b }) => seen.has(`${a}+${b}`))
   if (!scenes.length) return always

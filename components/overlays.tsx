@@ -8,7 +8,6 @@ import { Maker } from '@/components/maker/maker'
 import { SnapViewer } from '@/components/snap-viewer'
 import { PlaceStories } from '@/components/place-stories'
 import { Case } from '@/components/town/case'
-import { News } from '@/components/town/news'
 import { Paper } from '@/components/town/paper'
 import { Overheard } from '@/components/town/overheard'
 import { Plots } from '@/components/town/plots'
@@ -34,8 +33,6 @@ export type Overlay =
   | { kind: 'paper' }
   /** The stories running through town. With `id`: that one first. */
   | { kind: 'plots'; id?: string }
-  /** Channel Six. The latest bulletin, unless `id` says which. */
-  | { kind: 'news'; id?: string }
   /** The Weekly Case. */
   | { kind: 'case' }
   /** Which model thought up what, and what it cost. */
@@ -134,8 +131,6 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
       return <Paper onClose={onClose} />
     case 'plots':
       return <Plots first={overlay.id} onClose={onClose} />
-    case 'news':
-      return <News id={overlay.id} onClose={onClose} />
     case 'case':
       return <Case onClose={onClose} />
     case 'thinking':

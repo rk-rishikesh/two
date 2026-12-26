@@ -15,7 +15,7 @@ export const LIVES: Record<string, Life> = {
   leo: { job: 'baker for Second Cup', wants: 'his own name over a bakery door', trouble: 'he cannot say no to anybody, and is asleep on his feet' },
   mika: { job: 'barista at Second Cup', wants: 'to win the island coffee championship and rub it in', trouble: 'she competes with people who only wanted to be her friend' },
   noor: { job: 'running coach', wants: 'to put on the first Island Marathon', trouble: 'she organises everybody’s life so that she does not have to look at her own' },
-  omar: { job: 'tarot reader, and newsreader on Channel Six', wants: 'to be taken seriously as a storyteller, with a show of his own', trouble: 'he told someone what they wanted to hear, and they changed their life over it' },
+  omar: { job: 'tarot reader, who tells long stories to anyone at Second Cup', wants: 'to be taken seriously as a storyteller, with a show of his own', trouble: 'he told someone what they wanted to hear, and they changed their life over it' },
   selene: { job: 'astrologer with a full diary', wants: 'to write the book that makes people stop laughing at her work', trouble: 'she gives perfect advice and has not taken any in ten years' },
   tess: { job: 'novelist, unpublished', wants: 'to finish the novel and have it read by strangers', trouble: 'the people in it are the people in this town, and they are starting to notice' },
   walt: { job: 'retired night bus driver', wants: 'to get the old N19 back on the road for one last route', trouble: 'the council means to sell it for scrap, and he hates asking for help' },

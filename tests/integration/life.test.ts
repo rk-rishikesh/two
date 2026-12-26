@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/lib/db'
 import { live } from '@/lib/life'
-import { readNewsVoice } from '@/lib/life/news'
 import { getTown, vote } from '@/lib/life/view'
 import { bond, getThread } from '@/lib/matches'
 import { whatsOn } from '@/lib/chat'
@@ -12,12 +11,6 @@ import { CHUTES_JOBS } from '@/lib/llm/chutes'
 import { forgetMedia } from '@/lib/llm/chutes-media'
 import { asVoice, fakeMedia } from '../helpers/media'
 import { guest, refusal, say } from './helpers'
-
-const sound = vi.hoisted(() => ({ on: false }))
-vi.mock('@/lib/voices', async (original) => {
-  const real = await original<typeof import('@/lib/voices')>()
-  return Object.defineProperty({ ...real }, 'VOICE_OUTSIDE_CHATS', { get: () => sound.on, enumerable: true })
-})
 
 /** The Weekly Case has tests of its own. Here the town gets on without one, except where it says so. */
 const mystery = vi.hoisted(() => ({ who: null as string[] | null }))
@@ -35,9 +28,6 @@ type Body = { model: string; messages: { role: string; content: string }[] }
 let asked: Body[]
 let lines: string[]
 let plan: object | null
-let invitation: string | null
-let spoken: { voice: string; text: string }[]
-let mute: boolean
 /** Nobody plans a story unless a test wants one. */
 let stories: boolean
 let table: { who: string; text: string }[] | string
@@ -67,7 +57,7 @@ const silence = () => {
 
 const kindOf = (body: Body) => {
   const [{ content }] = body.messages
-  return content.startsWith('You write what goes on') ? 'scene' : content.startsWith('You plan the storylines') ? 'plot' : content.startsWith('You write a scene in a small town') ? 'table' : content.startsWith('You decide what the residents') ? 'days' : content.startsWith('You are the editor') ? 'paper' : content.startsWith('You write the television news') ? 'news' : 'chat'
+  return content.startsWith('You write what goes on') ? 'scene' : content.startsWith('You plan the storylines') ? 'plot' : content.startsWith('You write a scene in a small town') ? 'table' : content.startsWith('You decide what the residents') ? 'days' : content.startsWith('You are the editor') ? 'paper' : 'chat'
 }
 const slugsIn = (text: string) => [...text.matchAll(/^- ([a-z]+): /gm)].map(([, slug]) => slug)
 
@@ -84,8 +74,6 @@ function answerTo(body: Body): string {
       const [one, other] = slugsIn(said.split('PEOPLE')[1])
       return `Here you go:\n${JSON.stringify({ headline: 'Ladder Still Missing', lead: 'A ladder has gone missing, and two people know more than they say.', items: [{ title: 'More on the ladder', text: 'It was last seen by the park.', scene: 1 }], question: { ask: 'Somebody has the ladder. What do they do with it tonight?', about: [one, other], choices: ['Give it back quietly', 'Climb it and say nothing'] } })}`
     }
-    case 'news':
-      return JSON.stringify({ hello: 'Good evening, town. Somebody has a ladder.', stories: [{ note: 1, title: 'Ladder Row Deepens.', text: 'Two neighbours are no longer speaking, and it is about a ladder.', quote: 2 }, { note: 99, title: 'Made up', text: 'This one is in no note at all, so it is not news.', quote: null }], weather: 'One cloud. I know that cloud, and it knows me.', vote: invitation, bye: 'That was the news. Mind the ladder.' })
     case 'plot': {
       if (!stories) return 'not today'
       const slugs = [...said.split('LEADS')[1].split('HOW THINGS STAND')[0].matchAll(/^- ([a-z]+): /gm)].map(([, slug]) => slug)
@@ -114,11 +102,7 @@ beforeEach(async () => {
   asked = []
   lines = ['Is that my ladder?', 'It is a ladder.', 'With my name on it.', 'Lots of people have a name.']
   plan = null
-  invitation = null
-  spoken = []
-  mute = false
   stories = false
-  sound.on = false
   heading = 'none'
   action = 'none'
   turn = {}
@@ -131,8 +115,6 @@ beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const media = fakeMedia(url, { voice: () => {
-      if (mute) return new Response('busy', { status: 503 })
-      spoken.push(JSON.parse(String(init.body)))
       return asVoice(silence())
     } })
     if (media) return media
@@ -140,7 +122,7 @@ beforeEach(async () => {
     asked.push(body)
     return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: answerTo(body) } }] })}\n\n`)
   })
-  await db.$transaction([db.townBulletin.deleteMany(), db.townVote.deleteMany(), db.townPaper.deleteMany(), db.townPlot.deleteMany(), db.townScene.deleteMany(), db.townPlan.deleteMany(), db.townTie.deleteMany(), db.user.updateMany({ data: { seenAt: null } })])
+  await db.$transaction([db.townVote.deleteMany(), db.townPaper.deleteMany(), db.townPlot.deleteMany(), db.townScene.deleteMany(), db.townPlan.deleteMany(), db.townTie.deleteMany(), db.user.updateMany({ data: { seenAt: null } })])
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -275,105 +257,6 @@ describe('the vote', () => {
     const settled = (await getTown(one, later(9))).scenes.find(({ id }) => id === question.sceneId)!
     expect(settled.who).toEqual(question.about)
     await expect(vote(two, 0, later(9))).rejects.toMatchObject({ status: 409 })
-  })
-})
-
-describe('Channel Six', () => {
-  const scene = (hour: number, extra: object = {}) =>
-    db.townScene.create({ data: { day: '2027-03-10', hour, seat: 0, place: 'park', who: ['walt', 'juno'], ready: true, happened: `Walt lent Juno his good torch at ${hour}.`, lines: [{ who: 'walt', text: 'Bring it back.' }, { who: 'juno', text: 'Eventually.' }], createdAt: NOW, ...extra } })
-  const newsPrompts = () => asked.filter((body) => kindOf(body) === 'news').map((body) => body.messages[1].content)
-
-  it('reports what happened, with people saying what they really said', async () => {
-    sound.on = true
-    const user = await visitor()
-    await scene(7)
-    await scene(8)
-    await live(NOW, still)
-    const [bulletin] = (await getTown(user, NOW)).news
-    expect(bulletin).toMatchObject({ day: '2027-03-10', hour: 8 })
-    expect(bulletin.parts.map(({ kind, who }) => `${kind}:${who}`)).toEqual(['hello:omar', 'story:omar', 'quote:juno', 'weather:ash', 'bye:omar'])
-    expect(bulletin.parts[1].title).toBe('Ladder Row Deepens')
-    expect(bulletin.parts[2].text).toBe('Eventually.')
-    // Everyone in their own voice, once, however many people watch.
-    expect(spoken).toHaveLength(5)
-    expect(new Set(spoken.map(({ voice }) => voice)).size).toBe(3)
-    expect(bulletin.parts.every(({ voice }) => voice !== null && voice.ms === 1000)).toBe(true)
-    expect((await readNewsVoice(bulletin.parts[0].voice!.url.split('/').at(-1)!)).byteLength).toBeGreaterThan(100)
-    await live(NOW, still)
-    expect(newsPrompts()).toHaveLength(1)
-    expect(spoken).toHaveLength(5)
-    // The words come from sellers who charge nothing.
-    expect(asked.find((body) => kindOf(body) === 'news')!.model).toBe(CHUTES_JOBS.life[0])
-  })
-
-  it('has captions and pays for no voice while only chats are heard', async () => {
-    const user = await visitor()
-    await scene(7)
-    await scene(8)
-    await live(NOW, still)
-    expect(spoken).toEqual([])
-    const [{ parts }] = (await getTown(user, NOW)).news
-    expect(parts.length).toBeGreaterThan(3)
-    expect(parts.every(({ voice }) => voice === null)).toBe(true)
-  })
-
-  it('leaves out anything later than itself', async () => {
-    await visitor()
-    await scene(7)
-    await scene(8)
-    await scene(9, { happened: 'Walt wanted it back at once.' })
-    await live(NOW, still)
-    expect(newsPrompts()).toHaveLength(1)
-    expect(newsPrompts()[0]).toContain('good torch at 8')
-    expect(newsPrompts()[0]).not.toContain('wanted it back')
-  })
-
-  it('is not on yet where it is still earlier', async () => {
-    const user = await visitor()
-    await scene(7)
-    await scene(8)
-    await live(NOW, still)
-    const behind = await db.user.update({ where: { id: user.id }, data: { timezone: 'America/New_York' } })
-    expect((await getTown(behind, NOW)).news).toEqual([])
-  })
-
-  it('goes out with captions when the voices are down, and is recorded later', async () => {
-    sound.on = true
-    const user = await visitor()
-    await scene(7)
-    await scene(8)
-    mute = true
-    await live(NOW, still)
-    expect((await getTown(user, NOW)).news[0].parts.every(({ voice }) => voice === null)).toBe(true)
-    mute = false
-    await live(NOW, still)
-    expect((await getTown(user, NOW)).news[0].parts.every(({ voice }) => voice !== null)).toBe(true)
-  })
-
-  it('has the residents know they were on it', async () => {
-    const user = await visitor()
-    const time = townTime(new Date(), 'UTC')
-    const part = { title: 'Torch Still Missing', text: 'It is missing.', scene: null, cast: ['walt', 'juno'], place: null }
-    await db.townBulletin.create({ data: { day: time.day, hour: time.hour, ready: true, parts: [{ kind: 'story', who: 'omar', ...part }, { kind: 'weather', who: 'ash', ...part }] } })
-    for (const slug of ['walt', 'omar']) {
-      await bond(user, slug)
-      await say(user, 'seen the news?', { slug })
-    }
-    const told = (name: string) => asked.map((body) => body.messages[0].content).find((content) => content.startsWith(`You are ${name}`) && content.includes('Torch Still Missing'))
-    const [walt, omar] = [told('Walt'), told('Omar')]
-    expect(walt).toContain('YOU WERE ON THE NEWS')
-    expect(omar).toContain('you read the news on Channel Six')
-  })
-
-  it('invites people to vote', async () => {
-    const user = await visitor()
-    await scene(7)
-    await scene(8)
-    invitation = 'The town decides what becomes of the ladder.'
-    await db.townPaper.create({ data: { day: '2027-03-10', ready: true, headline: 'Ladder', question: 'What does Juno do?', choices: ['Return it', 'Keep it'], about: ['juno', 'walt'] } })
-    await live(NOW, still)
-    expect((await getTown(user, NOW)).news[0].parts.find(({ kind }) => kind === 'vote')).toMatchObject({ title: 'You decide', scene: null, cast: ['juno', 'walt'] })
-    await expect(readNewsVoice('../../etc')).rejects.toMatchObject({ status: 404 })
   })
 })
 

@@ -133,8 +133,8 @@ const kitchen = await picture('town/kitchen.webp')
 const PICTURES = [
   { name: 'an empty kitchen', bytes: kitchen, fine: true },
   { name: 'the river', bytes: await picture('town/river.webp'), fine: true },
-  { name: 'a picture too blurred to tell', bytes: await sharp(await picture('town/news-desk.webp')).blur(60).toBuffer(), fine: false },
-  { name: 'a picture too dark to tell', bytes: await sharp(await picture('town/news-desk.webp')).linear(0.02, 0).toBuffer(), fine: false },
+  { name: 'a picture too blurred to tell', bytes: await sharp(await picture('town/kitchen.webp')).blur(60).toBuffer(), fine: false },
+  { name: 'a picture too dark to tell', bytes: await sharp(await picture('town/kitchen.webp')).linear(0.02, 0).toBuffer(), fine: false },
 ]
 for (const target of await chutesRoutes(CHUTES_JOBS.look, 'look')) {
   heading('look', target)

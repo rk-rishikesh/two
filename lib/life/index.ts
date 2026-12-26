@@ -4,7 +4,6 @@ import { env } from '@/lib/env'
 import type { Prisma } from '@/lib/generated/prisma/client'
 import { aiMode, thinkingAbout } from '@/lib/llm'
 import { caseToFind, openCase, weekOf } from '@/lib/cases'
-import { broadcast } from '@/lib/life/news'
 import { plansOn } from '@/lib/life/plans'
 import { pickMeeting, TWISTS, type Meeting } from '@/lib/life/meetings'
 import { canDate, couplesFrom } from '@/lib/life/plots'
@@ -86,7 +85,6 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
   await db.townScene.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
   await db.townPaper.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
 
-  await db.townBulletin.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
 
   // By the real clock, because that is what these are stamped with.
   await db.llmCall.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - BOOKS_KEPT_MS) } } })
@@ -111,7 +109,6 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
   for (const { hour, seat } of missing) if (await meet({ ...clock, hour, part: partOf(hour) }, seat, now, random)) happened++
 
   await print(clock, now)
-  await broadcast(clock, now, await residents())
   // Last, because a whole mystery takes a while, and it only has to be done once a week.
   await openCase(weekOf(clock.day), now, random)
   return happened
@@ -147,7 +144,7 @@ async function meet(time: TownTime, seat: number, now: Date, random: Random): Pr
   return (await play(cast, pair.one.place, time, seat, now, turnOf(meeting, random))) !== null
 }
 
-/** The week's case begins with somebody finding out, where anyone can overhear it. From there it gets into the paper and the news. */
+/** The week's case begins with somebody finding out, where anyone can overhear it. From there it gets into the paper. */
 async function discover(clock: Clock, now: Date): Promise<boolean> {
   const engaged = (await plansOn(clock.day)).filter(({ part, who }) => part === clock.part && who.length > 1).flatMap(({ who }) => who)
   const found = await caseToFind(clock.day, engaged)

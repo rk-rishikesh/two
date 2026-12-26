@@ -493,33 +493,6 @@ model TownPaper {
   votes TownVote[]
 }
 
-/// One news programme on Channel Six. Everyone sees the same one, when their own clock gets there.
-model TownBulletin {
-  day       String
-  hour      Int
-  ready     Boolean  @default(false)
-  /// BulletinPart[] from lib/life/news.ts, in the order they are shown.
-  parts     Json     @default("[]")
-  createdAt DateTime @default(now())
-
-  voices TownVoice[]
-
-  @@id([day, hour])
-}
-
-/// One part of a bulletin, said out loud. Recorded once for everybody.
-model TownVoice {
-  day   String
-  hour  Int
-  part  Int
-  audio Bytes
-  ms    Int
-
-  bulletin TownBulletin @relation(fields: [day, hour], references: [day, hour], onDelete: Cascade)
-
-  @@id([day, hour, part])
-}
-
 model TownVote {
   day    String
   userId String @db.Uuid

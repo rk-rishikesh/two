@@ -1,7 +1,7 @@
 /** Everyone speaks with this model, in their intro and in chat. */
 export const VOICE_MODEL = 'Kokoro-82M'
 
-/** Off for now: people are only heard in chats. On, the news is read out loud and cards on the People page have a voice button. */
+/** Off for now: people are only heard in chats. On, cards on the People page have a voice button. */
 export const VOICE_OUTSIDE_CHATS: boolean = false
 
 /** For people made in the app, who get one of these when they are made. */

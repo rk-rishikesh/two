@@ -26,7 +26,6 @@ async function town(page: Page) {
     tables: [],
     plots: [],
     couples: [],
-    news: [],
   }
   await page.route('**/api/town', async (route) => {
     if (route.request().method() === 'POST') Object.assign(state.paper!.question, { mine: route.request().postDataJSON().choice, shares: [75, 25] })
@@ -82,49 +81,6 @@ test('the paper waits on the doorstep, and has you decide something', async ({ p
   await page.getByRole('dialog', { name: /^Overheard/ }).getByRole('button', { name: 'Next' }).click()
   await page.getByRole('dialog', { name: /^Overheard/ }).getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('dialog', { name: /^Overheard/ })).toContainText('Juno admitted to losing')
-})
-
-test('Channel Six reads the news, and lets you ask about it', async ({ page }) => {
-  const state = await town(page)
-  const plain = { scene: null, cast: [], place: null, voice: null }
-  const story = { title: 'Torch Hunt Widens', scene: SCENE, cast: ['walt', 'juno'], place: 'park' as const, voice: null }
-  state.paper = null
-  state.scenes = [{ ...state.scenes[0], hour: 18 }]
-  state.news = [
-    { id: '2026-12-25-18', day: '2026-12-25', hour: 18, parts: [
-      { kind: 'hello', who: 'omar', title: 'The six o’clock news', text: 'Good evening, town. It is dark, and so is the torch.', ...plain },
-      { kind: 'story', who: 'omar', text: 'Walt has lost a torch. Juno knows more.', ...story },
-      { kind: 'quote', who: 'juno', text: 'I said I had seen it.', ...story },
-      { kind: 'weather', who: 'ash', title: 'The weather, with Ash', text: 'One cloud.', ...plain },
-      { kind: 'bye', who: 'omar', title: 'That was the news', text: 'Good night.', ...plain },
-    ] },
-    { id: '2026-12-25-13', day: '2026-12-25', hour: 13, parts: [{ kind: 'story', who: 'omar', text: 'It was here this morning.', ...story, title: 'Torch Last Seen' }] },
-  ]
-  await enter(page, '/')
-  await page.getByRole('button', { name: 'Channel Six, not watched yet' }).click()
-  const tv = page.getByRole('dialog', { name: 'Channel Six' })
-  await expect(tv.getByRole('heading', { name: 'The six o’clock news' })).toBeVisible()
-  await tv.getByRole('button', { name: 'Pause' }).click()
-  await expect(tv.getByTestId('news-caption')).toHaveText('Good evening, town.')
-  await page.keyboard.press('ArrowRight')
-  await expect(tv.getByRole('heading', { name: 'Torch Hunt Widens' })).toBeVisible()
-  await page.keyboard.press('ArrowRight')
-  await expect(tv.getByTestId('news-caption')).toHaveText('“I said I had seen it.”')
-  await tv.getByRole('button', { name: 'Hear the whole thing' }).click()
-  await expect(page.getByRole('dialog', { name: /^Overheard/ })).toBeVisible()
-  await page.keyboard.press('Escape')
-  // Nothing moved on while they were reading.
-  await expect(tv.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
-  for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight')
-  await expect(tv.getByRole('heading', { name: 'That was the news' })).toBeVisible()
-  await tv.getByRole('button', { name: /Torch Last Seen/ }).click()
-  await expect(tv.getByTestId('news-caption')).toHaveText('It was here this morning.')
-  // Left alone, it plays to the end by itself.
-  await expect(tv.getByRole('button', { name: 'Ask Omar about it' })).toBeVisible({ timeout: 10_000 })
-  await tv.getByRole('button', { name: 'Ask Omar about it' }).click()
-  await expect(page.getByRole('dialog', { name: 'You’ve met Omar' })).toBeVisible()
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Channel Six', exact: true })).toBeVisible()
 })
 
 test.describe('joining in', () => {

@@ -22,8 +22,6 @@ Every five minutes the server looks around town (`lib/life`). Two residents who 
 - It needs a server that keeps running. On serverless hosting it only moves while somebody has the app open.
 - The town is shared: everyone reads the same paper and votes on the same question. Scenes appear by each visitor's own clock.
 
-**Channel Six** (`lib/life/news.ts`) turns the same events into a news programme at 8, 13, 18 and 22, by each visitor's own clock. Omar reads it, Ash does the weather, and residents are heard saying lines they really said. The same models that write the town write it. It plays with captions and no sound while `VOICE_OUTSIDE_CHATS` is off. On, each programme is recorded once for everybody, about two to three cents a day in all.
-
 ## Storylines
 
 Everyone has a job, something they want and something that bothers them ([lib/life/lives.ts](../lib/life/lives.ts)). Two things grow out of that:
@@ -65,7 +63,7 @@ One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they
 
 - **There and then.** A conversation can be joined during its hour, a plan during its part of the day. After that a seat stays open for three hours.
 - **They remember.** In a later chat either of them can refer to what was said, or tease the user once for not turning up. Sitting down together counts towards friendship.
-- **It stays at the table.** What a user says never reaches the shared town, the paper, the news or the models that write the town. The lines are kept for three days, and cleared whenever anybody sits down somewhere after that.
+- **It stays at the table.** What a user says never reaches the shared town, the paper or the models that write the town. The lines are kept for three days, and cleared whenever anybody sits down somewhere after that.
 - **It is a public place.** Nothing sexual, and nobody flirts. The same checks run as in a chat, and each message counts against the daily ones. If nobody answers, it costs nothing.
 
 ## Trying things out
@@ -92,7 +90,7 @@ If the writer is down, a plain version is put together from the DNA. If the draw
 
 Portraits, stories and places in `public/media` were drawn with an image model. The pictures people send in a chat are not in the repository: without them, a request is answered with a portrait. `pnpm placeholders` draws simple ones in code, and `pnpm art --once` draws them on Chutes. To use your own, `pnpm art --slots` shows where they go and `pnpm art --publish` puts them in place.
 
-For now people are only heard in chats. `VOICE_OUTSIDE_CHATS` in [lib/voices.ts](../lib/voices.ts) brings back the voice button on the People page and the sound of the news.
+For now people are only heard in chats. `VOICE_OUTSIDE_CHATS` in [lib/voices.ts](../lib/voices.ts) brings back the voice button on the People page.
 
 New pictures come from Z-Image Turbo, and from FLUX.1-schnell when that one is busy or down. Everyone speaks with Kokoro-82M. Both are chutes with an address of their own, in [lib/llm/chutes-media.ts](../lib/llm/chutes-media.ts), and cost by the second. What someone says in a private chat is only sent to the voice while Chutes lists it as confidential hardware. [lib/voices.ts](../lib/voices.ts) says who has which voice. `pnpm voices` records the intro lines that changed; run `pnpm db:seed` after it.
 

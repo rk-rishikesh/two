@@ -2,7 +2,6 @@
 
 import { Newspaper } from 'lucide-react'
 import { useOverlays } from '@/components/overlays'
-import { NewsCard, useNews } from '@/components/town/news-button'
 import { Avatar } from '@/components/ui/avatar'
 import { useSpirits, useTown } from '@/lib/client/data'
 import { editionStore, useSeenStories } from '@/lib/client/stores'
@@ -80,17 +79,15 @@ function PlanCard({ plan, promised }: { plan: Plan; promised: boolean }) {
   )
 }
 
-/** Somewhere they said they would be comes first. Then the paper, until it has been opened, whatever is on television, and whoever is about. */
+/** Somewhere they said they would be comes first. Then the paper, until it has been opened, and whoever is about. */
 export function PaperCard({ talking }: { talking?: TownSceneDto }) {
   const { expected, other } = usePlansNow()
   const heard = useSeenStories()
   const { open } = useOverlays()
   const paper = useTown().town?.paper
   const read = editionStore.use()
-  const { isNew } = useNews()
   if (expected) return <PlanCard plan={expected} promised />
   if (!paper || read === editionOf(paper)) {
-    if (isNew) return <NewsCard />
     if (talking && !heard.includes(talking.id)) return <TalkCard scene={talking} />
     return other ? <PlanCard plan={other} promised={false} /> : null
   }

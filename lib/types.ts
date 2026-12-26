@@ -21,12 +21,6 @@ export type StoriesDto = {
 export type SceneLine = { who: string; text: string }
 /** Something two residents said to each other. */
 export type TownSceneDto = { id: string; day: string; hour: number; place: PlaceId; who: string[]; lines: SceneLine[]; happened: string; /** The storyline it is a chapter of. */ plot?: string | null }
-/**
- * One shot of a news programme. `who` is talking. `quote` is something a resident really said, in
- * their own voice.
- */
-export type NewsPart = { kind: 'hello' | 'story' | 'quote' | 'weather' | 'vote' | 'bye'; who: string; title: string; text: string; /** What it is about. */ scene: string | null; cast: string[]; place: PlaceId | null }
-export type BulletinDto = { id: string; day: string; hour: number; parts: (NewsPart & { voice: { url: string; ms: number } | null })[] }
 
 /** `who` is null for the user, and NARRATOR in lib/scene.ts for what can be seen happening. */
 export type TableLineDto = { id: string; who: string | null; text: string }
@@ -73,8 +67,6 @@ export type TownDto = {
   /** Newest first. */
   plots: PlotDto[]
   couples: CoupleDto[]
-  /** Channel Six, newest first. */
-  news: BulletinDto[]
 }
 
 export type PublicSpirit = {

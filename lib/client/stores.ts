@@ -107,8 +107,6 @@ export function markStorySeen(id: string) {
 /** The last edition of the paper they opened. A vote being settled makes it a new edition. */
 export const editionStore = createStore<string>('sw.paper', '', (raw) => raw)
 
-/** The last bulletin they put on. */
-export const bulletinStore = createStore<string>('sw.news', '', (raw) => raw)
 
 export type SavedByok =
   | { provider: 'openrouter' | 'together'; apiKey: string; model: string }
