@@ -1,11 +1,10 @@
 'use client'
 
 import { motion } from 'motion/react'
-import { UserRound } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { Dialog } from '@/components/overlays'
-import { Avatar } from '@/components/ui/avatar'
+import { Scenery } from '@/components/ui/scenery'
 import { useBonds, useInbox, useSpirit } from '@/lib/client/data'
 import type { ChatFormat } from '@/lib/types'
 
@@ -37,46 +36,19 @@ export function BondModal({ slug, onClose }: { slug: string; onClose: () => void
 
   return (
     <Dialog label={title} onClose={onClose}>
+      <Scenery src={spirit.teaserUrl} />
       <motion.div
-        className="pad-top pad-bottom absolute inset-0 flex flex-col items-center justify-center px-7 text-center"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.18 }}
-        style={{
-          background: `radial-gradient(70% 42% at 26% 42%, color-mix(in srgb, ${spirit.accentAlt} 42%, transparent), transparent), radial-gradient(70% 42% at 76% 42%, color-mix(in srgb, ${spirit.accent} 42%, transparent), transparent), rgb(5 5 6 / 0.93)`,
-        }}
+        className="pad-top pad-bottom absolute inset-0 flex flex-col justify-end px-6 [text-shadow:0_1px_10px_rgb(0_0_0/0.7)]"
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.1 }}
       >
-        <h2 className="text-4xl leading-tight font-bold">
-          {title}
-        </h2>
-
-        <div className="relative mt-10 flex items-center">
-          <motion.span
-            initial={{ x: -90, opacity: 0 }}
-            animate={{ x: 10, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.15 }}
-            className="grid size-28 place-items-center rounded-full bg-raised"
-            style={{ boxShadow: `0 0 0 3px ${spirit.accentAlt}` }}
-          >
-            <UserRound aria-hidden className="size-14" style={{ color: spirit.accentAlt }} strokeWidth={1.6} />
-            <span className="sr-only">You</span>
-          </motion.span>
-          <motion.span
-            initial={{ x: 90, opacity: 0 }}
-            animate={{ x: -10, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.15 }}
-            className="rounded-full"
-            style={{ boxShadow: `0 0 0 3px ${spirit.accent}` }}
-          >
-            <Avatar spirit={spirit} size={112} />
-          </motion.span>
-        </div>
-
-        <p className="mt-9 max-w-[18rem] text-lg leading-snug text-balance">
+        <h2 className="text-[2.75rem] leading-[1.02] font-bold tracking-tight text-balance">{title}</h2>
+        <p className="mt-3 text-lg leading-snug text-balance">
           {spirit.name} {line}
         </p>
 
-        <div className="mt-8 w-full space-y-2.5">
+        <div className="mt-6 w-full space-y-2.5">
           <button type="button" onClick={follow} disabled={!row} className="btn btn-lit w-full text-lg">
             {go}
           </button>

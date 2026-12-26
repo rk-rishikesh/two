@@ -7,9 +7,10 @@ const tap = async (page: import('@playwright/test').Page, group: string, ...name
 
 test('taps make a person, who can be met, found and sent away', async ({ page }) => {
   await enter(page, '/')
-  await page.getByRole('button', { name: 'Bring someone to town' }).click()
-  const maker = page.getByRole('dialog', { name: 'Make someone' })
-  await maker.getByRole('button', { name: /Someone new/ }).click()
+  await page.getByRole('button', { name: 'Imagine someone' }).click()
+  const maker = page.getByRole('dialog', { name: 'Imagine someone' })
+  await expect(maker).toContainText('Real people can’t be added.')
+  await maker.getByRole('button', { name: /A new character/ }).click()
   await expect(maker.locator('input, textarea')).toHaveCount(0)
 
   const next = maker.getByRole('button', { name: 'Next' })
@@ -65,8 +66,8 @@ test('taps make a person, who can be met, found and sent away', async ({ page })
 
 test('a twin takes a few taps, and there is only one', async ({ page }) => {
   await enter(page, '/vault')
-  await page.getByRole('button', { name: 'Bring someone to town' }).click()
-  const maker = page.getByRole('dialog', { name: 'Make someone' })
+  await page.getByRole('button', { name: 'Imagine someone' }).click()
+  const maker = page.getByRole('dialog', { name: 'Imagine someone' })
   await maker.getByRole('button', { name: /My twin/ }).click()
   await expect(maker.getByRole('group', { name: 'Lives on' })).toHaveCount(0)
   await maker.getByRole('button', { name: 'Surprise me' }).click()
@@ -74,7 +75,7 @@ test('a twin takes a few taps, and there is only one', async ({ page }) => {
   await expect(maker.getByText('Your twin')).toBeVisible({ timeout: 15_000 })
   await maker.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByText('Your twin')).toBeVisible()
-  await page.getByRole('button', { name: 'Bring someone to town' }).click()
+  await page.getByRole('button', { name: 'Imagine someone' }).click()
   await expect(maker.getByRole('button', { name: /My twin/ })).toBeDisabled()
 })
 

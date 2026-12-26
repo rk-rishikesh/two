@@ -35,7 +35,7 @@ export function YourPeople() {
         ))}
       </ul>
       <button type="button" onClick={() => open({ kind: 'maker' })} className="btn btn-quiet mt-3 w-full">
-        <UserRoundPlus aria-hidden className="size-5" /> Bring someone to town
+        <UserRoundPlus aria-hidden className="size-5" /> Imagine someone
       </button>
     </section>
   )

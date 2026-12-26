@@ -178,7 +178,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
         <PaperButton />
         <ThinkingButton />
-        <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Bring someone to town" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
+        <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Imagine someone" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
           <UserRoundPlus aria-hidden className="size-5" />
         </button>
       </div>
@@ -313,7 +313,7 @@ function People({ people, onPick, onNew }: { people: { spirit: PublicSpirit }[];
   return (
     <ul aria-label="People in town" className="scroll-area flex gap-2.5 px-3 py-1.5 lg:hidden">
       <li className="shrink-0">
-        <button type="button" onClick={onNew} aria-label="Bring someone to town" className="grid size-[55px] place-items-center rounded-full border-2 border-dashed border-white/60 bg-black/50">
+        <button type="button" onClick={onNew} aria-label="Imagine someone" className="grid size-[55px] place-items-center rounded-full border-2 border-dashed border-white/60 bg-black/50">
           <UserRoundPlus aria-hidden className="size-6" />
         </button>
       </li>

@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Strand } from '@/components/maker/strand'
 import { Dialog, useOverlays } from '@/components/overlays'
+import { Scenery } from '@/components/ui/scenery'
 import { Choice, toggle } from '@/components/taste-fields'
 import { ApiFailure, post } from '@/lib/client/api'
 import { PEOPLE, usePeople, useSpirit, useSpirits } from '@/lib/client/data'
@@ -37,24 +38,30 @@ const has = (draft: Draft, part: keyof Dna) => (Array.isArray(draft[part]) ? (dr
 export function Maker({ onClose, slug: finished }: { onClose: () => void; /** Someone already on the way. */ slug?: string }) {
   const [slug, setSlug] = useState<string | null>(finished ?? null)
   const [name, setName] = useState('')
+  const [picking, setPicking] = useState(false)
   return (
-    <Dialog label="Make someone" onClose={onClose} className="pad-top pad-bottom flex flex-col bg-ink px-6">
+    <Dialog label="Imagine someone" onClose={onClose} className="bg-ink">
+      <Scenery key={picking ? 'street' : 'stop'} src={picking ? '/media/story/lights-tall.webp' : '/media/places/depot.webp'} dim={picking} />
+      <div className="pad-top pad-bottom absolute inset-0 flex flex-col px-6">
       {slug ? (
         <Arriving slug={slug} name={name} onClose={onClose} />
       ) : (
         <Picks
+          onPicking={setPicking}
           onClose={onClose}
           onMade={(made, called) => {
             setName(called)
             setSlug(made)
+            setPicking(false)
           }}
         />
       )}
+      </div>
     </Dialog>
   )
 }
 
-function Picks({ onClose, onMade }: { onClose: () => void; onMade: (slug: string, name: string) => void }) {
+function Picks({ onClose, onPicking, onMade }: { onClose: () => void; onPicking: (on: boolean) => void; onMade: (slug: string, name: string) => void }) {
   const { data, mutate } = usePeople()
   const taken = useSpirits().map((spirit) => spirit.name)
   const taste = tasteStore.use()
@@ -72,22 +79,25 @@ function Picks({ onClose, onMade }: { onClose: () => void; onMade: (slug: string
   const full = data?.left === 0
 
   if (!draft) {
-    const begin = (twin: boolean) =>
+    const begin = (twin: boolean) => {
+      onPicking(true)
       setDraft({
         twin,
         ...(twin && { role: 'friend', gender: taste?.gender ?? undefined, vibes: VIBES.filter(({ id }) => taste?.vibes.includes(id)).slice(0, MOST.vibes).map(({ id }) => id) }),
       })
+    }
     return (
       <>
         <Bar onClose={onClose} />
         <div className="scroll-area -mx-6 flex min-h-0 flex-1 flex-col px-6">
-          <div className="my-auto py-4">
-            <h2 className="text-3xl leading-tight font-bold text-balance">Bring someone to town</h2>
-            <p className="mt-3 mb-7 text-muted">Tap a few things. They turn up with a job, friends here and a mind of their own. Only you can see them.</p>
+          <div className="mt-auto pt-4">
+            <h2 className="text-[2.75rem] leading-[1.02] font-bold tracking-tight text-balance">Imagine someone</h2>
+            <p className="mt-3 mb-6 leading-relaxed text-white/85">Make up a new AI character, tap by tap. They get off the bus with a job, friends here and a mind of their own. Only you can see them.</p>
             <div className="space-y-3">
-              <Door icon={<UserRoundPlus aria-hidden className="size-7" />} title="Someone new" line={full ? 'You’ve made as many as you can keep. Say goodbye to someone in your Profile first.' : 'A friend, a sparring partner, whoever’s missing.'} disabled={full} onClick={() => begin(false)} />
-              <Door icon={<UsersRound aria-hidden className="size-7" />} title="My twin" line={hasTwin ? 'Yours already lives here.' : 'You, if you had stayed. They live your other life while you’re away.'} disabled={hasTwin} onClick={() => begin(true)} />
+              <Door icon={<UserRoundPlus aria-hidden className="size-7" />} title="A new character" line={full ? 'You’ve made as many as you can keep. Say goodbye to someone in your Profile first.' : 'Pick a look, a job and a temper, and see who turns up.'} disabled={full} onClick={() => begin(false)} />
+              <Door icon={<UsersRound aria-hidden className="size-7" />} title="My twin" line={hasTwin ? 'Yours already lives here.' : 'An AI character like you, living here while you’re away.'} disabled={hasTwin} onClick={() => begin(true)} />
             </div>
+            <p className="mt-4 text-center text-sm text-white/65">Made-up characters only. Real people can’t be added.</p>
           </div>
         </div>
       </>
@@ -124,15 +134,19 @@ function Picks({ onClose, onMade }: { onClose: () => void; onMade: (slug: string
 
   return (
     <>
-      <Bar onClose={onClose} onBack={() => (at ? setAt(at - 1) : setDraft(null))}>
-        <button type="button" onClick={surprise} className="flex min-h-11 items-center gap-1.5 px-2 font-semibold text-muted">
+      <Bar onClose={onClose} onBack={() => {
+          if (at) return setAt(at - 1)
+          onPicking(false)
+          setDraft(null)
+        }}>
+        <button type="button" onClick={surprise} className="flex mr-2 min-h-11 items-center gap-1.5 rounded-full bg-black/50 px-4 font-semibold">
           <Dices aria-hidden className="size-5" /> Surprise me
         </button>
       </Bar>
       <Strand filled={ALL_NEEDS.filter((part) => has(draft, part)).length / ALL_NEEDS.length} />
       <div ref={top} className="scroll-area -mx-6 mt-3 min-h-0 flex-1 px-6">
-        <motion.div key={step.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} className="pb-6">
-          <h2 className="text-2xl leading-tight font-bold text-balance">{draft.twin ? step.twin : step.title}</h2>
+        <motion.div key={step.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} className="flex min-h-full flex-col justify-end pb-6">
+          <h2 className="text-3xl leading-tight font-bold tracking-tight text-balance">{draft.twin ? step.twin : step.title}</h2>
           {step.id === 'who' && (
             <>
               <Group label="Age" options={AGES} {...single('age')} />
@@ -181,7 +195,7 @@ function Bar({ onClose, onBack, children }: { onClose: () => void; onBack?: () =
       )}
       <span className="flex-1" />
       {children}
-      <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 place-items-center rounded-full text-muted">
+      <button type="button" onClick={onClose} aria-label="Close" className="mr-2 grid size-11 place-items-center rounded-full bg-black/50">
         <X aria-hidden className="size-6" />
       </button>
     </div>
@@ -190,11 +204,11 @@ function Bar({ onClose, onBack, children }: { onClose: () => void; onBack?: () =
 
 function Door({ icon, title, line, disabled, onClick }: { icon: ReactNode; title: string; line: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl border border-line bg-card p-5 text-left transition-transform active:scale-[0.98] disabled:opacity-55">
-      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-lit/20 text-lit">{icon}</span>
+    <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl border border-white/20 bg-black/45 p-4 text-left backdrop-blur-md transition enabled:hover:border-lit enabled:hover:bg-black/60 active:scale-[0.98] disabled:opacity-55">
+      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-lit text-ink">{icon}</span>
       <span>
         <span className="block text-xl leading-tight font-bold">{title}</span>
-        <span className="mt-1 block text-[0.9375rem] leading-snug text-muted">{line}</span>
+        <span className="mt-1 block text-[0.9375rem] leading-snug text-white/75">{line}</span>
       </span>
     </button>
   )
@@ -271,7 +285,7 @@ function Arriving({ slug, name, onClose }: { slug: string; name: string; onClose
     return (
       <>
         <Bar onClose={onClose} />
-        <div className="my-auto text-center">
+        <div className="mt-auto pb-3 text-center">
           <h2 className="text-3xl leading-tight font-bold text-balance">{spirit ? 'The camera jammed' : `${progress.name} missed the bus`}</h2>
           <p className="mt-4 text-muted">{spirit ? `${spirit.name} is fine, and kept the face they had.` : 'Something went wrong on our side.'}</p>
           <button type="button" onClick={again} className="btn btn-lit mt-7 w-full text-lg">
@@ -285,7 +299,7 @@ function Arriving({ slug, name, onClose }: { slug: string; name: string; onClose
   return (
     <>
       <Bar onClose={onClose} />
-      <div className="my-auto text-center">
+      <div className="mt-auto pb-3 text-center">
         <Strand filled={1} turning />
         <h2 className="mt-8 text-3xl leading-tight font-bold text-balance">{spirit ? 'One more picture' : `${progress?.name ?? name} is on the way`}</h2>
         <Waits />

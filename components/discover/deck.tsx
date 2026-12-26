@@ -136,7 +136,7 @@ function AllLit() {
         Open your chats
       </Link>
       <button type="button" onClick={() => open({ kind: 'maker' })} className="btn mt-1 text-muted">
-        Bring someone new
+        Imagine someone new
       </button>
     </div>
   )

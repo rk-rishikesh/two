@@ -16,8 +16,8 @@ const TABS = [
 /** A scene has the whole window. On a desktop everything else stays above the dock. */
 export function Room({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  // The town, and a chat: pictures as large as the window.
-  const isScene = pathname === '/' || pathname.startsWith('/inbox/')
+  // The town, someone to meet, and a chat: pictures as large as the window.
+  const isScene = pathname === '/' || pathname === '/discover' || pathname.startsWith('/inbox/')
   return (
     <>
       {!isScene && <div aria-hidden className="town-behind" />}

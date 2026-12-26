@@ -30,9 +30,15 @@ test.describe('renders as a mobile-first PWA', () => {
       }
     })
 
-    test('shows everybody at once, and what they are up to', async ({ page }) => {
+    test('has one of them on the screen, and everybody else a face away', async ({ page }) => {
       await enter(page)
-      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(16)
+      const faces = page.getByRole('list', { name: 'Everyone in town' })
+      await expect(faces.getByRole('listitem')).toHaveCount(17)
+      await faces.getByRole('button', { name: 'Omar' }).click()
+      await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText('Omar')
+      await page.keyboard.press('ArrowRight')
+      await expect(faces.getByRole('button', { name: 'Omar' })).toHaveAttribute('aria-pressed', 'false')
+      await faces.getByRole('button', { name: 'Walt' }).click()
       await page.getByRole('button', { name: 'Say hi to Walt' }).click()
       await page.getByRole('dialog', { name: 'You’ve met Walt' }).getByRole('button', { name: 'Not now' }).click()
       await expect(page.getByRole('main').getByRole('link', { name: 'Open chat' })).toHaveAttribute('href', '/inbox/walt')

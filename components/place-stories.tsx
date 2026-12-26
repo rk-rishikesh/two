@@ -6,10 +6,11 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { StoryPlayer, type Shown } from '@/components/story-viewer'
 import { useOverlays } from '@/components/overlays'
 import { Avatar } from '@/components/ui/avatar'
+import { Scenery } from '@/components/ui/scenery'
 import { useBonds, useSpirits, useStories, useTown } from '@/lib/client/data'
 import { useSpark } from '@/lib/client/spark'
 import { useNow } from '@/lib/client/time'
-import { DISTRICTS } from '@/lib/districts'
+import { spotOf } from '@/lib/scene'
 import { PLACES, spoken, townTime, weatherIn, whereIs, type PlaceId } from '@/lib/town'
 
 /** Each new picture costs money, so a crowded place does not have everyone take one at once. */
@@ -25,7 +26,7 @@ export function PlaceStories({ place, onClose }: { place: PlaceId; onClose: () =
   const { plans, scenes } = useTown()
   const router = useRouter()
   const time = townTime(new Date(useNow()))
-  const { name, district } = PLACES[place]
+  const { name } = PLACES[place]
 
   const here = spirits
     .flatMap((spirit) => {
@@ -52,17 +53,17 @@ export function PlaceStories({ place, onClose }: { place: PlaceId; onClose: () =
   })
   useEffect(() => start(), [live])
 
-  const { color } = DISTRICTS[district]
   const end = (
-    <div className="pad-top pad-bottom absolute inset-0 flex flex-col px-5" style={{ background: `radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, ${color} 38%, var(--color-ink)), var(--color-ink))` }}>
-      <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid size-11 place-items-center self-end rounded-full bg-black/40">
+    <div className="pad-top pad-bottom absolute inset-0 flex flex-col px-5">
+      <Scenery src={spotOf(place).picture} />
+      <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid relative size-11 shrink-0 place-items-center self-end rounded-full bg-black/50">
         <X aria-hidden className="size-6" />
       </button>
-      <div className="my-auto">
-        <p className="font-semibold text-white/75">
+      <div className="scroll-area relative mt-auto min-h-0 pt-6 [text-shadow:0_1px_8px_rgb(0_0_0/0.7)]">
+        <p className="font-semibold text-white/85">
           {spoken(time)}, {weatherIn(time)}
         </p>
-        <h2 className="mt-1 text-3xl leading-tight font-bold text-balance">{name}</h2>
+        <h2 className="mt-1 text-[2.75rem] leading-[1.02] font-bold tracking-tight text-balance">{name}</h2>
         <p role="status" className={`mt-3 text-[1.0625rem] text-white/85 ${taking.length || !ready ? 'animate-pulse' : ''}`}>
           {!ready
             ? 'Having a look…'
@@ -72,7 +73,7 @@ export function PlaceStories({ place, onClose }: { place: PlaceId; onClose: () =
                 ? 'No new pictures from here right now.'
                 : 'Nobody’s here right now. Try again later in the day.'}
         </p>
-        <ul aria-label="Here now" className="scroll-area mt-7 flex max-h-[36vh] flex-col gap-4">
+        <ul aria-label="Here now" className="mt-6 flex flex-col gap-4">
           {here.map(({ spirit, doing }) => (
             <li key={spirit.slug} className="flex items-center gap-3">
               <Avatar spirit={spirit} size={52} />
@@ -88,7 +89,7 @@ export function PlaceStories({ place, onClose }: { place: PlaceId; onClose: () =
                   else void spark(spirit.slug)
                 }}
                 aria-label={bonds.has(spirit.slug) ? `Chat with ${spirit.name}` : `Say hi to ${spirit.name}`}
-                className="btn btn-quiet shrink-0 px-4"
+                className="btn btn-lit shrink-0 rounded-full px-5"
               >
                 {bonds.has(spirit.slug) ? 'Chat' : 'Say hi'}
               </button>
@@ -101,7 +102,7 @@ export function PlaceStories({ place, onClose }: { place: PlaceId; onClose: () =
             <ul className="mt-2 flex flex-col gap-2">
               {said.map((scene) => (
                 <li key={scene.id}>
-                  <button type="button" onClick={() => open({ kind: 'scene', id: scene.id })} className="line-clamp-2 w-full rounded-2xl bg-black/35 px-4 py-3 text-left leading-snug">
+                  <button type="button" onClick={() => open({ kind: 'scene', id: scene.id })} className="line-clamp-2 w-full rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left leading-snug backdrop-blur-md transition-colors hover:border-lit">
                     “{scene.lines[0]?.text}”
                   </button>
                 </li>

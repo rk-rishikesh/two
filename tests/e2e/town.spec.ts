@@ -185,7 +185,7 @@ test('Discover starts with whoever a friend told you about', async ({ page }) =>
   await page.goto('/inbox')
   await expect(page.getByRole('link', { name: /Bee\s*Friend/ })).toBeVisible()
   await page.goto('/discover')
-  await expect(page.getByText('Bee thinks you’d get on')).toBeVisible()
+  await expect(page.getByRole('article').getByText('Bee thinks you’d get on')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Say hi to Walt', exact: true })).toBeVisible()
 })
 
