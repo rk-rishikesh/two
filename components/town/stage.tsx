@@ -53,19 +53,19 @@ export function Stage({ label, place, cast, subtitle, beats, at, onNext, onClose
   }, [])
 
   return (
-    <Dialog label={label} onClose={onClose} size="stage" className="overflow-hidden bg-ink">
+    <Dialog label={label} onClose={onClose} size="full" className="overflow-clip bg-ink">
       <motion.div key={place} className="absolute inset-0" initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7 }} style={{ background: `radial-gradient(120% 70% at 50% 10%, color-mix(in srgb, ${DISTRICTS[district].color} 45%, var(--color-ink)), var(--color-ink))` }}>
-        <Image src={picture} alt="" fill sizes="(max-width: 1023px) 100vw, 1100px" className="object-cover" />
+        <Image src={picture} alt="" fill sizes="100vw" className="object-cover lg:scale-105 lg:blur-[3px]" />
       </motion.div>
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent via-30% to-black/90" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/15 via-30% to-black/50" />
       {/* The whole picture is the button. The one below is for everyone who cannot tap a picture. */}
       <div aria-hidden className="absolute inset-0" onClick={next} />
 
       <div className="pointer-events-none absolute inset-0 flex flex-col">
-        <header className="pad-top pointer-events-auto flex items-start gap-2 px-3">
+        <header className="pad-top pointer-events-auto relative z-10 flex items-start gap-2 px-3 lg:gap-3 lg:px-7 lg:pt-6">
           <div className="min-w-0 flex-1 pt-1 pl-1 [text-shadow:0_1px_8px_rgb(0_0_0/0.8)]">
-            <h2 className="truncate text-xl leading-tight font-bold">{name}</h2>
-            <p className="truncate text-sm text-white/80">{subtitle}</p>
+            <h2 className="truncate text-xl leading-tight font-bold lg:text-5xl lg:tracking-tight">{name}</h2>
+            <p className="truncate text-sm text-white/85 lg:mt-1.5 lg:text-lg">{subtitle}</p>
           </div>
           <button type="button" onClick={() => setReading((open) => !open)} aria-pressed={reading} aria-label="What was said" className={`grid size-11 shrink-0 place-items-center rounded-full ${reading ? 'bg-white text-ink' : 'bg-black/50'}`}>
             <ScrollText aria-hidden className="size-5" />
@@ -74,44 +74,47 @@ export function Stage({ label, place, cast, subtitle, beats, at, onNext, onClose
             <X aria-hidden className="size-6" />
           </button>
         </header>
-        {top && <div className="pointer-events-auto px-4 pt-3">{top}</div>}
+        {top && <div className="pointer-events-auto relative z-10 self-start px-4 pt-3 lg:px-8 lg:pt-4">{top}</div>}
 
         {reading ? (
           <Script beats={[...before, ...beats.slice(0, at + 1)]} cast={cast} />
         ) : (
           <>
-            <ul aria-label="Here with you" className="mt-auto flex items-end justify-center gap-3 px-4 pb-4">
+            {/* They stand in the room, melting into it at the edges, and whoever talks is in the light. */}
+            <ul aria-label="Here with you" className="mx-auto -mt-10 flex min-h-0 w-full max-w-[110rem] flex-1 justify-center px-3 lg:-mt-24 lg:justify-evenly lg:px-[4vw]">
               {cast.map((spirit) => {
                 const talks = spirit.slug === beat?.who
                 return (
-                  <motion.li
-                    key={spirit.slug}
-                    animate={{ scale: talks ? 1.05 : 0.95, y: talks ? -6 : 0, filter: `brightness(${talks || !speaker ? 1 : 0.5})` }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                    className={`relative overflow-hidden rounded-2xl bg-raised shadow-2xl ${cast.length === 1 ? 'h-64 w-48' : cast.length === 2 ? 'h-52 w-40' : 'h-36 w-26'}`}
-                    style={{ outline: `3px solid ${talks ? spirit.accent : 'rgb(255 255 255 / 0.25)'}` }}
-                  >
-                    <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="200px" className="object-cover object-top" />
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pt-6 pb-2 text-center text-sm font-bold">{spirit.name}</span>
+                  <motion.li key={spirit.slug} animate={{ filter: `brightness(${talks || !speaker ? 1 : 0.42})` }} transition={{ duration: 0.35 }} className={`relative min-w-0 flex-1 ${cast.length === 1 ? 'max-w-2xl lg:max-w-[34vw]' : 'lg:max-w-[31vw]'}`} style={{ zIndex: talks ? 1 : 0 }}>
+                    <motion.span
+                      animate={{ scale: talks ? 1.04 : 1 }}
+                      transition={{ type: 'spring', stiffness: 200, damping: 28 }}
+                      className={`person absolute -bottom-[42%] origin-bottom ${cast.length > 2 ? '-inset-x-[32%] top-[30%] lg:-inset-x-[14%] lg:top-[12%]' : '-inset-x-[11%] top-[8%]'}`}
+                    >
+                      <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill loading="eager" sizes={cast.length === 1 ? '(max-width: 1023px) 100vw, 50vw' : '(max-width: 1023px) 60vw, 50vw'} className="object-cover object-top" />
+                    </motion.span>
+                    <span className="sr-only">{spirit.name}</span>
                   </motion.li>
                 )
               })}
             </ul>
 
-            <section className="pointer-events-auto rounded-t-2xl bg-ink/90 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+0.875rem)] backdrop-blur-md">
-              <div role="log" aria-live="polite" aria-label="What is happening" className="min-h-24" onClick={next}>
+            <section className="pointer-events-auto relative z-10 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.875rem)] lg:pb-7">
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-28 bottom-0 bg-gradient-to-t from-black via-black/80 via-60% to-transparent" />
+              <div className="relative mx-auto max-w-3xl">
+              <div role="log" aria-live="polite" aria-label="What is happening" className="min-h-24 text-center [text-shadow:0_2px_12px_black] lg:min-h-32" onClick={next}>
                 {beat && (
                   <motion.div key={`${at}:${beat.text}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
                     {beat.who !== NARRATOR && (
-                      <p className="mb-1 text-sm font-bold" style={{ color: beat.who === null ? 'var(--color-you)' : speaker?.accent }}>
+                      <p className="mb-1 font-bold lg:text-xl" style={{ color: beat.who === null ? 'var(--color-you)' : speaker?.accent }}>
                         {beat.who === null ? 'You' : speaker?.name}
                       </p>
                     )}
-                    <p className={`leading-snug break-words ${beat.who === NARRATOR ? 'text-lg text-white/75 italic' : 'text-xl'}`}>{beat.text}</p>
+                    <p className={`leading-snug text-balance break-words ${beat.who === NARRATOR ? 'text-lg text-white/80 italic lg:text-2xl' : 'text-[1.375rem] font-medium lg:text-[2.1rem] lg:leading-[1.2]'}`}>{beat.text}</p>
                   </motion.div>
                 )}
                 {waiting && (
-                  <p role="status" aria-label="Something is about to happen" className="mt-3 flex gap-1.5">
+                  <p role="status" aria-label="Something is about to happen" className="mt-3 flex justify-center gap-1.5">
                     {[0, 1, 2].map((dot) => (
                       <span key={dot} aria-hidden className="size-2 animate-dot rounded-full bg-white/70" style={{ animationDelay: `${dot * 140}ms` }} />
                     ))}
@@ -119,12 +122,13 @@ export function Stage({ label, place, cast, subtitle, beats, at, onNext, onClose
                 )}
               </div>
               {more ? (
-                <button type="button" onClick={next} aria-label="Next" className="mx-auto mt-1 flex min-h-11 items-center gap-1 px-6 text-sm text-muted">
+                <button type="button" onClick={next} aria-label="Next" className="mx-auto mt-1 flex min-h-11 items-center gap-1 px-6 text-sm text-white/70">
                   Tap to go on <ChevronDown aria-hidden className="size-4 animate-bounce" />
                 </button>
               ) : (
                 !waiting && children
               )}
+              </div>
             </section>
           </>
         )}
@@ -141,7 +145,7 @@ function Script({ beats, cast }: { beats: readonly Beat[]; cast: PublicSpirit[] 
     void end.current?.scrollIntoView({ block: 'end' })
   }, [])
   return (
-    <ol aria-label="What was said" className="scroll-area pointer-events-auto mt-4 flex flex-1 flex-col gap-3 bg-ink/85 px-5 py-5 pb-10 backdrop-blur-md">
+    <ol aria-label="What was said" className="scroll-area pointer-events-auto mt-4 flex flex-1 flex-col gap-3 bg-ink/85 px-[max(1.25rem,calc(50%-24rem))] py-5 pb-10 backdrop-blur-md lg:text-lg">
       {beats.map((beat, index) => {
         const spirit = cast.find(({ slug }) => slug === beat.who)
         return (

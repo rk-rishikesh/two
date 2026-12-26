@@ -148,7 +148,7 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
 type Watcher = EventTarget & { destroy: () => void; onclose: (() => void) | null }
 
 /** Focus, Esc and the Android back gesture for anything modal. */
-export function Dialog({ label, onClose, className, size = 'phone', children }: { label: string; onClose: () => void; className?: string; /** How big the window is on a desktop. On a phone it is always the whole screen. */ size?: 'phone' | 'page' | 'stage' | 'full'; children: ReactNode }) {
+export function Dialog({ label, onClose, className, size = 'phone', children }: { label: string; onClose: () => void; className?: string; /** How big the window is on a desktop. On a phone it is always the whole screen. */ size?: 'phone' | 'full'; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const latestClose = useRef(onClose)
   useEffect(() => {

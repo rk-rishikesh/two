@@ -65,7 +65,7 @@ export function Table({ seat, onClose }: { seat: Seat; onClose: () => void }) {
 
   if (error || !table) {
     return (
-      <Dialog label="On your way" onClose={onClose} className="bg-ink">
+      <Dialog label="On your way" onClose={onClose} size="full" className="bg-ink">
         <div className="flex h-full flex-col items-center justify-center px-8 text-center">
           {error ? (
             <>
@@ -159,14 +159,14 @@ export function Table({ seat, onClose }: { seat: Seat; onClose: () => void }) {
         <>
           <RunningLow allowance={me?.allowance} />
           {writing ? (
-            <div className="-mx-5 -mb-[calc(env(safe-area-inset-bottom)+0.875rem)]">
-              <Composer name={listOf(names)} busy={saying !== null} focusSignal={1} onSend={(text) => void say(text)} />
+            <div>
+              <Composer bare hint="What do you say?" name={listOf(names)} busy={saying !== null} focusSignal={1} onSend={(text) => void say(text)} />
             </div>
           ) : (
             <ul aria-label="What do you do?" className="flex flex-col gap-2">
               {choices.map((choice) => (
                 <li key={choice}>
-                  <button type="button" onClick={() => void say(choice)} className="min-h-12 w-full rounded-2xl bg-white/12 px-4 py-2.5 text-left leading-snug font-semibold active:bg-white/25">
+                  <button type="button" onClick={() => void say(choice)} className="min-h-12 w-full rounded-2xl border border-white/25 bg-black/45 px-4 py-2.5 text-center leading-snug font-semibold backdrop-blur-md transition-colors hover:border-lit hover:text-lit active:bg-white/20">
                     {choice}
                   </button>
                 </li>
