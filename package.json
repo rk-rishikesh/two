@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:e2e": "playwright test",
+    "check:models": "tsx --conditions=react-server scripts/check-models.mts",
     "setup:local": "node scripts/setup-local.mjs",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
