@@ -10,8 +10,8 @@ const spark = (size: number) => {
 /** `scale` shrinks the mark for maskable icons, whose edges can be cut off. `corner` is 0 where the system rounds it. */
 const icon = (scale: number, corner: number) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-256 -256 512 512">
   <defs>
-    <radialGradient id="haze" r="0.62"><stop offset="0" stop-color="#4a0f2c"/><stop offset="0.6" stop-color="#1a0a18"/><stop offset="1" stop-color="#0a0a0c"/></radialGradient>
-    <linearGradient id="tube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2e63"/><stop offset="1" stop-color="#a868ff"/></linearGradient>
+    <radialGradient id="haze" r="0.62"><stop offset="0" stop-color="#4a3312"/><stop offset="0.6" stop-color="#221a10"/><stop offset="1" stop-color="#14120f"/></radialGradient>
+    <linearGradient id="tube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#c9822b"/></linearGradient>
     <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
   </defs>
   <rect x="-256" y="-256" width="512" height="512" rx="${corner}" fill="url(#haze)"/>
@@ -19,7 +19,7 @@ const icon = (scale: number, corner: number) => `<svg xmlns="http://www.w3.org/2
     <circle r="150" fill="none" stroke="url(#tube)" stroke-width="40" filter="url(#glow)"/>
     <circle r="150" fill="none" stroke="url(#tube)" stroke-width="26"/>
     <circle r="150" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="7"/>
-    <path d="${spark(96)}" fill="#ff2e63" filter="url(#glow)"/>
+    <path d="${spark(96)}" fill="#e9b44c" filter="url(#glow)"/>
     <path d="${spark(92)}" fill="#fff"/>
   </g>
 </svg>`

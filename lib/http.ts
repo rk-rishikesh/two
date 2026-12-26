@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-export function json(data: unknown, init: ResponseInit = {}): Response {
+export function json(data: object | null, init: ResponseInit = {}): Response {
   const headers = new Headers(init.headers)
   headers.set('Cache-Control', 'no-store')
   return Response.json(data, { ...init, headers })

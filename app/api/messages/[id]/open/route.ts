@@ -5,5 +5,6 @@ import { openMessage } from '@/lib/snaps'
 
 export const POST = route(async (_request: Request, { params }: RouteContext<'/api/messages/[id]/open'>) => {
   const user = await requireUser()
-  return json(await openMessage(user, z.uuid().parse((await params).id)))
+  await openMessage(user, z.uuid().parse((await params).id))
+  return json({ ok: true })
 })

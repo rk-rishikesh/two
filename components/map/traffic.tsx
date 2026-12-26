@@ -81,7 +81,7 @@ function Body({ kind, paint, lit }: { kind: Vehicle['kind']; paint?: string; lit
   return (
     <>
       {beam(isBus ? 8 : 4, isBus ? 26 : 20)}
-      <span className="absolute rounded-[2px]" style={isBus ? box(17, 6.4, { background: '#35a9ff', boxShadow: '0 0 0 1px #0a0a0c, 0 1px 3px #0008' }) : box(8.5, 4.4, { background: paint, boxShadow: '0 0 0 0.75px #0a0a0ccc' })} />
+      <span className="absolute rounded-[2px]" style={isBus ? box(17, 6.4, { background: '#35a9ff', boxShadow: '0 0 0 1px #14120f, 0 1px 3px #0008' }) : box(8.5, 4.4, { background: paint, boxShadow: '0 0 0 0.75px #14120fcc' })} />
       <span className="absolute rounded-[1px]" style={isBus ? box(11, 3, { background: '#dff1ff' }) : box(3.4, 3, { background: '#12151d' })} />
     </>
   )
