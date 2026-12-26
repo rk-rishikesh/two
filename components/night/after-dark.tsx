@@ -9,8 +9,7 @@ import { useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { useOverlays } from '@/components/overlays'
 import { usePurse } from '@/components/night/purse'
-import { isPrivate } from '@/components/ui/avatar'
-import { homeOf, NIGHT_SPOT_IDS, NIGHT_SPOTS, nightPicture, type NightSpotId } from '@/lib/after-dark'
+import { homeOf, NIGHT_SPOT_IDS, NIGHT_SPOTS, nightPicture, standing, type NightSpotId } from '@/lib/after-dark'
 import { confirmAdult } from '@/lib/client/age'
 import { ApiFailure, post, startSession } from '@/lib/client/api'
 import { INBOX, useInbox, useNight } from '@/lib/client/data'
@@ -57,55 +56,60 @@ function Quarter() {
   const { name, line } = NIGHT_SPOTS[spot]
 
   return (
-    <>
+    <div
+      className="absolute inset-0"
+      // The room and the people in it move a little apart, so that it has depth.
+      onPointerMove={({ currentTarget: room, clientX, clientY, pointerType }) => {
+        if (pointerType !== 'mouse') return
+        room.style.setProperty('--look-x', String(clientX / room.clientWidth - 0.5))
+        room.style.setProperty('--look-y', String(clientY / room.clientHeight - 0.5))
+      }}
+    >
       <AnimatePresence initial={false}>
-        <motion.div key={spot} aria-hidden className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-          <Image src={nightPicture(spot)} alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="camera-in object-cover" />
+        <motion.div key={spot} aria-hidden className="absolute inset-0" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }}>
+          <div className="far absolute -inset-4">
+            <Image src={nightPicture(spot)} alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="object-cover" />
+          </div>
         </motion.div>
       </AnimatePresence>
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/55 via-45% to-black/20 lg:via-black/30 lg:via-40%" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/20 via-45% to-transparent max-lg:hidden" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent via-45% to-transparent lg:bg-gradient-to-r lg:from-black/80 lg:via-black/20 lg:via-40%" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black via-black/80 via-45% to-transparent lg:h-[45vh]" />
       <h1 className="sr-only">After Dark</h1>
 
-      <div className="absolute inset-x-0 top-0 bottom-16 flex flex-col justify-end pb-3 lg:bottom-24 lg:pb-4">
-        <motion.section key={spot} aria-label={name} className="px-5 [text-shadow:0_2px_16px_rgb(0_0_0/0.8)] lg:px-[7vw]" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
-          <h2 className="neon text-5xl leading-[0.95] font-bold tracking-tight lg:text-[clamp(3.5rem,10vh,6rem)]">{name}</h2>
-          <p className="mt-3 max-w-xl text-lg leading-snug text-balance lg:text-xl">{line}</p>
+      <ul key={`${spot} people`} aria-label={`At ${name}`} className="company absolute inset-x-0 bottom-16 flex justify-center lg:right-[2vw] lg:bottom-0 lg:left-auto">
+        {here?.map((spirit, index) => <Guest key={spirit.slug} spirit={spirit} index={index} known={rows?.some((row) => row.slug === spirit.slug)} />)}
+      </ul>
+
+      <div className="pointer-events-none absolute inset-x-5 top-[calc(env(safe-area-inset-top)+4.25rem)] [text-shadow:0_2px_16px_rgb(0_0_0/0.8)] lg:inset-x-auto lg:top-[15vh] lg:left-[6vw] lg:w-[min(27rem,32vw)] [&>*]:pointer-events-auto">
+        <motion.section key={spot} aria-label={name} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <h2 className="neon neon-on text-5xl max-lg:[@media(max-height:700px)]:text-4xl leading-[0.95] font-bold tracking-tight lg:text-[clamp(3.5rem,min(12vh,7vw),7rem)]">{name}</h2>
+          <p className={`mt-3 text-lg leading-snug text-balance lg:mt-5 lg:text-xl ${spot === 'casino' ? 'max-lg:[@media(max-height:700px)]:hidden' : ''}`}>{line}</p>
           {spot === 'casino' && <Tables />}
-          <ul aria-label={`At ${name}`} className="scroll-area mt-5 -mx-5 flex gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:mt-6 lg:gap-4 lg:px-0">
-            {here?.map((spirit) => <Guest key={spirit.slug} spirit={spirit} known={rows?.some((row) => row.slug === spirit.slug)} />)}
-          </ul>
-          {here?.length === 0 && <p className="mt-2 text-white/75">Nobody you’d like to meet is in here. Try next door.</p>}
+          {here?.length === 0 && <p className="mt-3 text-white/75">Nobody you’d like to meet is in here. Try next door.</p>}
           {error && !data && (
-            <button type="button" onClick={() => void mutate()} className="btn btn-quiet mt-2">
+            <button type="button" onClick={() => void mutate()} className="btn btn-quiet mt-3">
               Nobody’s answering. Try again
             </button>
           )}
         </motion.section>
-
-        <nav aria-label="Places in After Dark" className="mt-5 px-3 lg:mt-6 lg:px-[7vw]">
-          <ul className="grid grid-cols-4 gap-2 lg:flex lg:gap-3">
-            {NIGHT_SPOT_IDS.map((id) => {
-              const Icon = ICONS[id]
-              const count = data?.people.filter((one) => homeOf(one) === id).length ?? 0
-              return (
-                <li key={id}>
-                  <button type="button" aria-pressed={id === spot} onClick={() => setSpot(id)} className={`relative block h-20 w-full overflow-hidden rounded-xl border-2 text-left transition lg:h-24 lg:w-44 ${id === spot ? 'border-[#ff6fb5] shadow-[0_0_24px_rgb(255_80_160/0.55)]' : 'border-white/25 opacity-75 hover:opacity-100'}`}>
-                    <Image src={nightPicture(id)} alt="" fill sizes="180px" className="object-cover" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-black/90 to-black/10" />
-                    <span className="absolute inset-x-1.5 bottom-1.5 lg:inset-x-3 lg:bottom-2">
-                      <Icon aria-hidden className="size-4 lg:size-5" />
-                      <span className="mt-0.5 block text-[0.6875rem] leading-tight font-bold lg:text-sm">{NIGHT_SPOTS[id].name}</span>
-                      <span className="sr-only">, {count} here</span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
       </div>
-    </>
+
+      {/* The signs of the other places, down the street. The one that is lit is the title. */}
+      <nav aria-label="Places in After Dark" className="absolute inset-x-0 bottom-16 z-10 lg:inset-x-auto lg:bottom-28 lg:left-[6vw]">
+        <ul className="flex justify-between px-2 lg:flex-col lg:gap-1 lg:px-0">
+          {NIGHT_SPOT_IDS.map((id) => {
+            const Icon = ICONS[id]
+            return (
+              <li key={id} className={id === spot ? 'sr-only' : undefined}>
+                <button type="button" aria-pressed={id === spot} onClick={() => setSpot(id)} className="neon-off flex min-h-12 items-center gap-1 px-1 text-xs min-[390px]:text-[0.8125rem] font-bold whitespace-nowrap lg:gap-3 lg:px-0 lg:text-2xl lg:tracking-tight">
+                  <Icon aria-hidden className="size-4 lg:size-6" /> {NIGHT_SPOTS[id].name}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+    </div>
   )
 }
 
@@ -120,13 +124,13 @@ function Tables() {
       <button type="button" onClick={() => open({ kind: 'casino', game: 'roulette' })} className="btn btn-neon min-h-12 rounded-full px-6 lg:text-lg">
         <CircleDot aria-hidden className="size-5" /> Roulette
       </button>
-      <p className="text-sm text-white/80 max-lg:w-full lg:ml-2">You have {chips.toLocaleString('en')} play chips. Free every day, and worth nothing.</p>
+      <p className="text-sm text-white/80 w-full">You have {chips.toLocaleString('en')} play chips. Free every day, and worth nothing.</p>
     </div>
   )
 }
 
-/** Somebody who is here every night, and an evening with them one tap away. */
-function Guest({ spirit, known = false }: { spirit: PublicSpirit; /** They have met before. */ known?: boolean }) {
+/** Somebody standing in the room, and an evening with them one tap away. */
+function Guest({ spirit, index, known = false }: { spirit: PublicSpirit; index: number; /** They have met before. */ known?: boolean }) {
   const { slug, name } = spirit
   const router = useRouter()
   const { toast } = useOverlays()
@@ -147,22 +151,25 @@ function Guest({ spirit, known = false }: { spirit: PublicSpirit; /** They have 
     }
   }
   return (
-    <li className="shrink-0">
-      <button type="button" disabled={going} onClick={join} aria-label={known ? `Go back to ${name}` : `Spend the evening with ${name}`} className="group relative block h-56 w-40 overflow-hidden rounded-2xl text-left shadow-2xl lg:h-[clamp(12rem,34vh,19rem)] lg:w-56">
-        <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="224px" className="object-cover object-top transition-transform duration-500 group-hover:scale-105" />
-        <span className="absolute inset-0 bg-[#3a1266]/30 mix-blend-multiply" />
-        <span className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 via-45% to-transparent" />
-        <span className="absolute inset-x-3 bottom-3 lg:inset-x-4 lg:bottom-4">
-          <span className="block text-xl leading-tight font-bold lg:text-3xl">
-            {name} <span className="text-sm font-medium text-white/75 lg:text-lg">{spirit.age}</span>
+    <motion.li
+      className="shrink-0 not-first:-ml-[min(24vw,14.7vh)] lg:not-first:-ml-[9vh]"
+      initial={{ opacity: 0, x: 50 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.6, delay: 0.15 + index * 0.14, ease: 'easeOut' }}
+    >
+      <button type="button" disabled={going} onClick={join} aria-label={known ? `Go back to ${name}` : `Spend the evening with ${name}`} className="near group relative block aspect-[900/1180] w-[min(62vw,38vh)] text-left lg:w-[min(36vw,64vh)]">
+        <Image src={standing(slug)} alt="" fill loading="eager" sizes="(max-width: 1023px) 66vw, 36vw" className="figure object-cover object-top" />
+        <span className={`absolute bottom-14 z-[1] [text-shadow:0_2px_14px_black] lg:inset-x-[16%] lg:bottom-28 ${index ? 'max-lg:right-5 max-lg:text-right' : 'max-lg:left-5'}`}>
+          <span className="block text-3xl leading-none font-bold tracking-tight lg:text-5xl">
+            {name} <span className="text-base font-medium tracking-normal text-white/75 lg:text-xl">{spirit.age}</span>
           </span>
-          <span className="mt-1 block text-sm leading-snug text-white/85 max-lg:hidden">{spirit.tagline}</span>
-          <span className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[#ff9ecb]">
-            <Heart aria-hidden className={`size-4 ${going ? 'animate-pulse' : ''}`} fill={known ? 'currentColor' : 'none'} />
-            {going ? 'Walking over…' : known ? 'Waiting for you' : 'Join them'}
+          <span className="mt-2 block text-lg leading-snug text-balance text-white/90 max-lg:hidden">{spirit.tagline}</span>
+          <span className={`mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#ff9ecb] lg:mt-2 lg:text-base ${index ? 'max-lg:justify-end' : ''}`}>
+            <Heart aria-hidden className={`size-4 lg:size-5 ${going ? 'animate-pulse' : ''}`} fill={known ? 'currentColor' : 'none'} />
+            {going ? 'Walking over…' : known ? 'Waiting for you' : `Go over to ${name}`}
           </span>
         </span>
       </button>
-    </li>
+    </motion.li>
   )
 }

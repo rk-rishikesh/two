@@ -1,4 +1,4 @@
-import { enter, expect, replied, say, test } from './fixtures'
+import { enter, expect, say, test } from './fixtures'
 
 const chips = (page: Parameters<typeof enter>[0]) => page.getByTestId('chips').getAttribute('data-chips').then(Number)
 
@@ -28,7 +28,9 @@ test('an evening with somebody, and goodnight', async ({ page }) => {
   await expect(page.getByRole('log')).toContainText('Nobody takes the stairs')
   await expect(page.getByRole('button', { name: 'Meet up' })).toHaveCount(0)
   await say(page, 'Marlowe', 'Is there room under that blanket?')
-  await replied(page)
+  // A reply here is read in full first and then shows up at once, so there is no typing to wait for.
+  await expect(page.getByRole('log').locator('[data-role="spirit"]')).toHaveCount(2)
+  await expect(page.getByTestId('streaming')).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('log')).toContainText('blanket')
   await page.getByRole('link', { name: 'Say goodnight' }).click()

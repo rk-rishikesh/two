@@ -34,6 +34,8 @@ export const NIGHT_SPOTS: Record<NightSpotId, { name: string; line: string; /** 
 }
 
 export const nightPicture = (id: NightSpotId | 'street') => `/media/after-dark/${id}.webp`
+/** Them without a background, so that they can stand in the room (scripts/art/standing.mts). */
+export const standing = (slug: string) => `/media/spirits/${slug}/standing.webp`
 export const isNightSpot = (id: string | null | undefined): id is NightSpotId => NIGHT_SPOT_IDS.some((spot) => spot === id)
 
 /** Who is found where. Everybody has one place, so that they can be found again. */

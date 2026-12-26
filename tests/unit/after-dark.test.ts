@@ -23,7 +23,7 @@ describe('the people of After Dark', () => {
     for (const { slug, name } of nightfolk) {
       expect(isNightfolk(slug), name).toBe(true)
       expect(speechLine(slug, name), name).toBeTruthy()
-      for (const picture of ['teaser', 'avatar']) expect(existsSync(`public/media/spirits/${slug}/${picture}.webp`), `${name} ${picture}`).toBe(true)
+      for (const picture of ['teaser', 'avatar', 'standing']) expect(existsSync(`public/media/spirits/${slug}/${picture}.webp`), `${name} ${picture}`).toBe(true)
     }
     for (const spot of NIGHT_SPOT_IDS) expect(nightfolk.filter(({ slug }) => homeOf({ slug, origin: 'NIGHT' }) === spot), spot).toHaveLength(2)
   })
