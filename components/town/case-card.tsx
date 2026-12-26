@@ -21,7 +21,7 @@ export function CaseButton() {
   )
 }
 
-/** Always there on a desktop. A phone has little room, so only until it has been opened. */
+/** Until it has been opened. A desktop has the room to keep it until it is solved. */
 export function CaseCard() {
   const { open } = useOverlays()
   const seen = useSeenStories()
@@ -30,15 +30,15 @@ export function CaseCard() {
   const isNew = !seen.includes(caseSeen(found.week))
   const clues = found.notebook.length
   return (
-    <div data-testid="case-card" className={`${isNew ? 'flex' : 'hidden lg:flex'} mx-3 mb-2 items-center gap-3 rounded-xl border border-lit/40 bg-[#2b2417] p-3`}>
+    <div data-testid="case-card" className={`${isNew ? 'flex' : found.reveal ? 'hidden' : 'hidden lg:flex'} mx-3 mb-2 items-center gap-3 rounded-xl border border-lit/40 bg-[#2b2417] p-3`}>
       <Search aria-hidden className="size-5 shrink-0 text-lit" />
       <p className="min-w-0 flex-1 leading-snug">
         <span className="block text-sm text-muted">The Weekly Case</span>
         <span className="line-clamp-2 font-bold">{found.title}</span>
-        {!isNew && <span className="block text-sm text-muted">{found.reveal ? (found.reveal.solved ? 'You solved it' : 'Closed') : `${clues} ${clues === 1 ? 'clue' : 'clues'} so far`}</span>}
+        {!isNew && <span className="block text-sm text-muted">{clues} {clues === 1 ? 'clue' : 'clues'} so far</span>}
       </p>
       <button type="button" onClick={() => open({ kind: 'case' })} className="btn btn-lit shrink-0 px-4">
-        {found.reveal ? 'Look' : isNew ? 'Investigate' : 'Go on'}
+        {isNew ? 'Investigate' : 'Go on'}
       </button>
     </div>
   )

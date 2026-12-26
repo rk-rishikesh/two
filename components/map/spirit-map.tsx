@@ -12,6 +12,7 @@ import { PlotsButton } from '@/components/town/plots'
 import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
 import { SHEET } from '@/components/map/sheet'
+import { Sky } from '@/components/map/sky'
 import { useOverlays } from '@/components/overlays'
 import { Avatar } from '@/components/ui/avatar'
 import { StatusLine, StreakBadge } from '@/components/ui/status'
@@ -24,12 +25,8 @@ import { DISTRICTS } from '@/lib/districts'
 import { ORIGINS } from '@/lib/origins'
 import { tasteScore } from '@/lib/taste'
 import { LAST_STOP, PLACE_IDS, PLACES, spoken, townTime, weatherIn, whereIs, type Doing, type PlaceId, type Weather } from '@/lib/town'
-import type { CoupleDto, DistrictId, InboxRow, PublicSpirit, StoryFrame, TownSceneDto } from '@/lib/types'
+import type { CoupleDto, InboxRow, PublicSpirit, StoryFrame, TownSceneDto } from '@/lib/types'
 
-const SIGNS: { id: DistrictId; x: number; y: number }[] = [
-  { id: 'CORNER', x: 335, y: 288 },
-  { id: 'OBSERVATORY', x: 880, y: 160 },
-]
 const ICONS: Record<PlaceId, LucideIcon> = {
   shop: Store, plants: Sprout, clock: Clock, depot: Bus, kitchen: Coffee, park: Trees, dome: Telescope, library: BookOpen, cards: Spade, attic: Moon, cafe: CupSoda, gym: Dumbbell, bowl: SprayCan,
 }
@@ -37,7 +34,7 @@ const SKY: Record<Weather, LucideIcon> = { clear: Sun, cloudy: Cloud, 'light rai
 const at = ({ x, y }: { x: number; y: number }): CSSProperties => ({ left: `${(x / SHEET.width) * 100}%`, top: `${(y / SHEET.height) * 100}%` })
 /** How far from a place a tap still means that place, as a share of the sheet's width. */
 const NEAR = 0.075
-/** How many pixels wide the whole town is, from all of it to one street. */
+/** How many pixels wide the whole town is on a phone, from all of it to one street. On a desktop: the whole island, a full window, and closer (see .town-sheet). */
 const ZOOMS = [900, 1280, 1800]
 const START = 1
 const PIP: Partial<Record<InboxRow['status'], string>> = {
@@ -61,7 +58,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
   const [zoom, setZoom] = useState(START)
   const frame = useRef<HTMLDivElement>(null)
   /** What the middle of the screen is looking at, as a share of the sheet. */
-  const middle = useRef({ x: 400 / SHEET.width, y: 560 / SHEET.height })
+  const middle = useRef({ x: 500 / SHEET.width, y: 485 / SHEET.height })
   const drag = useMouseDrag(frame)
   const spirit = spirits.find((item) => item.slug === picked)
 
@@ -97,12 +94,12 @@ export function SpiritMap({ children }: { children: ReactNode }) {
     .filter((scene, index, all) => all.findIndex(({ place }) => place === scene.place) === index)
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#0a1626]">
+    <div className="absolute inset-0 overflow-hidden bg-[#22344f]">
       <h1 className="sr-only">Town</h1>
       <div
         ref={frame}
         data-testid="town-map"
-        className="scroll-area absolute inset-0 isolate overflow-auto [container-type:size] lg:right-80"
+        className="scroll-area absolute inset-0 isolate overflow-auto [container-type:size]"
         onScroll={({ currentTarget: view }) => {
           middle.current = { x: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth, y: (view.scrollTop + view.clientHeight / 2) / view.scrollHeight }
         }}
@@ -110,6 +107,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       >
         <div
           data-part={time?.part}
+          data-zoom={zoom}
           onClick={({ currentTarget, clientX, clientY }) => {
             if (picked) return setPicked(null)
             const sheet = currentTarget.getBoundingClientRect()
@@ -117,15 +115,11 @@ export function SpiritMap({ children }: { children: ReactNode }) {
             const nearest = PLACE_IDS.toSorted((a, b) => away(a) - away(b))[0]
             if (away(nearest) < sheet.width * NEAR) overlays.open({ kind: 'place', place: nearest })
           }}
-          className="town town-sheet relative mb-40 lg:mb-0 [&_svg]:transition-colors"
+          className="town town-sheet relative mb-40 lg:mb-0"
           style={{ '--zoom': `${ZOOMS[zoom]}px`, '--shape': SHEET.width / SHEET.height, aspectRatio: `${SHEET.width} / ${SHEET.height}` } as React.CSSProperties}
         >
           {children}
-          {SIGNS.map(({ id, ...point }) => (
-            <p key={id} style={at(point)} className="town-sign pointer-events-none absolute -translate-1/2 text-xl leading-none font-bold whitespace-nowrap">
-              {DISTRICTS[id].name}
-            </p>
-          ))}
+          {time && <Sky weather={weatherIn(time)} part={time.part} />}
           {PLACE_IDS.map((id) => (
             <PlaceMark
               key={id}
@@ -166,20 +160,20 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       </div>
 
       {time && (
-        <p className="glass pointer-events-none absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold">
+        <p className="glass pointer-events-none absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold lg:top-5 lg:left-5">
           <SkyIcon weather={weatherIn(time)} night={time.part === 'night'} />
           {spoken(time)}
           <span className="font-medium text-white/70">{weatherIn(time)}</span>
         </p>
       )}
-      <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2">
+      <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
         <CaseButton />
         <PaperButton />
         <NewsButton />
         <PlotsButton />
         <ThinkingButton />
       </div>
-      <div className="glass absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 flex flex-col rounded-lg lg:right-[21rem]">
+      <div className="glass absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 flex flex-col rounded-full lg:top-5 lg:right-5">
         <button type="button" aria-label="Zoom in" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)} className="grid size-11 place-items-center disabled:opacity-35">
           <Plus aria-hidden className="size-5" />
         </button>
@@ -188,9 +182,11 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         </button>
       </div>
 
+      <p className="pointer-events-none absolute right-5 bottom-5 hidden text-xs text-white/70 [text-shadow:0_1px_4px_black] lg:block">Everyone here is an AI character. Some parts are 18+.</p>
+
+      {/* A desktop shows one thing to do at a time, and the town behind it. */}
       {known.length > 0 && (
-        <div className={`${spirit ? 'hidden lg:block' : ''} scroll-area absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-black/75 to-transparent pt-8 lg:inset-y-0 lg:left-auto lg:w-80 lg:border-l lg:border-line lg:bg-card lg:bg-none lg:pt-5`}>
-          <h2 className="hidden px-4 pb-3 text-lg font-bold lg:block">In town now</h2>
+        <div className={`${spirit ? 'hidden' : ''} absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-black/75 to-transparent pt-8 lg:right-auto lg:bottom-3 lg:left-2 lg:w-[23rem] lg:bg-none lg:[&>div~div]:hidden`}>
           <CaseCard />
           {!expected && first?.now && (
             <Greet person={first} line={<><span className="font-bold">Start with {first.spirit.name}.</span> <span className="text-muted">At {PLACES[first.now.place].name}, {first.now.doing}.</span></>} testId="first-hello" onGo={goTo} />
@@ -301,34 +297,30 @@ function Greet({ person: { spirit }, line, testId, onGo }: { person: { spirit: P
   )
 }
 
-/** Everyone you could go and see, along the bottom. A bright ring means they posted something new. */
-function People({ people, onPick, onNew }: { people: { spirit: PublicSpirit; now: Doing | null }[]; onPick: (slug: string) => void; onNew: () => void }) {
+/** Everyone you could go and see, along the bottom of a phone. A desktop shows the whole town, so there it is only the way to add somebody. */
+function People({ people, onPick, onNew }: { people: { spirit: PublicSpirit }[]; onPick: (slug: string) => void; onNew: () => void }) {
   const { framesOf } = useStories()
   const seen = useSeenStories()
   return (
-    <ul aria-label="People in town" className="scroll-area flex gap-2.5 px-3 py-1.5 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-2 lg:pb-6">
+    <ul aria-label="People in town" className="scroll-area flex gap-2.5 px-3 py-1.5">
       <li className="shrink-0">
-        <button type="button" onClick={onNew} aria-label="Bring someone to town" className="flex items-center gap-3 lg:w-full lg:rounded-lg lg:px-2 lg:py-1.5 lg:hover:bg-white/[0.06]">
-          <span className="grid size-[55px] place-items-center rounded-full border-2 border-dashed border-white/60 bg-black/50 lg:size-11">
+        <button type="button" onClick={onNew} aria-label="Bring someone to town" className="flex items-center gap-2.5 lg:glass lg:rounded-full lg:py-1.5 lg:pr-5 lg:pl-4">
+          <span className="grid size-[55px] place-items-center rounded-full border-2 border-dashed border-white/60 bg-black/50 lg:size-8 lg:border-0 lg:bg-transparent">
             <UserRoundPlus aria-hidden className="size-6 lg:size-5" />
           </span>
-          <span className="hidden font-semibold lg:block">Bring someone to town</span>
+          <span className="hidden text-sm font-semibold lg:block">Bring someone to town</span>
         </button>
       </li>
-      {people.map(({ spirit, now }) => {
+      {people.map(({ spirit }) => {
         const latest = framesOf(spirit).at(-1)
         const fresh = latest?.at && !seen.includes(latest.id)
         return (
-          <li key={spirit.slug} className="shrink-0">
-            <button type="button" onClick={() => onPick(spirit.slug)} aria-label={`Find ${spirit.name}`} className="flex items-center gap-3 text-left lg:w-full lg:rounded-lg lg:px-2 lg:py-1.5 lg:hover:bg-white/[0.06]">
+          <li key={spirit.slug} className="shrink-0 lg:hidden">
+            <button type="button" onClick={() => onPick(spirit.slug)} aria-label={`Find ${spirit.name}`} className="block">
               <span className="block shrink-0 rounded-full p-[2.5px]" style={{ background: fresh ? `linear-gradient(135deg, ${spirit.accent}, ${spirit.accentAlt})` : 'rgb(255 255 255 / 0.35)' }}>
                 <span className="block rounded-full border-2 border-ink">
                   <Avatar spirit={spirit} size={46} />
                 </span>
-              </span>
-              <span className="hidden min-w-0 lg:block">
-                <span className="block font-semibold">{spirit.name}</span>
-                {now && <span className="block truncate text-sm text-muted">{PLACES[now.place].name}: {now.doing}</span>}
               </span>
             </button>
           </li>
@@ -390,7 +382,7 @@ function PeekCard({ spirit, couple, now: doing, lately, bonded, row, onClose }: 
     <motion.section
       aria-label={spirit.name}
       data-testid="peek-card"
-      className="absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-2xl lg:right-auto lg:bottom-4 lg:left-4 lg:w-[26rem] border border-line bg-card/95 p-4 backdrop-blur-xl"
+      className="absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-2xl lg:right-auto lg:bottom-5 lg:left-5 lg:w-[26rem] border border-line bg-card/95 p-4 backdrop-blur-xl"
       initial={{ y: 40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: 30, opacity: 0, transition: { duration: 0.12 } }}

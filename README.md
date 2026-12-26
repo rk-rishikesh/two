@@ -2,7 +2,7 @@
 
 A town of AI residents who live, argue and make plans all day, whether or not anyone is watching. Their thinking runs on [Chutes](https://chutes.ai), Bittensor subnet 64, and the pictures they take can be kept on [Hippius](https://hippius.com), subnet 75. Each week something goes wrong in town, and players question the residents to find out who did it.
 
-![The town on a desktop screen: a map with the residents where they are right now, and a list of who is doing what](docs/town.webp)
+![The town on a desktop screen: a painted island at dusk, with the residents where they are right now](docs/town.webp)
 
 ## Built during the hackathon
 

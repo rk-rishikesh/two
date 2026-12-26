@@ -29,27 +29,27 @@ export function townTime(at: Date, timeZone?: string | null): TownTime {
 /** How far into the town's day an hour is, from 0 at six in the morning. */
 export const sinceSix = (hour: number) => (hour + 18) % 24
 
-/** Positions are on the sheet in components/map/city.tsx. `look` is what an image model is told. */
+/** Positions are on the painting, public/media/town/island.webp, taken as 1200 by 960. `look` is what an image model is told. */
 type Place = { name: string; district: DistrictId; x: number; y: number; look: string }
 export const PLACES = {
-  shop: { name: 'Corner Shop', district: 'CORNER', x: 300, y: 505, look: 'a small, crowded corner shop with full shelves and a worn counter' },
-  plants: { name: 'Still Alive', district: 'CORNER', x: 425, y: 395, look: 'a small plant shop crammed with ferns and hanging pots' },
-  clock: { name: 'The Clock', district: 'CORNER', x: 490, y: 520, look: 'a small town square with an old iron street clock' },
-  depot: { name: 'Bus Depot', district: 'CORNER', x: 235, y: 385, look: 'a small brick bus depot with an old double-decker night bus' },
-  kitchen: { name: 'Walt’s Kitchen', district: 'CORNER', x: 255, y: 672, look: 'a small, tidy, old-fashioned kitchen in a terraced house' },
-  park: { name: 'Riverside Park', district: 'CORNER', x: 655, y: 650, look: 'a small riverside park with benches, old trees and a gravel path' },
-  cafe: { name: 'Second Cup', district: 'CORNER', x: 452, y: 728, look: 'a small, busy coffee shop with mismatched chairs and a fogged-up window' },
-  gym: { name: 'The Shed', district: 'CORNER', x: 345, y: 752, look: 'a gritty little gym in an old wooden boat shed, with iron weights and one long mirror' },
-  bowl: { name: 'The Bowl', district: 'CORNER', x: 738, y: 592, look: 'a concrete skate bowl painted with murals, at the edge of a park' },
-  dome: { name: 'The Dome', district: 'OBSERVATORY', x: 850, y: 262, look: 'the inside of an old observatory dome with a large telescope' },
-  library: { name: 'Star Library', district: 'OBSERVATORY', x: 985, y: 365, look: 'an old observatory library with brass instruments and star charts' },
-  cards: { name: 'Omar’s Room', district: 'OBSERVATORY', x: 790, y: 395, look: 'a small lamplit room full of cushions with a low card table' },
-  attic: { name: 'The Attic', district: 'OBSERVATORY', x: 700, y: 215, look: 'an attic full of paper, ledgers and lanterns under sloping beams' },
+  shop: { name: 'Corner Shop', district: 'CORNER', x: 362, y: 492, look: 'a small, crowded corner shop with full shelves and a worn counter' },
+  plants: { name: 'Still Alive', district: 'CORNER', x: 330, y: 300, look: 'a small plant shop crammed with ferns and hanging pots' },
+  clock: { name: 'The Clock', district: 'CORNER', x: 517, y: 572, look: 'a small town square with an old iron street clock' },
+  depot: { name: 'Bus Depot', district: 'CORNER', x: 655, y: 655, look: 'a small brick bus depot with an old double-decker night bus' },
+  kitchen: { name: 'Walt’s Kitchen', district: 'CORNER', x: 300, y: 662, look: 'a small, tidy, old-fashioned kitchen in a terraced house' },
+  park: { name: 'Riverside Park', district: 'CORNER', x: 775, y: 745, look: 'a small riverside park with benches, old trees and a gravel path' },
+  cafe: { name: 'Second Cup', district: 'CORNER', x: 702, y: 532, look: 'a small, busy coffee shop with mismatched chairs and a fogged-up window' },
+  gym: { name: 'The Shed', district: 'CORNER', x: 150, y: 560, look: 'a gritty little gym in an old wooden boat shed, with iron weights and one long mirror' },
+  bowl: { name: 'The Bowl', district: 'CORNER', x: 985, y: 735, look: 'a concrete skate bowl painted with murals, at the edge of a park' },
+  dome: { name: 'The Dome', district: 'OBSERVATORY', x: 830, y: 218, look: 'the inside of an old observatory dome with a large telescope' },
+  library: { name: 'Star Library', district: 'OBSERVATORY', x: 880, y: 600, look: 'an old observatory library with brass instruments and star charts' },
+  cards: { name: 'Omar’s Room', district: 'OBSERVATORY', x: 805, y: 385, look: 'a small lamplit room full of cushions with a low card table' },
+  attic: { name: 'The Attic', district: 'OBSERVATORY', x: 572, y: 285, look: 'an attic full of paper, ledgers and lanterns under sloping beams' },
 } as const satisfies Record<string, Place>
 export type PlaceId = keyof typeof PLACES
 export const PLACE_IDS = Object.keys(PLACES) as PlaceId[]
-/** Where the bus gave up (lib/story.ts), on Long Road. */
-export const LAST_STOP = { name: 'Last Stop', x: 350, y: 594 }
+/** Where the bus gave up (lib/story.ts): the red one in the painting. */
+export const LAST_STOP = { name: 'Last Stop', x: 640, y: 738 }
 
 /** `doing` finishes the sentence "Walt is…". */
 export type Doing = { place: PlaceId; doing: string }

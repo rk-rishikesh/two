@@ -4,7 +4,7 @@ The details behind [the README](../README.md).
 
 ## The town
 
-[lib/town.ts](../lib/town.ts) has the places, everyone's routine and the weather. Where someone is comes from the visitor's local time, so the map, the chat and the stories agree. The map itself is drawn by [components/map/city.tsx](../components/map/city.tsx).
+[lib/town.ts](../lib/town.ts) has the places, everyone's routine and the weather. Where someone is comes from the visitor's local time, so the map, the chat and the stories agree. The map is a painting (`public/media/town/island.webp`, drawn by Z-Image on Chutes) that goes light and dark with the clock, with its lamps in a picture of their own. The places are where they are in it.
 
 Stories are made when someone looks, once per character for each part of the day, and are gone after 24 hours. People you have met post one only you can see, up to three a day, with a caption that may remember what you told them. Everyone else's are shared by the whole town, at most 110 a day. The limits are in [lib/rate-limit.ts](../lib/rate-limit.ts). [lib/picture-prompt.ts](../lib/picture-prompt.ts) says who holds the phone: arm's length, mirror, propped up, a friend.
 

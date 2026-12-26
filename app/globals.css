@@ -76,10 +76,13 @@
     isolation: isolate;
   }
 
-  /* The map is never smaller than the space it is in. */
-  .town-sheet { width: max(100%, var(--zoom)); }
+  /* The map is never smaller than the space it is in, except from far away on a desktop, where the island melts into the sea. */
+  .town-sheet { width: max(100%, 100cqh * var(--shape), var(--zoom)); }
   @media (min-width: 1024px) {
-    .town-sheet { width: max(100cqw, 100cqh * var(--shape), var(--zoom) * 1.5); }
+    .town-sheet { width: max(100cqw, 100cqh * var(--shape)); }
+    .town-sheet[data-zoom="2"] { width: calc(max(100cqw, 100cqh * var(--shape)) * 1.5); }
+    .town-sheet[data-zoom="0"] { width: min(100cqw, 100cqh * var(--shape)); margin-inline: auto; }
+    .town-sheet[data-zoom="0"] :is(.island, .island-lights, [data-testid="sky"]) { mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
   }
 
   /* All of the screen on a phone. On a desktop, a window in the middle of it. */
@@ -235,20 +238,19 @@ html[data-returning] .deck:not([data-ready]) { opacity: 0; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
 
-/* The map, by the visitor's own clock. Night is also what the server draws. */
-.town {
-  --sea: #0a1626; --shallow: #1c4a68; --shore: #55796f; --sand: #6d6550; --land: #1d3a35; --wood: #17302c; --park: #24513f; --tree: #28503f; --hill: rgb(120 190 160 / 0.055); --contour: rgb(160 220 190 / 0.2); --field-0: #27473a; --field-1: #33492f;
-  --city: #262d40; --street: #465069; --roof-0: #353e56; --roof-1: #3c4561; --roof-2: #2e364c; --window: #ffd28a; --lane: #7c869e; --main: #e9dcb6; --kerb: #0d141f; --track: #a9b3c8; --ink: #eef1f8; --halo: #0d141f; --sea-ink: #6fa5c4; --glow: 1;
+/* The painting is of dusk. The visitor's own clock lights it. Night is also what the server draws. */
+.island { filter: brightness(0.78) saturate(0.95); transition: filter 2s; }
+.island-lights { opacity: 1; animation: lamps 7s ease-in-out infinite alternate; }
+.town[data-part="evening"] .island { filter: brightness(1.05); }
+.town[data-part="evening"] .island-lights { opacity: 0.5; animation: none; }
+.town[data-part="morning"] .island { filter: brightness(1.45) saturate(1.05) sepia(0.12); }
+.town[data-part="day"] .island { filter: brightness(1.6) saturate(1.15) contrast(0.95); }
+.town[data-part="morning"] .island-lights, .town[data-part="day"] .island-lights { opacity: 0; animation: none; }
+/* Behind every other tab. */
+.town-behind { position: absolute; inset: -40px; background: url(/media/town/island.webp) center / cover; filter: blur(14px) brightness(0.3) saturate(0.9); }
+@keyframes lamps { from { opacity: 0.88; } to { opacity: 1; } }
+/* What a round button is, for a mouse. */
+@media (hover: hover) and (min-width: 1024px) {
+  .tips button:hover::after, .tips button:focus-visible::after { content: attr(aria-label); position: absolute; left: calc(100% + 0.6rem); padding: 0.35rem 0.75rem; border-radius: 999px; background: rgb(20 18 15 / 0.9); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; pointer-events: none; }
 }
-.town[data-part="evening"] {
-  --sea: #35588a; --shallow: #7f9cc0; --shore: #d8b69a; --sand: #dcae83; --land: #58745f; --wood: #456253; --park: #67885f; --tree: #3c5848; --hill: rgb(255 210 160 / 0.07); --contour: rgb(255 225 190 / 0.3); --field-0: #75835b; --field-1: #8c8759;
-  --city: #6d6377; --street: #93879a; --roof-0: #82748a; --roof-1: #907b8b; --roof-2: #776a82; --window: #ffd592; --lane: #d3c0b8; --main: #ffe2b0; --kerb: #41394f; --track: #e8d8d4; --ink: #fff; --halo: #3b3449; --sea-ink: #d3e0f6; --glow: 0.7;
-}
-.town[data-part="morning"], .town[data-part="day"] {
-  --sea: #3f9cc3; --shallow: #7cc4de; --shore: #cfdcc0; --sand: #efd8a2; --land: #79ab84; --wood: #5b936f; --park: #8cc184; --tree: #4a8262; --hill: rgb(255 255 220 / 0.07); --contour: rgb(255 255 230 / 0.35); --field-0: #95b67d; --field-1: #b3bf7c;
-  --city: #b7bccd; --street: #e6e8f0; --roof-0: #a3a9bf; --roof-1: #c8ccda; --roof-2: #acb1c5; --window: transparent; --lane: #f2f0e4; --main: #fff3c9; --kerb: #7f8aa0; --track: #fff; --ink: #fff; --halo: #35434f; --sea-ink: #e3f5fc; --glow: 0;
-}
-.town[data-part="morning"] { --sea: #5aa7c4; --land: #86ad86; --main: #ffeabb; }
-.town-glow { opacity: var(--glow); }
-.town-sign { color: #fff; -webkit-text-stroke: 4px var(--halo); paint-order: stroke fill; }
-.town-place { color: #fff; -webkit-text-stroke: 3px var(--halo); paint-order: stroke fill; }
+.town-place { color: #fff; -webkit-text-stroke: 3px #0d141f; paint-order: stroke fill; }

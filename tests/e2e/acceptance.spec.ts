@@ -17,11 +17,13 @@ test.describe('renders as a mobile-first PWA', () => {
   test.describe('on a desktop', () => {
     test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false })
 
-    test('uses the whole window, with the menu down the side', async ({ page }) => {
+    test('uses the whole window, with the menu floating over it', async ({ page }) => {
       await enter(page)
       expect(await page.locator(frame).boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 })
+      await page.goto('/')
+      expect((await page.getByTestId('town-map').boundingBox())!).toEqual({ x: 0, y: 0, width: 1280, height: 800 })
       const menu = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!
-      expect(menu).toMatchObject({ x: 0, y: 0, height: 800 })
+      expect(menu.x + menu.width / 2).toBeCloseTo(640, 0)
       for (const path of ['/', '/inbox', '/discover', '/vault']) {
         await page.goto(path)
         expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([1280, 800])
@@ -48,7 +50,7 @@ test.describe('renders as a mobile-first PWA', () => {
 
     test('opens a story in a window in the middle, which a click beside it closes', async ({ page }) => {
       await enter(page, '/')
-      await page.getByRole('button', { name: 'Find Walt' }).click()
+      await page.getByTestId('pin-walt').click()
       await page.getByTestId('peek-card').getByRole('button', { name: 'Story' }).click()
       const box = (await page.getByRole('dialog').boundingBox())!
       expect(box.width).toBe(460)
