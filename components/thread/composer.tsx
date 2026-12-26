@@ -10,6 +10,7 @@ export function Composer({
   onSend,
   onDraft,
   onCamera,
+  bare,
 }: {
   name: string
   busy: boolean
@@ -20,6 +21,8 @@ export function Composer({
   onDraft?: (started: boolean) => void
   /** Only where snaps are sent. */
   onCamera?: () => void
+  /** Over a picture, without a bar of its own. */
+  bare?: boolean
 }) {
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
@@ -37,7 +40,7 @@ export function Composer({
 
   return (
     <form
-      className="flex items-end gap-2 border-t border-line bg-ink px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)]"
+      className={`flex items-end gap-2 ${bare ? '' : 'border-t border-line bg-ink px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)]'}`}
       onSubmit={(event) => {
         event.preventDefault()
         submit()
@@ -62,7 +65,7 @@ export function Composer({
             submit()
           }
         }}
-        placeholder={onCamera ? 'Send a chat' : 'Message'}
+        placeholder={onCamera ? 'Send a chat' : bare ? `Ask ${name} anything` : 'Message'}
         aria-label={`Message ${name}`}
         maxLength={1000}
         enterKeyHint="send"

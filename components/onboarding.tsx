@@ -1,31 +1,38 @@
 'use client'
 
 import { AnimatePresence, motion } from 'motion/react'
-import { MessageCircle, Moon, Search, Volume2, VolumeX } from 'lucide-react'
-import Image from 'next/image'
+import { Volume2, VolumeX } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useOverlays } from '@/components/overlays'
-import { Avatar } from '@/components/ui/avatar'
+import { Rain } from '@/components/ui/rain'
 import { startSession } from '@/lib/client/api'
-import { useSpirit } from '@/lib/client/data'
 import { enteredStore, tasteStore } from '@/lib/client/stores'
 import { useSaveTaste, useTasteSync } from '@/lib/client/taste'
-import { STORY, storyAudio, type Chapter } from '@/lib/story'
+import { ARRIVED, BANG, FILM, storyAudio, storyPicture, type Shot } from '@/lib/story'
 import { NO_TASTE } from '@/lib/taste'
 
-/** How they get to town: a ride with Walt, who tells it, until the bus breaks down. Nothing is asked, and it can be skipped at any point. */
+/** Between two lines, and in the dark after the bang. */
+const BREATH_MS = 450
+const DARK_MS = 900
+/** About how fast he talks, for the words and for when there is no sound to wait for. */
+const MS_PER_LETTER = 62
+const INDOORS = ['seats', 'walt']
+
+/** How they get to town: a short film about a bus that breaks down. It plays by itself, a tap goes on to the next line, and nothing is asked. */
 export function Onboarding() {
   useTasteSync()
   const entered = enteredStore.use() !== ''
   const onboarded = tasteStore.use() !== null
-  const [scene, setScene] = useState<'stop' | 'ride' | 'stuck'>('stop')
+  /** Null until they get on the bus. */
+  const [at, setAt] = useState<number | null>(null)
   const [muted, setMuted] = useState(false)
   const save = useSaveTaste()
   const router = useRouter()
   const { toast } = useOverlays()
   const panel = useRef<HTMLDivElement>(null)
   const voice = useRef<HTMLAudioElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useLayoutEffect(() => {
     // The inline script set this before hydration, and React may have taken it off again.
@@ -33,7 +40,8 @@ export function Onboarding() {
   }, [])
   useEffect(() => {
     panel.current?.focus({ preventScroll: true })
-  }, [scene])
+    return () => clearTimeout(timer.current)
+  }, [])
 
   const enter = () => {
     if (entered) return
@@ -41,42 +49,56 @@ export function Onboarding() {
     // Finishes while they are on the bus. Everything that needs it waits for it.
     void startSession().catch(() => {})
   }
-  const tell = (chapter: Chapter) => {
-    if (!voice.current) return
-    voice.current.src = storyAudio(chapter)
-    // Everything he says is on the screen too.
-    void voice.current.play().catch(() => {})
-  }
-  const goOn = (next: 'ride' | 'stuck') => {
-    setScene(next)
-    tell(next)
+  const wait = (ms: number, then: () => void) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(then, ms)
   }
   // If the server misses it, useTasteSync sends it again on the next visit.
   const finish = () => void save(NO_TASTE).catch(() => {})
+
+  const show = (index: number) => {
+    clearTimeout(timer.current)
+    const audio = voice.current
+    const shot = FILM[index] as Shot | undefined
+    if (!shot) {
+      if (audio) {
+        // The last thing he says. Nothing comes after it.
+        audio.onended = null
+        audio.src = storyAudio(ARRIVED.id)
+        void audio.play().catch(() => {})
+      }
+      toast(`Walt: ${ARRIVED.line}`)
+      router.push('/')
+      finish()
+      return
+    }
+    setAt(index)
+    const silently = () => wait(shot.line.length * MS_PER_LETTER + 900, () => show(index + 1))
+    const speak = () => {
+      if (!audio) return silently()
+      audio.onended = () => wait(BREATH_MS, () => show(index + 1))
+      audio.src = storyAudio(shot.id)
+      audio.play().catch((error: unknown) => {
+        // Stopped by the next line, which has a clock of its own.
+        if (!(error instanceof DOMException && error.name === 'AbortError')) silently()
+      })
+    }
+    if (shot.id !== BANG) return speak()
+    audio?.pause()
+    wait(DARK_MS, speak)
+  }
   const skip = () => {
+    clearTimeout(timer.current)
     voice.current?.pause()
     enter()
     finish()
   }
 
-  const top = (
-    <>
-      {scene === 'stop' ? (
-        <span className="px-3 font-bold text-white drop-shadow-lg lg:invisible">Spirits.world</span>
-      ) : (
-        <button type="button" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn Walt’s voice on' : 'Turn Walt’s voice off'} className="grid size-11 place-items-center rounded-full text-white/80 hover:text-white">
-          {muted ? <VolumeX aria-hidden className="size-6" /> : <Volume2 aria-hidden className="size-6" />}
-        </button>
-      )}
-      <button type="button" onClick={skip} className="min-h-11 rounded-lg px-3 font-semibold text-white/80 hover:text-white">
-        Skip
-      </button>
-    </>
-  )
+  const shot = at === null ? null : (FILM[at] as Shot)
   return (
     <>
-      {/* Outside the panel, so he can finish his sentence over the map. The engine gives up when he has had his say. */}
-      <audio ref={voice} muted={muted} preload="none" onEnded={() => scene === 'ride' && goOn('stuck')} />
+      {/* Outside the panel, so he can finish his sentence over the map. */}
+      <audio ref={voice} muted={muted} preload="none" />
       <AnimatePresence initial={false}>
         {!(entered && onboarded) && (
           <motion.div
@@ -84,39 +106,60 @@ export function Onboarding() {
             ref={panel}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="onboarding-title"
+            aria-label={shot ? 'The ride into town' : 'The last bus is about to leave.'}
             tabIndex={-1}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.8 }}
-            className="welcome absolute inset-0 z-[75] overflow-hidden bg-ink outline-none"
+            // Straight on, into the town.
+            exit={{ opacity: 0, scale: 1.25 }}
+            transition={{ duration: 1.3, ease: 'easeIn' }}
+            className="welcome absolute inset-0 z-[75] overflow-hidden bg-black text-white outline-none"
           >
-            {scene === 'stop' && (
-              <BusStop
-                top={top}
-                onGo={() => {
-                  enter()
-                  goOn('ride')
-                }}
-              />
+            <Frame picture="stop" camera="in" on={at === null} />
+            {at !== null && FILM.map((one: Shot, index) => index <= at + 1 && <Frame key={one.id} picture={one.picture} camera={one.camera} on={index === at} cut={one.id === BANG} />)}
+            {!(shot && INDOORS.includes(shot.picture)) && <Rain />}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 via-45% to-black/40" />
+            {shot?.id === BANG && <motion.div aria-hidden className="absolute inset-0 bg-black" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: DARK_MS / 1000 - 0.3, duration: 0.25 }} />}
+
+            {shot ? (
+              <>
+                <motion.div aria-hidden className="absolute inset-x-0 top-0 h-[7dvh] bg-black" initial={{ y: '-100%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+                <motion.div aria-hidden className="absolute inset-x-0 bottom-0 h-[7dvh] bg-black" initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+                {/* The whole picture. */}
+                <button type="button" aria-label="Next" onClick={() => show(at! + 1)} className="absolute inset-0 cursor-pointer outline-none" />
+                <div role="log" aria-live="polite" aria-label="Walt" className="pointer-events-none absolute inset-x-0 bottom-[calc(7dvh+2.25rem)] px-7 lg:bottom-[calc(7dvh+3.5rem)]">
+                  <Said key={shot.id} line={shot.line} delay={shot.id === BANG ? DARK_MS : 150} />
+                </div>
+              </>
+            ) : (
+              <div className="pad-bottom absolute inset-x-0 bottom-0 px-7 text-center lg:pb-14">
+                <motion.h2 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.2 }} className="mx-auto max-w-4xl text-[2.6rem] leading-[1.05] font-bold tracking-tight text-balance [text-shadow:0_2px_30px_rgb(0_0_0/0.6)] lg:text-7xl">
+                  The last bus is about to leave.
+                </motion.h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    enter()
+                    show(0)
+                  }}
+                  className="btn btn-lit mt-7 min-h-13 rounded-full px-10 text-lg lg:mt-9"
+                >
+                  Get on the bus
+                </button>
+                <p className="mt-9 text-right text-xs text-white/60 lg:absolute lg:right-7 lg:bottom-6">Everyone here is an AI character. Some parts are 18+.</p>
+              </div>
             )}
-            {scene === 'ride' && <Telling key="ride" chapter="ride" picture="/media/town/bus-ride.webp" moves="riding" title="The ride in" go="Look out of the window" onGo={() => goOn('stuck')} top={top} />}
-            {scene === 'stuck' && (
-              <Telling
-                key="stuck"
-                chapter="stuck"
-                picture="/media/town/bus-stuck.webp"
-                moves="stalled"
-                title="Bang."
-                go="Walk into town"
-                onGo={() => {
-                  tell('town')
-                  toast(`Walt: ${STORY.town.join(' ')}`)
-                  router.push('/')
-                  finish()
-                }}
-                top={top}
-              />
-            )}
+
+            <div className="pad-top absolute inset-x-0 top-0 flex items-center justify-between px-4 lg:px-6">
+              {shot ? (
+                <button type="button" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn Walt’s voice on' : 'Turn Walt’s voice off'} className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white">
+                  {muted ? <VolumeX aria-hidden className="size-5" /> : <Volume2 aria-hidden className="size-5" />}
+                </button>
+              ) : (
+                <span className="px-2 text-lg font-bold drop-shadow-lg">Spirits.world</span>
+              )}
+              <button type="button" onClick={skip} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-white/70 hover:text-white">
+                Skip
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -124,91 +167,29 @@ export function Onboarding() {
   )
 }
 
-/** A picture beside the words on a wide screen, and above or behind them on a phone. The pictures are upright, so they are never stretched across a desktop. */
-function Scene({ picture, moves = '', behind = false, top, footer, children }: { picture: string; /** What the bus is doing, from globals.css. */ moves?: string; /** On a phone: fills the screen, with the words over the bottom of it. */ behind?: boolean; top: ReactNode; footer?: ReactNode; children: ReactNode }) {
+/** One shot, slowly moving. It is mounted a line early, so the picture is there when its line is. */
+function Frame({ picture, camera, on, cut }: { picture: string; camera: Shot['camera']; on: boolean; /** Without a fade. */ cut?: boolean }) {
   return (
-    <div className="relative grid h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className={`absolute inset-x-0 top-0 overflow-clip lg:relative lg:h-auto ${behind ? 'h-[72%] max-lg:[@media(max-height:740px)]:h-[56%]' : 'h-[46%]'}`}>
-        <div className={`absolute -inset-3 ${moves}`}>
-          <Image src={picture} alt="" fill priority sizes="(max-width: 1023px) 100vw, 42vw" className={`object-cover lg:object-center ${behind ? 'object-center' : 'object-[50%_78%]'}`} />
-        </div>
-        <span aria-hidden className={`absolute inset-0 bg-gradient-to-t from-ink to-transparent lg:hidden ${behind ? 'from-5% to-45%' : 'to-60%'}`} />
-        <p className="absolute top-7 left-8 hidden text-lg font-bold text-white drop-shadow-lg lg:block">Spirits.world</p>
-      </div>
-      <div className="pad-top pad-bottom relative flex min-h-0 flex-col px-6 lg:px-12 lg:py-7">
-        <div className="-mx-3 flex min-h-11 shrink-0 items-center justify-between">{top}</div>
-        <div className="scroll-area -mx-6 flex min-h-0 flex-1 flex-col px-6">{children}</div>
-        <div className="shrink-0">{footer}</div>
-      </div>
+    <div aria-hidden className={`absolute inset-0 ${on ? 'opacity-100' : 'opacity-0'} ${cut ? '' : 'transition-opacity duration-1000'} ${cut && on ? 'stalled' : ''}`}>
+      <picture>
+        <source media="(min-aspect-ratio: 1/1)" srcSet={storyPicture(picture, 'wide')} />
+        { }
+        <img src={storyPicture(picture, 'tall')} alt="" className={`size-full object-cover ${on ? `camera-${camera}` : ''}`} />
+      </picture>
     </div>
   )
 }
 
-const TO_DO = [
-  { icon: Moon, name: 'A town that never stops', line: 'People meet, fall out and make plans, even while you’re away.' },
-  { icon: Search, name: 'A mystery every week', line: 'Something’s gone missing. Question four residents and find out who did it.' },
-  { icon: MessageCircle, name: 'People who remember you', line: 'Text them, sit down with them, and pick up where you left off.' },
-]
-
-function BusStop({ top, onGo }: { top: ReactNode; onGo: () => void }) {
+/** What he says, a word at a time, as he says it. */
+function Said({ line, delay }: { line: string; delay: number }) {
+  const words = line.split(' ')
   return (
-    <Scene picture="/media/town/last-bus.webp" top={top} footer={<p className="mt-4 text-right text-xs text-muted">Everyone here is an AI character. Some parts are 18+.</p>}>
-      <div className="mt-auto w-full pt-6 lg:mx-auto lg:my-auto lg:max-w-lg lg:py-6">
-        <h2 id="onboarding-title" className="text-3xl leading-tight font-bold text-balance lg:text-5xl">
-          The last bus is about to leave.
-        </h2>
-        <p className="mt-3 leading-relaxed text-white/85 max-lg:[@media(max-height:740px)]:hidden lg:mt-5 lg:text-lg">It goes to a small island town where nobody knows you yet.</p>
-        <ul className="mt-5 flex flex-col gap-3.5 lg:mt-8 lg:gap-5">
-          {TO_DO.map(({ icon: Icon, name, line }) => (
-            <li key={name} className="flex items-start gap-3.5">
-              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-lit/15 text-lit">
-                <Icon className="size-5" />
-              </span>
-              <span>
-                <span className="block font-bold">{name}</span>
-                <span className="block text-sm leading-snug text-white/75 lg:text-base">{line}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={onGo} className="btn btn-lit mt-6 min-h-12 w-full text-lg lg:mt-10 lg:w-auto lg:px-10">
-          Get on the bus
-        </button>
-      </div>
-    </Scene>
-  )
-}
-
-/** About how fast he talks. The lines come up as he gets to them. */
-const SECONDS_PER_LETTER = 0.062
-
-/** Walt says it, and it is there to read. */
-function Telling({ chapter, picture, moves, title, go, onGo, top }: { chapter: Chapter; picture: string; moves: string; title: string; go: string; onGo: () => void; top: ReactNode }) {
-  const walt = useSpirit('walt')
-  const lines = STORY[chapter]
-  return (
-    <Scene picture={picture} moves={moves} behind top={top}>
-      <div className="mt-auto w-full pt-6 lg:mx-auto lg:my-auto lg:max-w-lg lg:py-6">
-        <h2 id="onboarding-title" className="text-3xl leading-tight font-bold lg:text-5xl">
-          {title}
-        </h2>
-        <div className="mt-4 flex items-start gap-3.5 lg:mt-8">
-          {walt && <Avatar spirit={walt} size={48} />}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-lit">Walt</p>
-            <div className="mt-1 flex flex-col gap-2 text-[1.0625rem] leading-snug text-white/90 lg:gap-3 lg:text-xl">
-              {lines.map((line, index) => (
-                <motion.p key={line} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 + lines.slice(0, index).join(' ').length * SECONDS_PER_LETTER }}>
-                  {line}
-                </motion.p>
-              ))}
-            </div>
-          </div>
-        </div>
-        <button type="button" onClick={onGo} className="btn btn-lit mt-6 min-h-12 w-full text-lg lg:mt-10 lg:w-auto lg:px-10">
-          {go}
-        </button>
-      </div>
-    </Scene>
+    <p className="mx-auto max-w-4xl text-center text-[1.65rem] leading-snug font-semibold text-balance [text-shadow:0_2px_18px_rgb(0_0_0/0.9)] lg:text-[2.6rem] lg:leading-tight">
+      {words.map((word, index) => (
+        <span key={index} className="said" style={{ animationDelay: `${delay + words.slice(0, index).join(' ').length * MS_PER_LETTER * 0.85}ms` }}>
+          {word}{' '}
+        </span>
+      ))}
+    </p>
   )
 }

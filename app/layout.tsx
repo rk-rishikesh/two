@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next'
-import { Figtree } from 'next/font/google'
+import { Caveat, Figtree } from 'next/font/google'
 import { AppShell } from '@/components/app-shell'
 import { getSpirits } from '@/lib/spirits'
 import { ENTERED_KEY, BONDS_KEY, TASTE_KEY } from '@/lib/storage-keys'
 import './globals.css'
 
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
+/** The notebook in The Weekly Case. */
+const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat', preload: false })
 
 export const metadata: Metadata = {
   title: { default: 'Spirits.world', template: '%s · Spirits.world' },
@@ -30,7 +32,7 @@ const beforePaint = `try{var d=document.documentElement.dataset;if(localStorage.
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const spirits = await getSpirits()
   return (
-    <html lang="en" className={figtree.variable} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${caveat.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
       </head>

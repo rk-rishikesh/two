@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { api, enter, expect, tab, test } from './fixtures'
 
 const top = /^Say hi to/
@@ -5,28 +6,48 @@ const top = /^Say hi to/
 test('Walt drives, the bus breaks down, and they walk onto the map', async ({ page }) => {
   await enter(page, '/discover', { onboard: true })
   await page.getByRole('button', { name: 'Get on the bus' }).click()
-  const ride = page.getByRole('dialog', { name: 'The ride in' })
-  await expect(ride).toContainText('I drove this bus for thirty years')
-  await ride.getByRole('button', { name: 'Turn Walt’s voice off' }).click()
-  await expect(ride.getByRole('button', { name: 'Turn Walt’s voice on' })).toBeVisible()
-  await ride.getByRole('button', { name: 'Look out of the window' }).click()
-  const stuck = page.getByRole('dialog', { name: 'Bang.' })
-  await expect(stuck).toContainText('That was the engine')
+  const film = page.getByRole('dialog', { name: 'The ride into town' })
+  await film.getByRole('button', { name: 'Turn Walt’s voice off' }).click()
+  await expect(film.getByRole('button', { name: 'Turn Walt’s voice on' })).toBeVisible()
   const saved = page.waitForResponse('**/api/taste')
-  await stuck.getByRole('button', { name: 'Walk into town' }).click()
+  // It goes on by itself too, so a tap may land on any line.
+  const heard = new Set<string>()
+  await expect(async () => {
+    if (await film.isVisible()) {
+      heard.add(await film.getByRole('log').innerText({ timeout: 500 }))
+      await film.getByRole('button', { name: 'Next' }).click({ timeout: 500 })
+    }
+    await expect(film).toHaveCount(0, { timeout: 100 })
+  }).toPass({ intervals: [50] })
+  expect([...heard].join(' ')).toContain('That was the engine')
   await saved
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('Your bus', { exact: true })).toBeInViewport()
-  await expect(page.getByRole('status').filter({ hasText: 'Here we are' })).toBeVisible()
+  const arrived = page.getByRole('status').filter({ hasText: 'Here we are' })
+  await expect(arrived).toBeVisible()
+  // He says it once.
+  await expect(arrived).toHaveCount(0)
+  await page.locator('audio').dispatchEvent('ended')
+  await page.waitForTimeout(700)
+  await expect(arrived).toHaveCount(0)
 })
 
-test('the bus breaks down by itself when Walt has had his say', async ({ page }) => {
-  await enter(page, '/', { onboard: true })
-  await page.getByRole('button', { name: 'Get on the bus' }).click()
-  await expect(page.getByRole('dialog', { name: 'The ride in' })).toBeVisible()
-  await page.locator('audio').dispatchEvent('ended')
-  await expect(page.getByRole('dialog', { name: 'Bang.' })).toBeVisible()
+test.describe('the film goes on by itself', () => {
+  const watch = async (page: Page) => {
+    await enter(page, '/', { onboard: true })
+    await page.getByRole('button', { name: 'Get on the bus' }).click()
+    const words = page.getByRole('dialog', { name: 'The ride into town' }).getByRole('log')
+    await expect(words).toContainText('Sit anywhere you like')
+    await expect(words).toContainText('I drove this bus for thirty years', { timeout: 8000 })
+  }
+  test('when Walt has said his line', ({ page }) => watch(page))
+  test.describe('without any sound', () => {
+    test.use({ expectedErrors: [/media\/story\/.*\.mp3/] })
+    test('at the pace of his voice', async ({ page }) => {
+      await page.route('**/media/story/*.mp3', (route) => route.abort())
+      await watch(page)
+    })
+  })
 })
 
 test('changing it in your Profile follows the account', async ({ page }) => {

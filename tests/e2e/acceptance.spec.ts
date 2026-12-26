@@ -83,7 +83,7 @@ test.describe('coming in', () => {
     await page.goto('/')
     const welcome = page.getByRole('dialog', { name: 'The last bus is about to leave.' })
     await expect(welcome).toContainText('Some parts are 18+')
-    await expect(welcome.getByRole('button')).toHaveText(['Skip', 'Get on the bus'])
+    await expect(welcome.getByRole('button')).toHaveText(['Get on the bus', 'Skip'])
     await expect(page.locator('.app-content')).toHaveAttribute('inert')
     expect(await context.cookies()).toEqual([])
 

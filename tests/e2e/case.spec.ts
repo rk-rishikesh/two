@@ -14,8 +14,9 @@ for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a de
 
     test('ask around, get it wrong once, and solve it', async ({ page }) => {
       const dialog = await open(page)
-      const notebook = dialog.getByRole('region', { name: 'Notebook' })
-      await expect(notebook.getByRole('listitem')).toHaveCount(1)
+      const notebook = dialog.getByRole('button', { name: 'Notebook', exact: true })
+      await expect(notebook).toHaveText('1 clue')
+      await dialog.getByRole('button', { name: 'Start asking' }).click()
       const people = dialog.getByRole('group', { name: 'Who to ask' })
       for (const person of await people.getByRole('button').all()) await expect(person).toContainText('3 more to say')
 
@@ -25,7 +26,13 @@ for (const [name, viewport] of [['a phone', { width: 390, height: 844 }], ['a de
       await dialog.getByLabel('Message Mika').fill('and who came in?')
       await dialog.getByRole('button', { name: 'Send' }).click()
       await expect(dialog.getByRole('log')).toContainText('She never left it')
-      await expect(notebook.getByRole('listitem')).toHaveCount(3)
+      await expect(notebook).toHaveText('3 clues')
+      await notebook.click()
+      const pages = dialog.getByRole('region', { name: 'Notebook' })
+      await expect(pages.getByRole('list').first().getByRole('listitem')).toHaveCount(3)
+      await expect(pages).toContainText('on the counter, seven until ten')
+      await pages.getByRole('button', { name: 'Close the notebook' }).click()
+      await expect(pages).toHaveCount(0)
       await expect(people.getByRole('button', { name: /Mika/ })).toContainText('1 more to say')
 
       await dialog.getByRole('button', { name: 'Accuse' }).click()
