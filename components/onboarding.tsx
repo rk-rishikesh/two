@@ -12,7 +12,7 @@ import { useSpark } from '@/lib/client/spark'
 import { enteredStore, tasteStore } from '@/lib/client/stores'
 import { useSaveTaste, useTasteSync } from '@/lib/client/taste'
 import { useNow } from '@/lib/client/time'
-import { NO_TASTE, tasteScore, type IntentId, type Taste } from '@/lib/taste'
+import { NO_TASTE, tasteScore, type Taste } from '@/lib/taste'
 import { PLACES, townTime, whereIs, type Doing } from '@/lib/town'
 import type { PublicSpirit } from '@/lib/types'
 
@@ -153,15 +153,7 @@ function Arrival({ onGo, onSkip }: { onGo: () => void; onSkip: () => void }) {
   )
 }
 
-/** The four lights they can walk towards. What someone came for, said as a place to go. */
-const STOPS: { id: IntentId; picture: string; name: string; line: string }[] = [
-  { id: 'company', picture: 'kitchen', name: 'Walt’s kitchen', line: 'The kettle’s on. Stay and talk as long as you like.' },
-  { id: 'laugh', picture: 'shop', name: 'The corner shop', line: 'Jonah is ranking the crisps again. Loudly.' },
-  { id: 'reading', picture: 'cards', name: 'Astrology and tarot', line: 'Selene reads your stars. Omar reads your cards.' },
-  { id: 'learn', picture: 'dome', name: 'The observatory', line: 'Juno found something up there. Come and look.' },
-]
-
-const STEPS = ['where', 'who', 'talk', 'meet'] as const
+const STEPS = ['who', 'talk', 'meet'] as const
 
 function Steps({ at, onStep }: { at: number; onStep: (step: number) => void }) {
   const save = useSaveTaste()
@@ -208,7 +200,7 @@ function Steps({ at, onStep }: { at: number; onStep: (step: number) => void }) {
       footer={
         <div className="mx-auto max-w-lg">
           <button type="button" onClick={() => onStep(at + 1)} className="btn btn-lit mt-4 min-h-12 w-full text-lg">
-            {step === 'where' ? (taste.intents.length ? 'Head that way' : 'Just wander') : step === 'who' ? 'Keep walking' : 'Walk into town'}
+            {step === 'who' ? 'Keep walking' : 'Walk into town'}
           </button>
           {step === 'talk' && (
             <p className="mt-3 text-center text-xs leading-relaxed text-balance text-muted">This is shared with the AI that writes the replies. Change it any time in your Profile.</p>
@@ -217,12 +209,6 @@ function Steps({ at, onStep }: { at: number; onStep: (step: number) => void }) {
       }
     >
       <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mx-auto my-auto w-full max-w-lg py-4">
-        {step === 'where' && (
-          <>
-            <Title line="The lights are on all over town. Pick a few.">Where do you want to spend tonight?</Title>
-            <Stops taste={taste} onChange={setTaste} />
-          </>
-        )}
         {step === 'who' && (
           <>
             <Title line="Everyone’s out tonight. These are the people you’ll run into first.">Who do you want to hang out with?</Title>
@@ -275,35 +261,7 @@ function Picked({ on }: { on: boolean }) {
   )
 }
 
-function Stops({ taste, onChange }: Answers) {
-  return (
-    <div role="group" aria-label="Places to go" className="flex flex-col gap-2">
-      {STOPS.map(({ id, picture, name, line }) => {
-        const on = taste.intents.includes(id)
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange({ ...taste, intents: toggle(taste.intents, id) })}
-            className={`flex items-center gap-3.5 overflow-hidden rounded-2xl border pr-4 text-left transition-colors ${on ? 'border-lit bg-lit/15' : 'border-line bg-card/90'}`}
-          >
-            <span className="relative h-[4.5rem] w-20 shrink-0">
-              <Image src={`/media/town/${picture}.webp`} alt="" fill sizes="80px" className="object-cover" />
-            </span>
-            <span className="min-w-0 flex-1 py-1.5">
-              <span className="block font-bold">{name}</span>
-              <span className="mt-0.5 block text-sm leading-snug text-white/75">{line}</span>
-            </span>
-            <Picked on={on} />
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-/** Shows real faces from the places they picked, so it is about people and not a form. */
+/** Shows real faces, so it is about people and not a form. */
 function Company({ taste, onChange }: Answers) {
   const out = useSpirits()
     .toSorted((a, b) => tasteScore(b, { ...taste, meets: [] }) - tasteScore(a, { ...taste, meets: [] }))

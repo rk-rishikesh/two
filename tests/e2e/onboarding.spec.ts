@@ -2,12 +2,9 @@ import { api, enter, expect, tab, test } from './fixtures'
 
 const top = /^Say hi to/
 
-test('the story asks where, who with and what about, and ends with someone to talk to', async ({ page }) => {
+test('the story asks who with and what about, and ends with someone to talk to', async ({ page }) => {
   await enter(page, '/', { onboard: true })
   await page.getByRole('button', { name: 'Step into town' }).click()
-  await expect(page.getByRole('heading', { name: 'Where do you want to spend tonight?' })).toBeVisible()
-  await page.getByRole('button', { name: /^The corner shop/ }).click()
-  await page.getByRole('button', { name: 'Head that way' }).click()
   await expect(page.getByRole('heading', { name: 'Who do you want to hang out with?' })).toBeVisible()
   await page.getByRole('button', { name: 'Men', exact: true }).click()
   await page.getByRole('button', { name: 'Keep walking' }).click()
@@ -15,12 +12,12 @@ test('the story asks where, who with and what about, and ends with someone to ta
   await expect(page.getByRole('button', { name: 'Romance' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Tarot' }).click()
   await page.getByRole('button', { name: 'Walk into town' }).click()
-  // Several men are good for a laugh. Omar also reads tarot.
+  // Omar is the man who reads tarot.
   await expect(page.getByRole('heading', { name: 'That’s Omar.' })).toBeVisible()
   const saved = page.waitForResponse('**/api/taste')
   await page.getByRole('button', { name: 'Say hi to Omar' }).click()
   await saved
-  expect((await api(page, '/api/me')).body.taste).toEqual({ intents: ['laugh'], gender: null, meets: ['MAN'], vibes: ['tarot'] })
+  expect((await api(page, '/api/me')).body.taste).toEqual({ intents: [], gender: null, meets: ['MAN'], vibes: ['tarot'] })
   await page.getByRole('dialog', { name: /^You’ve met/ }).getByRole('button').first().click()
   await expect(page).toHaveURL('/inbox/omar')
 })
