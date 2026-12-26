@@ -19,7 +19,7 @@ export function TextSettings({ me }: { me?: MeDto }) {
   }
   return (
     <section aria-labelledby="texts-title" className="mt-10 px-5">
-      <h2 id="texts-title" className="font-sign text-2xl font-bold">
+      <h2 id="texts-title" className="text-lg font-bold">
         Texts
       </h2>
       <button type="button" role="switch" aria-checked={on} disabled={!me} onClick={flip} className="mt-3 flex min-h-12 w-full items-center gap-4 rounded-2xl bg-card px-4 py-3 text-left">

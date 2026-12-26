@@ -56,7 +56,7 @@ function Banner({ row, onDone }: { row: InboxRow; onDone: () => void }) {
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: -60, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-      className="pointer-events-auto flex w-full items-center gap-3 rounded-3xl border border-line bg-card/95 p-3 text-left shadow-xl backdrop-blur-xl"
+      className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-line bg-card/95 p-3 text-left shadow-xl backdrop-blur-xl"
     >
       <Avatar spirit={spirit} size={44} />
       <span className="min-w-0 flex-1">

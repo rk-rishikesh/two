@@ -72,7 +72,7 @@ export function Deck() {
   useEffect(() => {
     if (!slug || covered) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.target !== document.body || event.metaKey || event.ctrlKey || event.altKey) return
+      if (!root.current?.offsetParent || event.target !== document.body || event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key === 'ArrowLeft') swipe(slug, 'left')
       if (event.key === 'ArrowRight') swipe(slug, 'right')
     }
@@ -81,8 +81,8 @@ export function Deck() {
   }, [slug, covered, swipe])
 
   return (
-    <div ref={root} className="deck absolute inset-0 transition-opacity duration-200" data-ready={ready || undefined}>
-      <h1 className="sr-only">Discover</h1>
+    <div ref={root} className="deck absolute inset-0 lg:hidden transition-opacity duration-200" data-ready={ready || undefined}>
+      <h1 className="sr-only">People</h1>
       <AnimatePresence custom={leaving} initial={false}>
         {queue
           .slice(0, 2)
@@ -130,7 +130,7 @@ function AllLit() {
   const { open } = useOverlays()
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center px-9 pb-20 text-center">
-      <p className="neon font-tube text-6xl leading-none font-bold">ALL LIT</p>
+      <p className="text-3xl leading-tight font-bold">That’s everyone</p>
       <p className="mt-5 text-balance text-muted">You’ve met everyone in town. They’re waiting on you now.</p>
       <Link href="/inbox" className="btn btn-plain mt-7">
         Open your chats

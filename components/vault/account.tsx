@@ -41,7 +41,7 @@ export function AccountSettings({ me }: { me?: MeDto }) {
 
   return (
     <section aria-labelledby="account-title" className="mt-10 px-5">
-      <h2 id="account-title" className="font-sign text-2xl font-bold">
+      <h2 id="account-title" className="text-lg font-bold">
         Account
       </h2>
       {me?.kind === 'guest' && (

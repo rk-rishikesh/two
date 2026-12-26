@@ -14,7 +14,7 @@ export function TasteSettings() {
   const change = (next: Taste) => void save(next).catch(() => toast('That didn’t save. Try again.'))
   return (
     <section aria-labelledby="taste-title" className="mt-10 px-5">
-      <h2 id="taste-title" className="font-sign text-2xl font-bold">
+      <h2 id="taste-title" className="text-lg font-bold">
         About you
       </h2>
       <p className="mt-3 mb-2 text-sm text-muted">You’re here for</p>

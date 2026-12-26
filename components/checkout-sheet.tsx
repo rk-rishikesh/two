@@ -48,7 +48,7 @@ export function CheckoutSheet({ needed, onClose }: { needed?: number; onClose: (
 
   return (
     <Sheet label="Get credits" onClose={onClose}>
-      <h2 className="font-sign text-3xl font-bold">{needed ? 'You’re short on credits' : 'Get credits'}</h2>
+      <h2 className="text-xl font-bold">{needed ? 'You’re short on credits' : 'Get credits'}</h2>
       <p className="mt-1 text-muted">
         {needed ? `This takes ${needed}, and you have ${me?.credits ?? 0}.` : `Ask for pictures, or keep talking past ${FREE_MESSAGES} messages a day.`}
       </p>

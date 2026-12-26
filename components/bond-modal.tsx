@@ -46,10 +46,8 @@ export function BondModal({ slug, onClose }: { slug: string; onClose: () => void
           background: `radial-gradient(70% 42% at 26% 42%, color-mix(in srgb, ${spirit.accentAlt} 42%, transparent), transparent), radial-gradient(70% 42% at 76% 42%, color-mix(in srgb, ${spirit.accent} 42%, transparent), transparent), rgb(5 5 6 / 0.93)`,
         }}
       >
-        <h2 className="neon animate-flicker font-tube text-[4.75rem] leading-[0.86] font-bold" style={{ '--glow': spirit.accentAlt } as React.CSSProperties}>
-          YOU’VE
-          <br />
-          MET
+        <h2 className="text-4xl leading-tight font-bold">
+          {title}
         </h2>
 
         <div className="relative mt-10 flex items-center">
@@ -58,7 +56,7 @@ export function BondModal({ slug, onClose }: { slug: string; onClose: () => void
             animate={{ x: 10, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.15 }}
             className="grid size-28 place-items-center rounded-full bg-raised"
-            style={{ boxShadow: `0 0 0 3px ${spirit.accentAlt}, 0 0 44px ${spirit.accentAlt}` }}
+            style={{ boxShadow: `0 0 0 3px ${spirit.accentAlt}` }}
           >
             <UserRound aria-hidden className="size-14" style={{ color: spirit.accentAlt }} strokeWidth={1.6} />
             <span className="sr-only">You</span>
@@ -68,7 +66,7 @@ export function BondModal({ slug, onClose }: { slug: string; onClose: () => void
             animate={{ x: -10, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.15 }}
             className="rounded-full"
-            style={{ boxShadow: `0 0 0 3px ${spirit.accent}, 0 0 44px ${spirit.accent}` }}
+            style={{ boxShadow: `0 0 0 3px ${spirit.accent}` }}
           >
             <Avatar spirit={spirit} size={112} />
           </motion.span>
@@ -83,7 +81,7 @@ export function BondModal({ slug, onClose }: { slug: string; onClose: () => void
             {go}
           </button>
           <button type="button" onClick={onClose} className="btn btn-quiet w-full">
-            Keep Browsing
+            Not now
           </button>
         </div>
       </motion.div>

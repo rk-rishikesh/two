@@ -62,7 +62,7 @@ export function PlaceStories({ place, onClose }: { place: PlaceId; onClose: () =
         <p className="font-semibold text-white/75">
           {spoken(time)}, {weatherIn(time)}
         </p>
-        <h2 className="mt-1 font-sign text-5xl leading-none font-bold text-balance">{name}</h2>
+        <h2 className="mt-1 text-3xl leading-tight font-bold text-balance">{name}</h2>
         <p role="status" className={`mt-3 text-[1.0625rem] text-white/85 ${taking.length || !ready ? 'animate-pulse' : ''}`}>
           {!ready
             ? 'Having a look…'

@@ -17,7 +17,7 @@ export function YourPeople() {
   if (!data) return null
   return (
     <section aria-labelledby="people-title" className="mt-10 px-5">
-      <h2 id="people-title" className="font-sign text-2xl font-bold">
+      <h2 id="people-title" className="text-lg font-bold">
         Your people
       </h2>
       <p className="mt-1.5 text-[0.9375rem] text-muted">Only you can see them. {data.people.length ? '' : 'Bring a friend, or a twin of yourself.'}</p>

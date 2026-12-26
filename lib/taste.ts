@@ -40,7 +40,7 @@ export const VIBE_IDS = VIBES.map((vibe) => vibe.id) as [VibeId, ...VibeId[]]
 
 export type Taste = {
   intents: IntentId[]
-  /** Null: never said. Only asked in the Vault. */
+  /** Null: never said. Only asked in your Profile. */
   gender: GenderId | null
   /** Who they want to hang out with. Comes first everywhere. Empty: everyone. */
   meets: GenderId[]

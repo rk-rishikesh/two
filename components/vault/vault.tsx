@@ -22,12 +22,15 @@ export function Vault() {
   const credits = me?.credits ?? vault?.credits
 
   return (
-    <div className="scroll-area pad-top h-full pb-28">
-      <h1 className="px-5 font-sign text-4xl font-bold">Vault</h1>
+    <div className="scroll-area pad-top h-full pb-28 lg:pb-10">
+     <div className="mx-auto max-w-5xl lg:px-6 lg:pt-4">
+      <h1 className="px-5 text-2xl font-bold">Profile</h1>
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+      <div>
 
       <section aria-label="Credits" className="mt-3 flex items-end justify-between px-5">
         <p>
-          <span className="block font-sign text-7xl leading-[0.85] font-bold tabular-nums" data-testid="credits">
+          <span className="block text-5xl leading-tight font-bold tabular-nums" data-testid="credits">
             {credits ?? '–'}
           </span>
           <span className="mt-2 block text-muted">{credits === undefined ? 'credits' : `credits, about ${usdcValue(credits)} USDC`}</span>
@@ -39,7 +42,7 @@ export function Vault() {
 
       {error && !vault ? (
         <div className="px-8 pt-14 text-center">
-          <p className="text-muted">Your Vault didn’t load.</p>
+          <p className="text-muted">Your profile didn’t load.</p>
           <button type="button" onClick={() => mutate()} className="btn btn-quiet mt-4">
             Try again
           </button>
@@ -49,10 +52,15 @@ export function Vault() {
       )}
 
       <YourPeople />
+      </div>
+      <div>
       <TasteSettings />
       <AccountSettings me={me} />
       <TextSettings me={me} />
       <AiSettings me={me} />
+      </div>
+      </div>
+     </div>
     </div>
   )
 }
@@ -68,8 +76,8 @@ function LoreVault({ vault }: { vault?: VaultDto }) {
 
   return (
     <section aria-labelledby="lore-title" className="mt-9">
-      <h2 id="lore-title" className="px-5 font-sign text-2xl font-bold">
-        Lore Vault
+      <h2 id="lore-title" className="px-5 text-lg font-bold">
+        Saved
       </h2>
       {vault && !vault.snaps.length && !vault.lore.length && (
         <p className="mt-1.5 px-5 text-[0.9375rem] text-muted">Pictures people send you and lines you save end up here.</p>

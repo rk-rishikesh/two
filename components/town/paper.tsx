@@ -37,10 +37,10 @@ export function Paper({ onClose }: { onClose: () => void }) {
   const running = plots.filter(({ outcome }) => outcome === null).length
   const together = plans.filter((plan) => plan.who.length > 1)
   return (
-    <Dialog label="The Last Stop" onClose={onClose}>
+    <Dialog label="The Last Stop" onClose={onClose} size="page">
       <motion.div className="scroll-area pad-top pad-bottom absolute inset-0 bg-[#dedfd8] px-5 text-[#16181d]" initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 40 }}>
         <div className="flex items-start justify-between pt-2">
-          <p className="font-sign text-5xl leading-none font-black tracking-tight">The Last Stop</p>
+          <p className="text-3xl leading-tight font-bold tracking-tight">The Last Stop</p>
           <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full">
             <X aria-hidden className="size-6" />
           </button>
@@ -52,7 +52,7 @@ export function Paper({ onClose }: { onClose: () => void }) {
             <p className="mt-2 border-y-2 border-current py-1.5 text-sm font-medium">
               {new Date(`${paper.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}. Today, {eventOf(paper.day)}.
             </p>
-            <h2 className="mt-5 font-sign text-[2.75rem] leading-[0.95] font-extrabold text-balance">{paper.headline}</h2>
+            <h2 className="mt-5 text-2xl leading-tight font-bold text-balance">{paper.headline}</h2>
             <p className="mt-3 text-[1.0625rem] leading-relaxed">{paper.lead}</p>
 
             {running > 0 && (
@@ -68,7 +68,7 @@ export function Paper({ onClose }: { onClose: () => void }) {
                 const heard = scenes.find((scene) => scene.id === item.scene)
                 return (
                   <article key={item.title} className="py-4">
-                    <h3 className="font-sign text-2xl leading-tight font-bold">{item.title}</h3>
+                    <h3 className="text-lg leading-tight font-bold">{item.title}</h3>
                     <p className="mt-1 leading-relaxed">{item.text}</p>
                     {heard && (
                       <button type="button" onClick={() => open({ kind: 'scene', id: heard.id })} className="min-h-11 font-bold underline underline-offset-4">
@@ -165,7 +165,7 @@ export function Going({ when, table, dark, onGo, onPromise }: { when: number; ta
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-6 border-t-2 border-current pt-3">
-      <h3 className="font-sign text-2xl font-bold">{title}</h3>
+      <h3 className="text-lg font-bold">{title}</h3>
       <ul className="divide-y divide-black/15">{children}</ul>
     </section>
   )
@@ -192,7 +192,7 @@ function Vote({ question, nameOf, avatars }: { question: Edition['question']; na
     <section aria-label="You decide" className="mt-7 rounded-2xl bg-[#16181d] p-4 text-white">
       <div className="flex items-center gap-3">
         <span className="flex -space-x-2.5">{avatars.map((spirit) => <Avatar key={spirit.slug} spirit={spirit} size={40} />)}</span>
-        <h3 className="font-sign text-2xl leading-none font-bold">{decided === null ? 'You decide' : 'The town decided'}</h3>
+        <h3 className="text-lg leading-tight font-bold">{decided === null ? 'You decide' : 'The town decided'}</h3>
       </div>
       <p className="mt-3 text-[1.0625rem] leading-snug">{ask}</p>
       <div className="mt-3.5 flex flex-col gap-2">

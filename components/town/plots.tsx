@@ -46,15 +46,15 @@ export function Plots({ first, onClose }: { first?: string; onClose: () => void 
   const ongoing = running.map((plot) => <Plot key={plot.id} plot={plot} />)
   const ended = over.length > 0 && (
     <>
-      <h3 className="mt-9 font-sign text-2xl font-bold">How it ended</h3>
+      <h3 className="mt-9 text-lg font-bold">How it ended</h3>
       {over.map((plot) => <Plot key={plot.id} plot={plot} />)}
     </>
   )
   return (
-    <Dialog label="Storylines" onClose={onClose}>
-      <motion.div className="scroll-area pad-top pad-bottom absolute inset-0 bg-ink px-4" initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 40 }}>
+    <Dialog label="Storylines" onClose={onClose} size="page">
+      <motion.div className="scroll-area pad-top pad-bottom absolute inset-0 bg-ink px-4 lg:px-8" initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 40 }}>
         <div className="flex items-center justify-between pt-2 pl-1">
-          <h2 className="font-sign text-4xl leading-none font-extrabold">Storylines</h2>
+          <h2 className="text-2xl leading-tight font-bold">Storylines</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-full">
             <X aria-hidden className="size-6" />
           </button>
@@ -64,7 +64,7 @@ export function Plots({ first, onClose }: { first?: string; onClose: () => void 
         {isOverFirst ? ongoing : ended}
         {couples.length > 0 && (
           <section className="mt-9">
-            <h3 className="font-sign text-2xl font-bold">Who is with whom</h3>
+            <h3 className="text-lg font-bold">Who is with whom</h3>
             <ul className="mt-2 divide-y divide-line">
               {couples.map(({ who, state }) => (
                 <li key={who.join()} className="flex items-center gap-3 py-3">
@@ -95,12 +95,12 @@ function Plot({ plot }: { plot: PlotDto }) {
   const { title, premise, who, chapters, next, voting, outcome, kind } = plot
   const cast = who.flatMap((slug) => spirits.find((spirit) => spirit.slug === slug) ?? [])
   return (
-    <article aria-label={title} className="mt-4 rounded-3xl bg-card p-4">
+    <article aria-label={title} className="mt-4 rounded-2xl bg-card p-4">
       <div className="flex items-start gap-3">
         <span className="flex shrink-0 -space-x-3">{cast.map((spirit) => <Avatar key={spirit.slug} spirit={spirit} size={48} />)}</span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-[#ffb53d]">{KINDS[kind] ?? 'Story'}</p>
-          <h3 className="font-sign text-2xl leading-tight font-bold">{title}</h3>
+          <h3 className="text-lg leading-tight font-bold">{title}</h3>
         </div>
       </div>
       <p className="mt-3 leading-snug text-white/85">{premise}</p>

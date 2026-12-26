@@ -241,7 +241,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
       }
     >
       <header className="pad-top flex items-center gap-3 border-b border-line bg-card px-2 pb-3">
-        <Link href="/inbox" aria-label="Back to chats" className="grid size-11 place-items-center rounded-full">
+        <Link href="/inbox" aria-label="Back to chats" className="lg:hidden grid size-11 place-items-center rounded-full">
           <ChevronLeft aria-hidden className="size-7" />
         </Link>
         <Avatar spirit={spirit} size={40} />
@@ -446,7 +446,7 @@ function Typing({ name, recording, color = 'var(--color-spirit)' }: { name: stri
 function Missing({ title }: { title: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center bg-ink px-8 text-center">
-      <h1 className="font-sign text-3xl font-bold">{title}</h1>
+      <h1 className="text-xl font-bold">{title}</h1>
       <Link href="/" className="btn btn-plain mt-6">
         Go into town
       </Link>

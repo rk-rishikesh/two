@@ -73,7 +73,7 @@ export function SpiritCard({
         fill
         loading="eager"
         fetchPriority={isTop ? 'high' : 'auto'}
-        sizes="(max-width: 430px) 100vw, 430px"
+        sizes="(max-width: 1023px) 100vw, 460px"
         draggable={false}
         className="pointer-events-none object-cover object-top"
       />
@@ -82,7 +82,7 @@ export function SpiritCard({
 
       <div className="pad-top relative flex h-full flex-col">
         <header className="flex items-start justify-between gap-4 px-5">
-          <p className="neon font-tube text-[1.75rem] leading-none font-bold" style={{ '--glow': district.color } as React.CSSProperties}>
+          <p className="text-lg leading-tight font-bold">
             {district.name}
           </p>
           {sentBy ? <span className="rounded-full bg-white px-3.5 py-2.5 text-sm font-semibold text-ink">{sentBy} thinks you’d get on</span> : spirit.origin !== 'TOWN' ? <span className="glass rounded-full px-3.5 py-2.5 text-sm font-semibold">{ORIGINS[spirit.origin]}</span> : VOICE_OUTSIDE_CHATS && <VoicePreview spirit={spirit} />}
@@ -93,7 +93,7 @@ export function SpiritCard({
         <p className="caption-strip">{spirit.caption}</p>
 
         <div className="px-5 pt-4 pb-[calc(9.5rem+env(safe-area-inset-bottom))]">
-          <h2 className="font-sign text-[2.75rem] leading-none font-bold">
+          <h2 className="text-2xl leading-tight font-bold">
             {spirit.name} <span className="font-medium text-white/75">{spirit.age}</span>
           </h2>
           <p className="mt-1.5 text-[0.9375rem] leading-snug text-white/85">{spirit.tagline}</p>
@@ -125,17 +125,17 @@ export function SpiritCard({
         style={{ opacity: lit, boxShadow: `inset 0 0 90px 12px ${spirit.accentAlt}, inset 0 0 0 3px ${spirit.accent}` }}
         className="pointer-events-none absolute inset-0 grid place-items-center"
       >
-        <span className="neon font-tube text-8xl font-bold" style={{ '--glow': spirit.accentAlt } as React.CSSProperties}>
-          HELLO
+        <span className="text-5xl font-bold">
+          Say hi
         </span>
       </motion.div>
       <motion.div aria-hidden style={{ opacity: out }} className="pointer-events-none absolute inset-0 bg-black" />
       <motion.span
         aria-hidden
         style={{ opacity: outWord }}
-        className="pointer-events-none absolute inset-0 grid place-items-center font-tube text-8xl font-bold text-white/35"
+        className="pointer-events-none absolute inset-0 grid place-items-center text-5xl font-bold text-white/35"
       >
-        PASS
+        Later
       </motion.span>
     </motion.article>
   )

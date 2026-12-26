@@ -82,10 +82,10 @@ function Picks({ onClose, onMade }: { onClose: () => void; onMade: (slug: string
         <Bar onClose={onClose} />
         <div className="scroll-area -mx-6 flex min-h-0 flex-1 flex-col px-6">
           <div className="my-auto py-4">
-            <h2 className="font-sign text-5xl leading-none font-bold text-balance">Bring someone to town</h2>
+            <h2 className="text-3xl leading-tight font-bold text-balance">Bring someone to town</h2>
             <p className="mt-3 mb-7 text-muted">Tap a few things. They turn up with a job, friends here and a mind of their own. Only you can see them.</p>
             <div className="space-y-3">
-              <Door icon={<UserRoundPlus aria-hidden className="size-7" />} title="Someone new" line={full ? 'You’ve made as many as you can keep. Say goodbye to someone in your Vault first.' : 'A friend, a sparring partner, whoever’s missing.'} disabled={full} onClick={() => begin(false)} />
+              <Door icon={<UserRoundPlus aria-hidden className="size-7" />} title="Someone new" line={full ? 'You’ve made as many as you can keep. Say goodbye to someone in your Profile first.' : 'A friend, a sparring partner, whoever’s missing.'} disabled={full} onClick={() => begin(false)} />
               <Door icon={<UsersRound aria-hidden className="size-7" />} title="My twin" line={hasTwin ? 'Yours already lives here.' : 'You, if you had stayed. They live your other life while you’re away.'} disabled={hasTwin} onClick={() => begin(true)} />
             </div>
           </div>
@@ -132,7 +132,7 @@ function Picks({ onClose, onMade }: { onClose: () => void; onMade: (slug: string
       <Strand filled={ALL_NEEDS.filter((part) => has(draft, part)).length / ALL_NEEDS.length} />
       <div ref={top} className="scroll-area -mx-6 mt-3 min-h-0 flex-1 px-6">
         <motion.div key={step.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} className="pb-6">
-          <h2 className="font-sign text-[2.75rem] leading-none font-bold text-balance">{draft.twin ? step.twin : step.title}</h2>
+          <h2 className="text-2xl leading-tight font-bold text-balance">{draft.twin ? step.twin : step.title}</h2>
           {step.id === 'who' && (
             <>
               <Group label="Age" options={AGES} {...single('age')} />
@@ -190,7 +190,7 @@ function Bar({ onClose, onBack, children }: { onClose: () => void; onBack?: () =
 
 function Door({ icon, title, line, disabled, onClick }: { icon: ReactNode; title: string; line: string; disabled: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-4 rounded-3xl border border-line bg-card p-5 text-left transition-transform active:scale-[0.98] disabled:opacity-55">
+    <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl border border-line bg-card p-5 text-left transition-transform active:scale-[0.98] disabled:opacity-55">
       <span className="grid size-14 shrink-0 place-items-center rounded-full bg-lit/20 text-lit">{icon}</span>
       <span>
         <span className="block text-xl leading-tight font-bold">{title}</span>
@@ -272,7 +272,7 @@ function Arriving({ slug, name, onClose }: { slug: string; name: string; onClose
       <>
         <Bar onClose={onClose} />
         <div className="my-auto text-center">
-          <h2 className="font-sign text-5xl leading-none font-bold text-balance">{spirit ? 'The camera jammed' : `${progress.name} missed the bus`}</h2>
+          <h2 className="text-3xl leading-tight font-bold text-balance">{spirit ? 'The camera jammed' : `${progress.name} missed the bus`}</h2>
           <p className="mt-4 text-muted">{spirit ? `${spirit.name} is fine, and kept the face they had.` : 'Something went wrong on our side.'}</p>
           <button type="button" onClick={again} className="btn btn-lit mt-7 w-full text-lg">
             Try again
@@ -287,7 +287,7 @@ function Arriving({ slug, name, onClose }: { slug: string; name: string; onClose
       <Bar onClose={onClose} />
       <div className="my-auto text-center">
         <Strand filled={1} turning />
-        <h2 className="mt-8 font-sign text-5xl leading-none font-bold text-balance">{spirit ? 'One more picture' : `${progress?.name ?? name} is on the way`}</h2>
+        <h2 className="mt-8 text-3xl leading-tight font-bold text-balance">{spirit ? 'One more picture' : `${progress?.name ?? name} is on the way`}</h2>
         <Waits />
         <p className="mt-8 text-sm text-balance text-muted">It takes about half a minute. You can close this: they’ll be on the map when they’re here.</p>
       </div>
@@ -319,7 +319,7 @@ function Here({ spirit, onAgain, onClose }: { spirit: PublicSpirit; onAgain: () 
       </button>
       <div className="pad-bottom absolute inset-x-0 bottom-0 px-6">
         <p className="font-semibold text-white/80">{spirit.origin === 'TWIN' ? 'Your twin' : 'Only yours'}</p>
-        <h2 className="mt-1 font-sign text-6xl leading-none font-bold">
+        <h2 className="mt-1 text-3xl leading-tight font-bold">
           {spirit.name} <span className="font-medium text-white/75">{spirit.age}</span>
         </h2>
         <p className="mt-2 text-lg leading-snug">{spirit.tagline}</p>

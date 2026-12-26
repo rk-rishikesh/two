@@ -26,7 +26,7 @@ export function AiSettings({ me }: { me?: MeDto }) {
 
   return (
     <section aria-labelledby="ai-title" className="mt-10 px-5">
-      <h2 id="ai-title" className="font-sign text-2xl font-bold">
+      <h2 id="ai-title" className="text-lg font-bold">
         AI
       </h2>
       <p className="mt-1.5 text-[0.9375rem] text-muted">

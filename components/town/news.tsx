@@ -265,11 +265,11 @@ function Programme({ bulletin, onPick, onClose }: { bulletin: BulletinDto; onPic
           <motion.div key={at} initial={{ x: '-100%' }} animate={{ x: 0 }} transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
             {part.kind === 'quote' ? (
               <p className="inline-block bg-white px-4 py-2 leading-tight text-[#071238]">
-                <span className="block font-sign text-2xl leading-none font-extrabold">{speaking?.name}</span>
+                <span className="block text-lg leading-tight font-bold">{speaking?.name}</span>
                 {part.place && <span className="mt-0.5 block text-sm font-medium">{PLACES[part.place].name}</span>}
               </p>
             ) : (
-              <h2 className="bg-[#ffd426] px-4 py-2.5 font-sign text-[2rem] leading-[0.95] font-extrabold text-balance text-[#071238]">{part.title}</h2>
+              <h2 className="bg-[#ffd426] px-4 py-2.5 text-xl leading-tight font-bold text-balance text-[#071238]">{part.title}</h2>
             )}
           </motion.div>
           <div className="flex min-h-[6.75rem] items-center bg-[#0d1f63] px-4 py-3">
@@ -285,7 +285,7 @@ function Programme({ bulletin, onPick, onClose }: { bulletin: BulletinDto; onPic
 }
 
 const Six = () => (
-  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#ffd426] font-sign text-[1.75rem] leading-none font-black text-[#071238]">
+  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[#ffd426] text-lg leading-tight font-bold text-[#071238]">
     6
   </span>
 )
@@ -362,7 +362,7 @@ function After({ bulletin, onAgain, onPick, onClose }: { bulletin: BulletinDto; 
             <X aria-hidden className="size-6" />
           </button>
         </div>
-        <h2 className="mt-10 font-sign text-5xl leading-none font-extrabold text-balance">That was the news</h2>
+        <h2 className="mt-10 text-3xl leading-tight font-bold text-balance">That was the news</h2>
         <p className="mt-3 text-white/80">Next on at eight, one, six and ten.</p>
         <div className="mt-6 flex flex-col gap-2.5">
           <button type="button" onClick={ask} className="btn btn-plain">
@@ -382,7 +382,7 @@ function After({ bulletin, onAgain, onPick, onClose }: { bulletin: BulletinDto; 
         </div>
         {earlier.length > 0 && (
           <section className="mt-9">
-            <h3 className="font-sign text-2xl font-bold">Earlier</h3>
+            <h3 className="text-lg font-bold">Earlier</h3>
             <ul className="mt-1 divide-y divide-white/15">
               {earlier.map((one) => (
                 <li key={one.id}>

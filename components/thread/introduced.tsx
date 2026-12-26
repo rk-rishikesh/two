@@ -17,7 +17,7 @@ export function Introduced({ slug, by, said }: { slug: string; by: string; said:
   if (!spirit || met || !new RegExp(`\\b${spirit.name}\\b`, 'i').test(said)) return null
   const doing = now ? whereIs(spirit, townTime(new Date(now)), plans) : null
   return (
-    <motion.section aria-label={`${by} wants you to meet ${spirit.name}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-4 mt-5 flex items-center gap-3 rounded-3xl bg-card p-3">
+    <motion.section aria-label={`${by} wants you to meet ${spirit.name}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-4 mt-5 flex items-center gap-3 rounded-2xl bg-card p-3">
       <Avatar spirit={spirit} size={56} />
       <p className="min-w-0 flex-1 leading-snug">
         <span className="block font-bold">Meet {spirit.name}</span>

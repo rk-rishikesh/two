@@ -141,7 +141,7 @@ export function StoryPlayer({ frames, place, end, more = false, onClose }: Playe
         unoptimized={Boolean(frame.at)}
         alt={`${spirit.name}: ${frame.caption}`}
         fill
-        sizes="(max-width: 430px) 100vw, 430px"
+        sizes="(max-width: 1023px) 100vw, 460px"
         className="object-cover object-top select-none"
         draggable={false}
         onLoad={() => setLoadedId(frame.id)}

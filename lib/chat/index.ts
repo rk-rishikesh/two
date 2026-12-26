@@ -381,7 +381,7 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
   } catch (error) {
     const code = error instanceof LlmError ? error.code : 'unavailable'
     if (!(error instanceof LlmError)) console.error('[chat]', error)
-    const message = byok && code === 'auth' ? 'Your key was refused. Check it in the Vault.' : (FAILURES[code] ?? `${spirit.name}’s signal dropped.`)
+    const message = byok && code === 'auth' ? 'Your key was refused. Check it in your Profile.' : (FAILURES[code] ?? `${spirit.name}’s signal dropped.`)
     emit({ type: 'error', code, message })
   }
 }

@@ -1,14 +1,11 @@
 import type { Metadata, Viewport } from 'next'
-import { Big_Shoulders, Big_Shoulders_Inline, Figtree } from 'next/font/google'
+import { Figtree } from 'next/font/google'
 import { AppShell } from '@/components/app-shell'
 import { getSpirits } from '@/lib/spirits'
 import { AGE_KEY, BONDS_KEY, TASTE_KEY } from '@/lib/storage-keys'
 import './globals.css'
 
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
-// Next has no metrics for these two, so it cannot build a size-matched fallback.
-const shoulders = Big_Shoulders({ subsets: ['latin'], variable: '--font-shoulders', adjustFontFallback: false })
-const inline = Big_Shoulders_Inline({ subsets: ['latin'], variable: '--font-shoulders-inline', adjustFontFallback: false })
 
 export const metadata: Metadata = {
   title: { default: 'Spirits.world', template: '%s · Spirits.world' },
@@ -21,7 +18,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0a0a0c',
+  themeColor: '#14120f',
   colorScheme: 'dark',
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
@@ -33,7 +30,7 @@ const beforePaint = `try{var d=document.documentElement.dataset;if(localStorage.
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const spirits = await getSpirits()
   return (
-    <html lang="en" className={`${figtree.variable} ${shoulders.variable} ${inline.variable}`} suppressHydrationWarning>
+    <html lang="en" className={figtree.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
       </head>

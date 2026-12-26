@@ -34,14 +34,16 @@ function Arrival({ onGo }: { onGo: () => void }) {
     panel.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <motion.div ref={panel} role="dialog" aria-modal="true" aria-labelledby="arrival-title" aria-hidden={leaving || undefined} inert={leaving} tabIndex={-1} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="pad-top pad-bottom absolute inset-0 z-[75] flex flex-col overflow-hidden bg-ink px-6">
-      <Image src="/media/town/last-bus.webp" alt="" fill priority sizes="(max-width: 430px) 100vw, 430px" className="object-cover object-top" />
+    <>
+    <div aria-hidden className="backdrop z-[74]" />
+    <motion.div ref={panel} role="dialog" aria-modal="true" aria-labelledby="arrival-title" aria-hidden={leaving || undefined} inert={leaving} tabIndex={-1} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="dialog pad-top pad-bottom z-[75] flex flex-col overflow-hidden bg-ink px-6">
+      <Image src="/media/town/last-bus.webp" alt="" fill priority sizes="(max-width: 1023px) 100vw, 460px" className="object-cover object-top" />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink from-25% via-ink/60 via-45% to-transparent to-65%" />
       <button type="button" onClick={() => void save(NO_TASTE).catch(() => {})} className="relative -mr-2 min-h-11 self-end px-2 font-semibold text-white">
         Skip
       </button>
       <div className="relative mt-auto">
-        <h2 id="arrival-title" className="font-sign text-5xl leading-none font-bold text-balance">
+        <h2 id="arrival-title" className="text-3xl leading-tight font-bold text-balance">
           You just got off the last bus.
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-white/85">
@@ -53,6 +55,7 @@ function Arrival({ onGo }: { onGo: () => void }) {
         </button>
       </div>
     </motion.div>
+    </>
   )
 }
 
@@ -91,6 +94,8 @@ function Steps() {
   const someone = likely.find((spirit) => whereIs(spirit, time, plans)) ?? likely[0]
 
   return (
+    <>
+    <div aria-hidden className="backdrop z-[74]" />
     <motion.div
       ref={panel}
       role="dialog"
@@ -99,7 +104,7 @@ function Steps() {
       tabIndex={-1}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      className="pad-top pad-bottom absolute inset-0 z-[75] flex flex-col overflow-hidden bg-ink px-6"
+      className="dialog pad-top pad-bottom z-[75] flex flex-col overflow-hidden bg-ink px-6"
     >
       {step === 'meet' && someone ? (
         <Meet
@@ -114,7 +119,7 @@ function Steps() {
         />
       ) : (
         <>
-          <Image src="/media/town/last-bus.webp" alt="" fill sizes="(max-width: 430px) 100vw, 430px" className="object-cover object-top opacity-25" />
+          <Image src="/media/town/last-bus.webp" alt="" fill sizes="(max-width: 1023px) 100vw, 460px" className="object-cover object-top opacity-25" />
           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink from-30% to-ink/40" />
           <div className="relative -mx-3 flex min-h-11 items-center justify-between">
             {at > 0 ? <Back onClick={() => setAt(at - 1)} /> : <span />}
@@ -145,11 +150,12 @@ function Steps() {
             {step === 'where' ? (taste.intents.length ? 'Head that way' : 'Just wander') : step === 'who' ? 'Keep walking' : 'Walk into town'}
           </button>
           {step === 'talk' && (
-            <p className="relative mt-3 text-center text-xs leading-relaxed text-balance text-muted">This is shared with the AI that writes the replies. Change it any time in your Vault.</p>
+            <p className="relative mt-3 text-center text-xs leading-relaxed text-balance text-muted">This is shared with the AI that writes the replies. Change it any time in your Profile.</p>
           )}
         </>
       )}
     </motion.div>
+    </>
   )
 }
 
@@ -164,7 +170,7 @@ function Back({ onClick }: { onClick: () => void }) {
 function Title({ line, children }: { line: string; children: string }) {
   return (
     <>
-      <h2 id="onboarding-title" className="font-sign text-[2.75rem] leading-none font-bold text-balance">
+      <h2 id="onboarding-title" className="text-2xl leading-tight font-bold text-balance">
         {children}
       </h2>
       <p className="mt-3 mb-5 text-white/80">{line}</p>
@@ -176,7 +182,7 @@ type Answers = { taste: Taste; onChange: (taste: Taste) => void }
 
 function Picked({ on }: { on: boolean }) {
   return (
-    <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${on ? 'bg-lit text-white' : 'border-2 border-white/30'}`}>
+    <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full ${on ? 'bg-lit text-ink' : 'border-2 border-white/30'}`}>
       {on && <Check className="size-4" strokeWidth={3} />}
     </span>
   )
@@ -193,7 +199,7 @@ function Stops({ taste, onChange }: Answers) {
             type="button"
             aria-pressed={on}
             onClick={() => onChange({ ...taste, intents: toggle(taste.intents, id) })}
-            className={`flex items-center gap-3.5 overflow-hidden rounded-2xl border pr-4 text-left transition-colors ${on ? 'border-lit bg-[#33121d]' : 'border-line bg-card/90'}`}
+            className={`flex items-center gap-3.5 overflow-hidden rounded-2xl border pr-4 text-left transition-colors ${on ? 'border-lit bg-lit/15' : 'border-line bg-card/90'}`}
           >
             <span className="relative h-[4.5rem] w-20 shrink-0">
               <Image src={`/media/town/${picture}.webp`} alt="" fill sizes="80px" className="object-cover" />
@@ -225,7 +231,7 @@ function Company({ taste, onChange }: Answers) {
             type="button"
             aria-pressed={on}
             onClick={() => onChange({ ...taste, meets: id ? toggle(taste.meets, id) : [] })}
-            className={`flex min-h-20 items-center gap-3.5 rounded-2xl border px-4 text-left transition-colors ${on ? 'border-lit bg-[#33121d]' : 'border-line bg-card/90'}`}
+            className={`flex min-h-20 items-center gap-3.5 rounded-2xl border px-4 text-left transition-colors ${on ? 'border-lit bg-lit/15' : 'border-line bg-card/90'}`}
           >
             <span className="flex w-[7.25rem] shrink-0 -space-x-3">
               {faces.slice(0, 3).map((spirit) => (
@@ -260,7 +266,7 @@ function Meet({ spirit, doing, onBack, onAlone, onHello }: { spirit: PublicSpiri
   return (
     <>
       <motion.div initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8 }} className="absolute inset-0">
-        <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="(max-width: 430px) 100vw, 430px" className="object-cover object-top" />
+        <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="(max-width: 1023px) 100vw, 460px" className="object-cover object-top" />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink from-25% via-ink/60 via-45% to-transparent to-65%" />
       </motion.div>
       <div className="relative -mx-3">
@@ -268,7 +274,7 @@ function Meet({ spirit, doing, onBack, onAlone, onHello }: { spirit: PublicSpiri
       </div>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.4 }} className="relative mt-auto">
         <p className="font-semibold text-white/85">Someone looks up as you walk past.</p>
-        <h2 id="onboarding-title" className="mt-1 font-sign text-5xl leading-none font-bold">
+        <h2 id="onboarding-title" className="mt-1 text-3xl leading-tight font-bold">
           That’s {spirit.name}.
         </h2>
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-white/85">

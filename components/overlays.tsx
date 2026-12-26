@@ -17,7 +17,7 @@ import type { PlaceId } from '@/lib/town'
 import type { SnapDto } from '@/lib/types'
 
 /**
- * Everything that covers the app. They stack (checkout over a chat), stay inside the phone
+ * Everything that covers the app. They stack (checkout over a chat), stay inside the
  * frame, and make whatever is underneath inert, which is also what keeps focus inside them.
  */
 export type Overlay =
@@ -84,7 +84,7 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
             </Layer>
           ))}
         </AnimatePresence>
-        <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-28 z-[90] flex justify-center px-6">
+        <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-28 z-[90] lg:bottom-8 flex justify-center px-6">
           <AnimatePresence mode="wait">
             {toast && (
               <motion.p
@@ -142,7 +142,7 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
 type Watcher = EventTarget & { destroy: () => void; onclose: (() => void) | null }
 
 /** Focus, Esc and the Android back gesture for anything modal. */
-export function Dialog({ label, onClose, className, children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
+export function Dialog({ label, onClose, className, size = 'phone', children }: { label: string; onClose: () => void; className?: string; /** How big the window is on a desktop. On a phone it is always the whole screen. */ size?: 'phone' | 'page' | 'stage' | 'full'; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const latestClose = useRef(onClose)
   useEffect(() => {
@@ -176,16 +176,19 @@ export function Dialog({ label, onClose, className, children }: { label: string;
   }, [])
 
   return (
-    <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`absolute inset-0 ${className ?? ''}`}>
-      {children}
-    </div>
+    <>
+      {size !== 'full' && <div aria-hidden className="backdrop" onClick={onClose} />}
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`dialog dialog-${size} ${className ?? ''}`}>
+        {children}
+      </div>
+    </>
   )
 }
 
-/** A panel that slides up from the bottom. Tapping above it closes it. */
+/** A panel that slides up from the bottom, or a small window on a desktop. Tapping beside it closes it. */
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   return (
-    <Dialog label={label} onClose={onClose}>
+    <Dialog label={label} onClose={onClose} size="full">
       <motion.button
         type="button"
         aria-label="Close"
@@ -196,13 +199,13 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
         animate={{ opacity: 1 }}
       />
       <motion.div
-        className="scroll-area pad-bottom absolute inset-x-0 bottom-0 max-h-[88%] rounded-t-[28px] border-t border-line bg-card px-5 pt-3"
+        className="sheet scroll-area pad-bottom absolute inset-x-0 bottom-0 max-h-[88%] rounded-t-2xl border-t border-line bg-card px-5 pt-3"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
         transition={{ type: 'spring', stiffness: 380, damping: 38 }}
       >
-        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
+        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20 lg:invisible lg:mb-1" />
         {children}
       </motion.div>
     </Dialog>

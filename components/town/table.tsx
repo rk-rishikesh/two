@@ -75,7 +75,7 @@ export function Table({ seat, onClose }: { seat: Seat; onClose: () => void }) {
               </button>
             </>
           ) : (
-            <p role="status" className="animate-pulse font-sign text-3xl font-bold">
+            <p role="status" className="animate-pulse text-xl font-bold">
               On your way…
             </p>
           )}

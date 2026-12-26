@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'motion/react'
+import Image from 'next/image'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { startSession } from '@/lib/client/api'
@@ -39,21 +40,24 @@ export function AgeGate() {
           tabIndex={-1}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
-          className="age-gate pad-top pad-bottom absolute inset-0 z-[80] flex flex-col items-center justify-end bg-gradient-to-b from-black/45 via-black/70 to-black px-7 text-center"
+          className="age-gate pad-top pad-bottom absolute inset-0 z-[80] flex flex-col items-center justify-end px-7 text-center lg:justify-center"
         >
+          <Image src="/media/places/road.webp" alt="" fill priority sizes="100vw" className="-z-10 object-cover" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/75 to-ink/30 lg:bg-ink/55 lg:bg-none" />
+          <div className="flex w-full flex-1 flex-col lg:max-w-md lg:flex-none lg:rounded-2xl lg:border lg:border-line lg:bg-card lg:p-8">
           {declined ? (
-            <div className="my-auto">
-              <h2 id="gate-title" className="font-sign text-4xl font-bold">
+            <div className="my-auto lg:my-4">
+              <h2 id="gate-title" className="text-2xl font-bold">
                 Then this isn’t for you
               </h2>
               <p className="mt-3 text-muted">Thanks for being straight with us. You can close this page.</p>
             </div>
           ) : (
             <>
-              <div className="my-auto">
-                <p className="font-sign text-xl font-semibold tracking-[0.2em] text-white/85">SPIRITS.WORLD</p>
-                <h2 id="gate-title" className="neon mt-2 animate-flicker font-tube text-[7rem] leading-none font-bold">
-                  18+
+              <div className="my-auto lg:my-4">
+                <p className="text-lg font-bold">Spirits.world</p>
+                <h2 id="gate-title" className="mt-3 text-4xl leading-tight font-bold">
+                  For adults, 18+
                 </h2>
                 <p className="mx-auto mt-5 max-w-[17rem] text-[1.0625rem] leading-snug text-balance text-white/90">
                   Everyone in here is an AI character, and all of them are adults. You need to be one too.
@@ -70,6 +74,7 @@ export function AgeGate() {
               </p>
             </>
           )}
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -82,7 +87,7 @@ export function LockedScreen() {
   if (!me?.locked) return null
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="locked-title" className="absolute inset-0 z-[85] flex flex-col items-center justify-center bg-ink px-8 text-center">
-      <h2 id="locked-title" className="font-sign text-4xl font-bold">
+      <h2 id="locked-title" className="text-2xl font-bold">
         Lights off
       </h2>
       <p className="mt-3 text-balance text-muted">{me.locked}</p>

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Avatar } from '@/components/ui/avatar'
 import { StatusLine, StreakBadge } from '@/components/ui/status'
 import { useInbox, useSpirit } from '@/lib/client/data'
@@ -12,7 +13,7 @@ export function Inbox() {
   const { rows, error, mutate } = useInbox()
   return (
     <div className="scroll-area pad-top h-full pb-24">
-      <h1 className="px-5 pb-3 font-sign text-4xl font-bold">Chat</h1>
+      <h1 className="px-5 pb-3 text-2xl font-bold">Chats</h1>
       {rows ? (
         rows.length ? (
           <ul>
@@ -40,7 +41,9 @@ export function Inbox() {
 function Row({ row }: { row: InboxRow }) {
   const spirit = useSpirit(row.slug)
   const now = useNow()
+  const pathname = usePathname()
   if (!spirit) return null
+  const active = pathname === `/inbox/${row.slug}`
   const age = now ? shortAge(row.at, now) : ''
   const fresh = row.status.startsWith('new-')
   const body = (
@@ -56,11 +59,11 @@ function Row({ row }: { row: InboxRow }) {
       <StreakBadge streak={row.streak} />
     </>
   )
-  const shared = 'flex min-w-0 flex-1 items-center gap-3.5 py-2.5 pl-5'
+  const shared = 'flex min-w-0 flex-1 items-center gap-3.5 py-2.5 pl-5 lg:pl-3'
 
   return (
-    <li className="flex items-center gap-3 pr-3 transition-colors active:bg-white/[0.04]">
-      <Link href={`/inbox/${row.slug}`} className={shared}>
+    <li className={`flex items-center gap-3 pr-3 transition-colors hover:bg-white/[0.04] lg:mx-2 lg:rounded-lg ${active ? 'lg:bg-white/[0.08]' : ''}`}>
+      <Link href={`/inbox/${row.slug}`} aria-current={active ? 'page' : undefined} className={shared}>
         {body}
       </Link>
     </li>
@@ -70,7 +73,7 @@ function Row({ row }: { row: InboxRow }) {
 function Empty() {
   return (
     <div className="flex flex-col items-center px-8 pt-[22vh] text-center">
-      <p className="font-sign text-3xl font-bold">Nobody to text yet</p>
+      <p className="text-xl font-bold">Nobody to text yet</p>
       <Link href="/" className="btn btn-plain mt-6">
         Go into town
       </Link>

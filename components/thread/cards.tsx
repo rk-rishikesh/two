@@ -82,7 +82,7 @@ function Flip({ card, spirit, opened, index, big }: { card: Card; spirit: Public
           className={`${FACE} rotate-y-180`}
           style={{ borderColor: accent, background: `radial-gradient(90% 60% at 50% 38%, color-mix(in srgb, ${accent} 34%, #14141c), #101018)`, boxShadow: `0 0 24px color-mix(in srgb, ${accent} 25%, transparent)` }}
         >
-          <span aria-hidden className={`font-sign leading-none font-bold ${big ? 'text-7xl' : 'text-4xl'}`} style={{ color: `color-mix(in srgb, ${accent} 45%, white)` }}>
+          <span aria-hidden className={`leading-none font-bold ${big ? 'text-7xl' : 'text-4xl'}`} style={{ color: `color-mix(in srgb, ${accent} 45%, white)` }}>
             {card.glyph}
           </span>
           <span aria-hidden className="absolute inset-1.5 rounded-lg border" style={{ borderColor: `color-mix(in srgb, ${accentAlt} 45%, transparent)` }} />
