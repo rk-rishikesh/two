@@ -1,6 +1,6 @@
 'use client'
 
-import { Clapperboard } from 'lucide-react'
+import { Newspaper } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Sheet, useOverlays } from '@/components/overlays'
@@ -70,8 +70,8 @@ export function Overheard({ id, onClose }: { id: string; onClose: () => void }) 
       top={
         <div className="flex flex-col items-start gap-3">
           {plot && (
-            <button type="button" onClick={() => open({ kind: 'plots', id: plot.id })} className="flex min-h-11 w-full items-center gap-3 rounded-2xl bg-black/55 px-4 py-2 text-left leading-snug backdrop-blur-md">
-              <Clapperboard aria-hidden className="size-5 shrink-0 text-[#ffb53d]" />
+            <button type="button" onClick={() => open({ kind: 'paper', story: plot.id })} className="flex min-h-11 w-full items-center gap-3 rounded-2xl bg-black/55 px-4 py-2 text-left leading-snug backdrop-blur-md">
+              <Newspaper aria-hidden className="size-5 shrink-0 text-[#ffb53d]" />
               <span className="min-w-0 flex-1">
                 <span className="font-bold">{plot.title}.</span> <span className="text-white/75">Part {plot.chapters.findIndex((chapter) => chapter.id === id) + 1}</span>
               </span>

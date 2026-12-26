@@ -29,7 +29,7 @@ Everyone has a job, something they want and something that bothers them ([lib/li
 - **Everyday scenes.** When two residents meet, one of about 20 kinds of meeting is picked ([lib/life/meetings.ts](../lib/life/meetings.ts)): a row, a first meeting, a dare, bad advice, a mishap such as lost car keys after a party. The town never repeats one of its last seven kinds, and about a third of scenes get a random twist.
 - **Longer stories.** Romances, weddings, feuds, businesses, contests, parties and the morning after ([lib/life/plots.ts](../lib/life/plots.ts)). A model plans three chapters, a choice and two endings. The chapters are played out over the next days, then the paper lets users vote on the ending. If the paper has another question that day, chance decides.
 
-Up to three stories run at a time. The Storylines button on the map lists them, with their chapters so far. What an ending changes stays true: couples show on the map, and the people involved remember it in chats.
+Up to three stories run at a time. The paper has them under “The story so far”, with their chapters. What an ending changes stays true: couples show on the map, and the people involved remember it in chats.
 
 Only residents of 25 or older date, with at most 15 years between them. Nobody leaves town for good.
 

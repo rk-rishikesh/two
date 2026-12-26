@@ -7,17 +7,23 @@ import { useSpirits, useTown } from '@/lib/client/data'
 import { editionStore, useSeenStories } from '@/lib/client/stores'
 import { listOf } from '@/lib/list-of'
 import { useNow } from '@/lib/client/time'
-import { PLACES, townTime, type Plan } from '@/lib/town'
-import type { TownDto, TownSceneDto } from '@/lib/types'
+import { PLACES, sinceSix, townTime, type Plan } from '@/lib/town'
+import type { PlotDto, TownDto, TownSceneDto } from '@/lib/types'
 
-export const editionOf = ({ day, question }: NonNullable<TownDto['paper']>) => (question.decided === null ? day : `${day}, late edition`)
+type Printed = TownDto['paper'] | undefined
+const issueOf = (paper: Printed) => (!paper ? '' : paper.question.decided === null ? paper.day : `${paper.day}, late edition`)
+/** What there is to read: the issue, and the newest chapter of the stories in it. */
+export const editionOf = (paper: Printed, plots: PlotDto[]) => {
+  const latest = plots.flatMap(({ chapters }) => chapters).reduce<TownSceneDto | null>((last, chapter) => (last && `${last.day}${sinceSix(last.hour) + 10}` >= `${chapter.day}${sinceSix(chapter.hour) + 10}` ? last : chapter), null)
+  return `${issueOf(paper)}#${latest?.id ?? ''}`
+}
 
 export function PaperButton() {
   const { open } = useOverlays()
-  const paper = useTown().town?.paper
+  const { town, plots } = useTown()
   const read = editionStore.use()
-  if (!paper) return null
-  const fresh = read !== editionOf(paper)
+  if (!town?.paper && !plots.length) return null
+  const fresh = read !== editionOf(town?.paper, plots)
   return (
     <button
       type="button"
@@ -87,7 +93,7 @@ export function PaperCard({ talking }: { talking?: TownSceneDto }) {
   const paper = useTown().town?.paper
   const read = editionStore.use()
   if (expected) return <PlanCard plan={expected} promised />
-  if (!paper || read === editionOf(paper)) {
+  if (!paper || read.split('#')[0] === issueOf(paper)) {
     if (talking && !heard.includes(talking.id)) return <TalkCard scene={talking} />
     return other ? <PlanCard plan={other} promised={false} /> : null
   }

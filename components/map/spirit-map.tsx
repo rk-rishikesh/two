@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Chatter } from '@/components/town/chatter'
 import { CaseCard, CaseMark } from '@/components/town/case-card'
-import { PlotsButton } from '@/components/town/plots'
 import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
 import { SHEET } from '@/components/map/sheet'
@@ -173,7 +172,6 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       )}
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
         <PaperButton />
-        <PlotsButton />
         <ThinkingButton />
         <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Bring someone to town" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
           <UserRoundPlus aria-hidden className="size-5" />

@@ -147,7 +147,7 @@ test.describe('joining in', () => {
   })
 })
 
-test('a storyline can be followed from the map, and voted on', async ({ page }) => {
+test('a storyline can be followed in the paper, and voted on', async ({ page }) => {
   const state = await town(page)
   const chapter = { ...state.scenes[0], plot: 's' }
   state.scenes = [chapter]
@@ -158,8 +158,8 @@ test('a storyline can be followed from the map, and voted on', async ({ page }) 
   state.couples = [{ who: ['bee', 'omar'], state: 'married' }]
   state.paper!.question.plot = 's'
   await enter(page, '/')
-  await page.getByRole('button', { name: 'Storylines, something new happened' }).click()
-  const plots = page.getByRole('dialog', { name: 'Storylines' })
+  await page.getByRole('button', { name: 'Today’s paper, not read yet' }).click()
+  const plots = page.getByRole('dialog', { name: 'The Last Stop' })
   const torch = plots.getByRole('article', { name: 'The Good Torch' })
   await expect(torch).toContainText('Tonight, The Dome')
   await expect(plots.getByRole('article', { name: 'Two Yeses' })).toContainText('got married in the park')
@@ -167,9 +167,16 @@ test('a storyline can be followed from the map, and voted on', async ({ page }) 
   await torch.getByRole('button', { name: /Juno admitted to losing/ }).click()
   await expect(page.getByRole('dialog', { name: /^Overheard/ })).toContainText('Part 1')
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(1)
   await torch.getByRole('button', { name: 'Decide how it ends' }).click()
-  await expect(page.getByRole('dialog', { name: 'The Last Stop' }).getByRole('button', { name: 'Read the story behind today’s vote' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(plots.getByLabel('You decide')).toBeInViewport()
+  await plots.getByRole('button', { name: 'Read the story behind today’s vote' }).click()
+  await expect(torch).toBeInViewport()
+  // From a chapter back to its story: the same paper, not a second one on top.
+  await torch.getByRole('button', { name: /Juno admitted to losing/ }).click()
+  await page.getByRole('button', { name: /The Good Torch.*Part 1/ }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(torch).toBeInViewport()
   await plots.getByRole('button', { name: 'Close' }).click()
   await page.getByTestId('pin-bee').evaluate((element: HTMLElement) => element.click())
   await expect(page.getByTestId('peek-card')).toContainText('Married to Omar')

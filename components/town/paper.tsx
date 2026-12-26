@@ -1,13 +1,15 @@
 'use client'
 
-import { Check, Scissors } from 'lucide-react'
+import { Heart, Scissors } from 'lucide-react'
 import { motion } from 'motion/react'
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useOverlays } from '@/components/overlays'
 import { Desk } from '@/components/town/desk'
+import { Going, LATER, PARTS } from '@/components/town/going'
 import { editionOf } from '@/components/town/paper-button'
 import { whenOf } from '@/components/town/overheard'
+import { Plot } from '@/components/town/plot'
 import { isPrivate } from '@/components/ui/avatar'
 import { ApiFailure } from '@/lib/client/api'
 import { useSpirits, useTown } from '@/lib/client/data'
@@ -15,33 +17,43 @@ import { editionStore } from '@/lib/client/stores'
 import { useNow } from '@/lib/client/time'
 import { listOf } from '@/lib/list-of'
 import { eventOf, PLACES, sinceSix, townTime } from '@/lib/town'
-import type { TownDto, TownTableDto } from '@/lib/types'
+import type { PublicSpirit, TownDto } from '@/lib/types'
 
 type Edition = NonNullable<TownDto['paper']>
-export const LATER = { morning: 'This morning', day: 'This afternoon', evening: 'This evening', night: 'Tonight' } as const
 const standing = (warmth: number) => (warmth <= -4 ? 'Not speaking' : warmth < 1 ? 'Prickly' : warmth < 6 ? 'On good terms' : 'Thick as thieves')
 
-/** The Last Stop: what the residents did, printed every morning, and one thing the readers decide. */
-export function Paper({ onClose }: { onClose: () => void }) {
-  const { town, plans, scenes, tables, plots, promise } = useTown()
+/** The Last Stop: what the residents did, printed every morning, one thing the readers decide, and the stories that run for days. With `story`: open at that one. */
+export function Paper({ story, onClose }: { story?: string; onClose: () => void }) {
+  const { town, plans, scenes, tables, plots, couples, promise } = useTown()
   const spirits = useSpirits()
   const { open, toast } = useOverlays()
   const now = useNow()
   const { part } = townTime(new Date(now))
   const paper = town?.paper
-  const edition = paper && editionOf(paper)
+  const edition = editionOf(paper, plots)
   useEffect(() => {
-    if (edition) editionStore.set(edition)
+    editionStore.set(edition)
   }, [edition])
+  const page = useRef<HTMLDivElement>(null)
+  const turnTo = (id: string) => {
+    const part = page.current?.querySelector<HTMLElement>(`[data-part="${id}"]`)
+    part?.scrollIntoView({ block: 'center' })
+    part?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    if (story) turnTo(story)
+  }, [story])
 
   const person = (slug: string) => spirits.find((spirit) => spirit.slug === slug)
   const names = (slugs: string[]) => listOf(slugs.map((slug) => person(slug)?.name ?? slug))
-  const running = plots.filter(({ outcome }) => outcome === null).length
+  const leading = paper?.question.plot
+  // What is being voted on, what is still going on, how the others ended.
+  const stories = [...plots].sort((a, b) => Number(b.id === leading) - Number(a.id === leading) || Number(a.outcome !== null) - Number(b.outcome !== null))
   const together = plans.filter((plan) => plan.who.length > 1)
   const pictured = (paper?.question.about ?? []).flatMap((slug) => person(slug) ?? []).slice(0, 2)
   return (
-    <Desk label="The Last Stop" wide onClose={onClose}>
-      <div className="newsprint px-4 pt-5 pb-10 sm:px-8 lg:px-12 lg:pt-8">
+    <Desk label="The Last Stop" wide still={!!story} onClose={onClose}>
+      <div ref={page} className="newsprint px-4 pt-5 pb-10 sm:px-8 lg:px-12 lg:pt-8">
         <header className="text-center">
           <p className="font-head text-[clamp(2.75rem,10vw,6.5rem)] leading-[0.95] font-black tracking-tight">The Last Stop</p>
           {paper && (
@@ -72,35 +84,47 @@ export function Paper({ onClose }: { onClose: () => void }) {
                   </figure>
                 )}
                 <p className="mt-3 text-lg leading-relaxed first-letter:float-left first-letter:mt-1 first-letter:mr-2 first-letter:font-head first-letter:text-[3.6rem] first-letter:leading-[0.8] first-letter:font-black lg:text-xl lg:leading-relaxed">{paper.lead}</p>
-                {running > 0 && (
-                  <button type="button" onClick={() => open({ kind: 'plots', id: paper.question.plot ?? undefined })} className="mt-2 min-h-11 text-left text-lg font-bold italic underline decoration-1 underline-offset-4 hover:decoration-2">
-                    {paper.question.plot ? 'Read the story behind today’s vote' : running === 1 ? 'Follow the story everyone is talking about' : `Follow the ${running} stories everyone is talking about`}
+                {leading && plots.some(({ id }) => id === leading) && (
+                  <button type="button" onClick={() => turnTo(leading)} className="mt-2 min-h-11 text-left text-lg font-bold italic underline decoration-1 underline-offset-4 hover:decoration-2">
+                    Read the story behind today’s vote
                   </button>
                 )}
               </article>
               <Vote question={paper.question} nameOf={(slug) => person(slug)?.name ?? slug} />
             </div>
 
-            {paper.items.length > 0 && (
-              <div className="mt-8 grid border-t-4 border-double border-current pt-5 max-lg:divide-y max-lg:divide-black/30 lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-black/30">
-                {paper.items.map((item) => {
-                  const heard = scenes.find((scene) => scene.id === item.scene)
-                  return (
-                    <article key={item.title} className="max-lg:py-4 max-lg:first:pt-0 lg:px-6 lg:first:pl-0 lg:last:pr-0">
-                      <h3 className="font-head text-2xl leading-tight font-bold text-balance">{item.title}</h3>
-                      <p className="mt-1.5 text-[1.0625rem] leading-relaxed">{item.text}</p>
-                      {heard && (
-                        <button type="button" onClick={() => open({ kind: 'scene', id: heard.id })} className="min-h-11 font-bold italic underline decoration-1 underline-offset-4">
-                          Hear what was said
-                        </button>
-                      )}
-                    </article>
-                  )
-                })}
-              </div>
-            )}
           </>
         )}
+
+        {stories.length > 0 && (
+          <section aria-label="The story so far" className="mt-8 border-t-4 border-double border-current pt-4">
+            <h3 className="text-center font-head text-3xl font-black lg:text-4xl">The story so far</h3>
+            <div className={`mt-5 ${stories.length > 1 ? 'gap-7 lg:columns-2' : 'mx-auto max-w-2xl'}`}>
+              {stories.map((plot, index) => (
+                <Plot key={plot.id} plot={plot} index={index} onDecide={() => turnTo('vote')} />
+              ))}
+            </div>
+          </section>
+        )}
+
+          {paper && paper.items.length > 0 && (
+            <div className="mt-8 grid border-t-4 border-double border-current pt-5 max-lg:divide-y max-lg:divide-black/30 lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-black/30">
+              {paper.items.map((item) => {
+                const heard = scenes.find((scene) => scene.id === item.scene)
+                return (
+                  <article key={item.title} className="max-lg:py-4 max-lg:first:pt-0 lg:px-6 lg:first:pl-0 lg:last:pr-0">
+                    <h3 className="font-head text-2xl leading-tight font-bold text-balance">{item.title}</h3>
+                    <p className="mt-1.5 text-[1.0625rem] leading-relaxed">{item.text}</p>
+                    {heard && (
+                      <button type="button" onClick={() => open({ kind: 'scene', id: heard.id })} className="min-h-11 font-bold italic underline decoration-1 underline-offset-4">
+                        Hear what was said
+                      </button>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          )}
 
         <div className="mt-8 gap-10 lg:columns-2">
           {together.length > 0 && (
@@ -134,17 +158,21 @@ export function Paper({ onClose }: { onClose: () => void }) {
               ))}
             </Section>
           )}
-          {town && town.ties.length > 0 && (
+          {(couples.length > 0 || !!town?.ties.length) && (
             <Section title="Who is getting on">
-              {town.ties.slice(0, 8).map(({ who, warmth, note }) => (
+              {couples.map(({ who, state }) => (
+                <li key={who.join()} className="flex break-inside-avoid items-center gap-3 py-2.5 leading-snug">
+                  <Mugs who={who.flatMap((slug) => person(slug) ?? [])} />
+                  <p className="min-w-0 flex-1">
+                    <span className="block font-bold">{state === 'married' ? 'Married' : 'Together'}</span>
+                    {names(who)}
+                  </p>
+                  <Heart aria-hidden className="size-5 text-[#a8321f]" fill={state === 'married' ? 'currentColor' : 'none'} />
+                </li>
+              ))}
+              {town?.ties.slice(0, 8).map(({ who, warmth, note }) => (
                 <li key={who.join()} className="flex break-inside-avoid gap-3 py-2.5 leading-snug">
-                  <span className="flex gap-0.5">
-                    {who.flatMap((slug) => person(slug) ?? []).map((spirit) => (
-                      <span key={spirit.slug} className="relative h-12 w-10 overflow-hidden border border-black/40">
-                        <Image src={spirit.avatarUrl} unoptimized={isPrivate(spirit.avatarUrl)} alt="" fill sizes="48px" className="halftone object-cover" />
-                      </span>
-                    ))}
-                  </span>
+                  <Mugs who={who.flatMap((slug) => person(slug) ?? [])} />
                   <p className="min-w-0 flex-1">
                     <span className="block font-bold">{standing(warmth)}</span>
                     {note}
@@ -159,35 +187,15 @@ export function Paper({ onClose }: { onClose: () => void }) {
   )
 }
 
-export const PARTS = ['morning', 'day', 'evening', 'night'] as const
-
-/** Come along, or say so ahead of time. `when` is how many parts of the day away it is. */
-export function Going({ when, table, onGo, onPromise }: { when: number; table?: TownTableDto; onGo: () => void; onPromise: (going: boolean) => Promise<unknown> }) {
-  const [busy, setBusy] = useState(false)
-  if (when < 0 && !table?.open) return table?.went ? <span className="shrink-0 text-sm font-bold">You went</span> : null
-  if (when <= 0) {
-    return (
-      <button type="button" onClick={onGo} className="press press-dark shrink-0">
-        {table?.open ? 'Go back' : 'Go'}
-      </button>
-    )
-  }
-  const going = table !== undefined
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      aria-pressed={going}
-      onClick={() => {
-        setBusy(true)
-        void onPromise(!going).finally(() => setBusy(false))
-      }}
-      className="press flex shrink-0 items-center gap-1.5"
-    >
-      {going && <Check aria-hidden className="size-4" strokeWidth={3} />} I’ll be there
-    </button>
-  )
-}
+const Mugs = ({ who }: { who: PublicSpirit[] }) => (
+  <span className="flex gap-0.5">
+    {who.map((spirit) => (
+      <span key={spirit.slug} className="relative h-12 w-10 overflow-hidden border border-black/40">
+        <Image src={spirit.avatarUrl} unoptimized={isPrivate(spirit.avatarUrl)} alt="" fill sizes="48px" className="halftone object-cover" />
+      </span>
+    ))}
+  </span>
+)
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -216,7 +224,7 @@ function Vote({ question, nameOf }: { question: Edition['question']; nameOf: (sl
     }
   }
   return (
-    <section aria-label="You decide" className="slip relative self-start border-2 border-dashed border-black/55 p-5 lg:rotate-1">
+    <section aria-label="You decide" data-part="vote" tabIndex={-1} className="slip relative self-start border-2 border-dashed border-black/55 p-5 lg:rotate-1">
       <Scissors aria-hidden className="absolute -top-3 left-6 size-6 text-black/70" />
       <h3 className="font-head text-3xl leading-tight font-black">{decided === null ? 'You decide' : 'The town decided'}</h3>
       <p className="mt-2 text-lg leading-snug">{ask}</p>

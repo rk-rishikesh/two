@@ -10,7 +10,6 @@ import { PlaceStories } from '@/components/place-stories'
 import { Case } from '@/components/town/case'
 import { Paper } from '@/components/town/paper'
 import { Overheard } from '@/components/town/overheard'
-import { Plots } from '@/components/town/plots'
 import { Thinking } from '@/components/town/thinking'
 import { Table, type Seat } from '@/components/town/table'
 import { StoryViewer } from '@/components/story-viewer'
@@ -30,9 +29,8 @@ export type Overlay =
   | { kind: 'scene'; id: string }
   /** Sitting down with them. */
   | { kind: 'table'; seat: Seat }
-  | { kind: 'paper' }
-  /** The stories running through town. With `id`: that one first. */
-  | { kind: 'plots'; id?: string }
+  /** With `story`: open at that storyline. */
+  | { kind: 'paper'; story?: string }
   /** The Weekly Case. */
   | { kind: 'case' }
   /** Which model thought up what, and what it cost. */
@@ -64,7 +62,12 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
   const close = useCallback((id: number) => setStack((current) => current.filter((item) => item.id !== id)), [])
   const api = useMemo<Api>(
     () => ({
-      open: (overlay) => setStack((current) => [...current, { id: nextId++, overlay }]),
+      open: (overlay) =>
+        setStack((current) => {
+          // There is one paper. Turning to it from something it led to puts that away.
+          const paper = overlay.kind === 'paper' ? current.findIndex((item) => item.overlay.kind === 'paper') : -1
+          return paper < 0 ? [...current, { id: nextId++, overlay }] : [...current.slice(0, paper), { ...current[paper], overlay }]
+        }),
       toast: (message) => setToast({ id: nextId++, message }),
     }),
     [],
@@ -128,9 +131,7 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
     case 'table':
       return <Table seat={overlay.seat} onClose={onClose} />
     case 'paper':
-      return <Paper onClose={onClose} />
-    case 'plots':
-      return <Plots first={overlay.id} onClose={onClose} />
+      return <Paper story={overlay.story} onClose={onClose} />
     case 'case':
       return <Case onClose={onClose} />
     case 'thinking':

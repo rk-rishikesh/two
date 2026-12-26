@@ -9,7 +9,7 @@ import { isPrivate } from '@/components/ui/avatar'
 import type { PublicSpirit } from '@/lib/types'
 
 /** Something to read, lying on a table in town. Pressing the table puts it back. */
-export function Desk({ label, wide, onClose, children }: { label: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
+export function Desk({ label, wide, still, onClose, children }: { label: string; wide?: boolean; /** Already lying there, for when it opens somewhere further down. */ still?: boolean; onClose: () => void; children: ReactNode }) {
   return (
     <Dialog label={label} onClose={onClose} size="full" className="overflow-clip bg-ink">
       <Image src="/media/town/table.webp" alt="" fill loading="eager" sizes="100vw" className="object-cover object-left-top" />
@@ -18,7 +18,7 @@ export function Desk({ label, wide, onClose, children }: { label: string; wide?:
           <div aria-hidden onClick={onClose} className="absolute inset-0" />
           <motion.div
             className={`relative mx-auto ${wide ? 'max-w-[68rem]' : 'max-w-3xl'}`}
-            initial={{ y: 500, rotate: -7, opacity: 0 }}
+            initial={still ? false : { y: 500, rotate: -7, opacity: 0 }}
             animate={{ y: 0, rotate: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 210, damping: 26 }}
           >
@@ -31,7 +31,7 @@ export function Desk({ label, wide, onClose, children }: { label: string; wide?:
   )
 }
 
-export function PutAway({ onClose }: { onClose: () => void }) {
+function PutAway({ onClose }: { onClose: () => void }) {
   return (
     <button type="button" onClick={onClose} aria-label="Close" className="glass absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 z-10 grid size-11 place-items-center rounded-full lg:top-5 lg:right-5 lg:size-12">
       <X aria-hidden className="size-6" />
