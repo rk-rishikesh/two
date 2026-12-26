@@ -37,7 +37,7 @@ export const PLACES = {
   clock: { name: 'The Clock', district: 'CORNER', x: 517, y: 572, look: 'a small town square with an old iron street clock' },
   depot: { name: 'Bus Depot', district: 'CORNER', x: 655, y: 655, look: 'a small brick bus depot with an old double-decker night bus' },
   kitchen: { name: 'Walt’s Kitchen', district: 'CORNER', x: 300, y: 662, look: 'a small, tidy, old-fashioned kitchen in a terraced house' },
-  park: { name: 'Riverside Park', district: 'CORNER', x: 775, y: 745, look: 'a small riverside park with benches, old trees and a gravel path' },
+  park: { name: 'Riverside Park', district: 'CORNER', x: 775, y: 708, look: 'a small riverside park with benches, old trees and a gravel path' },
   cafe: { name: 'Second Cup', district: 'CORNER', x: 702, y: 532, look: 'a small, busy coffee shop with mismatched chairs and a fogged-up window' },
   gym: { name: 'The Shed', district: 'CORNER', x: 150, y: 560, look: 'a gritty little gym in an old wooden boat shed, with iron weights and one long mirror' },
   bowl: { name: 'The Bowl', district: 'CORNER', x: 985, y: 735, look: 'a concrete skate bowl painted with murals, at the edge of a park' },
@@ -49,7 +49,7 @@ export const PLACES = {
 export type PlaceId = keyof typeof PLACES
 export const PLACE_IDS = Object.keys(PLACES) as PlaceId[]
 /** Where the bus gave up (lib/story.ts): the red one in the painting. */
-export const LAST_STOP = { name: 'Last Stop', x: 640, y: 738 }
+export const LAST_STOP = { name: 'Last Stop', x: 628, y: 716 }
 
 /** `doing` finishes the sentence "Walt is…". */
 export type Doing = { place: PlaceId; doing: string }

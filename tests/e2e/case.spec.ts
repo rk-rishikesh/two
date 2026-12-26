@@ -4,7 +4,9 @@ import { api, enter, expect, test } from './fixtures'
 
 async function open(page: Page) {
   await enter(page, '/')
-  await page.getByTestId('case-card').getByRole('button').click()
+  // A phone may not show the place where it happened, so it has a card as well.
+  if (page.viewportSize()!.width < 1000) await page.getByTestId('case-card').getByRole('button').click()
+  else await page.getByTestId('case-mark').click()
   return page.getByRole('dialog', { name: 'The Weekly Case' })
 }
 

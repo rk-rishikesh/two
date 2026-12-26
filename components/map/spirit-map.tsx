@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Chatter } from '@/components/town/chatter'
 import { NewsButton } from '@/components/town/news-button'
-import { CaseButton, CaseCard } from '@/components/town/case-card'
+import { CaseButton, CaseCard, CaseMark } from '@/components/town/case-card'
 import { PlotsButton } from '@/components/town/plots'
 import { ThinkingButton } from '@/components/town/thinking'
 import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
@@ -16,7 +16,7 @@ import { Sky } from '@/components/map/sky'
 import { useOverlays } from '@/components/overlays'
 import { Avatar } from '@/components/ui/avatar'
 import { StatusLine, StreakBadge } from '@/components/ui/status'
-import { useBonds, useInbox, useSpirit, useSpirits, useStories, useTown } from '@/lib/client/data'
+import { useBonds, useInbox, useSpirit, useSpirits, useStories, useTown, useCase } from '@/lib/client/data'
 import { useSpark } from '@/lib/client/spark'
 import { tasteStore, useSeenStories } from '@/lib/client/stores'
 import { shortAge, useNow } from '@/lib/client/time'
@@ -60,6 +60,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
   /** What the middle of the screen is looking at, as a share of the sheet. */
   const middle = useRef({ x: 500 / SHEET.width, y: 485 / SHEET.height })
   const drag = useMouseDrag(frame)
+  const scene = useCase().data?.case?.place
   const spirit = spirits.find((item) => item.slug === picked)
 
   useLayoutEffect(() => {
@@ -136,6 +137,11 @@ export function SpiritMap({ children }: { children: ReactNode }) {
             </span>
             <span className="mt-1 rounded-md bg-you px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold whitespace-nowrap text-ink">Your bus</span>
           </p>
+          {scene && (
+            <div style={at(PLACES[scene])} className={`absolute z-[6] ${PLACES[scene].y > 700 ? '-translate-x-[calc(100%+2.75rem)]' : 'mt-9 -translate-x-1/2'}`}>
+              <CaseMark />
+            </div>
+          )}
           {zoom > 0 && talking.map((scene) => <Chatter key={scene.id} scene={scene} style={at(PLACES[scene.place])} onOpen={() => overlays.open({ kind: 'scene', id: scene.id })} />)}
           {PLACE_IDS.map((id) => {
             const here = people.filter((person) => person.now?.place === id)
@@ -172,6 +178,9 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         <NewsButton />
         <PlotsButton />
         <ThinkingButton />
+        <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Bring someone to town" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
+          <UserRoundPlus aria-hidden className="size-5" />
+        </button>
       </div>
       <div className="glass absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 flex flex-col rounded-full lg:top-5 lg:right-5">
         <button type="button" aria-label="Zoom in" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)} className="grid size-11 place-items-center disabled:opacity-35">
@@ -186,7 +195,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
 
       {/* A desktop shows one thing to do at a time, and the town behind it. */}
       {known.length > 0 && (
-        <div className={`${spirit ? 'hidden' : ''} absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-black/75 to-transparent pt-8 lg:right-auto lg:bottom-3 lg:left-2 lg:w-[23rem] lg:bg-none lg:[&>div~div]:hidden`}>
+        <div className={`${spirit ? 'hidden' : ''} absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] bg-gradient-to-t from-black/75 to-transparent pt-8 one-thing lg:right-auto lg:bg-none lg:pt-0`}>
           <CaseCard />
           {!expected && first?.now && (
             <Greet person={first} line={<><span className="font-bold">Start with {first.spirit.name}.</span> <span className="text-muted">At {PLACES[first.now.place].name}, {first.now.doing}.</span></>} testId="first-hello" onGo={goTo} />
@@ -297,25 +306,22 @@ function Greet({ person: { spirit }, line, testId, onGo }: { person: { spirit: P
   )
 }
 
-/** Everyone you could go and see, along the bottom of a phone. A desktop shows the whole town, so there it is only the way to add somebody. */
+/** Everyone you could go and see, along the bottom of a phone. A desktop shows the whole town instead. */
 function People({ people, onPick, onNew }: { people: { spirit: PublicSpirit }[]; onPick: (slug: string) => void; onNew: () => void }) {
   const { framesOf } = useStories()
   const seen = useSeenStories()
   return (
-    <ul aria-label="People in town" className="scroll-area flex gap-2.5 px-3 py-1.5">
+    <ul aria-label="People in town" className="scroll-area flex gap-2.5 px-3 py-1.5 lg:hidden">
       <li className="shrink-0">
-        <button type="button" onClick={onNew} aria-label="Bring someone to town" className="flex items-center gap-2.5 lg:glass lg:rounded-full lg:py-1.5 lg:pr-5 lg:pl-4">
-          <span className="grid size-[55px] place-items-center rounded-full border-2 border-dashed border-white/60 bg-black/50 lg:size-8 lg:border-0 lg:bg-transparent">
-            <UserRoundPlus aria-hidden className="size-6 lg:size-5" />
-          </span>
-          <span className="hidden text-sm font-semibold lg:block">Bring someone to town</span>
+        <button type="button" onClick={onNew} aria-label="Bring someone to town" className="grid size-[55px] place-items-center rounded-full border-2 border-dashed border-white/60 bg-black/50">
+          <UserRoundPlus aria-hidden className="size-6" />
         </button>
       </li>
       {people.map(({ spirit }) => {
         const latest = framesOf(spirit).at(-1)
         const fresh = latest?.at && !seen.includes(latest.id)
         return (
-          <li key={spirit.slug} className="shrink-0 lg:hidden">
+          <li key={spirit.slug} className="shrink-0">
             <button type="button" onClick={() => onPick(spirit.slug)} aria-label={`Find ${spirit.name}`} className="block">
               <span className="block shrink-0 rounded-full p-[2.5px]" style={{ background: fresh ? `linear-gradient(135deg, ${spirit.accent}, ${spirit.accentAlt})` : 'rgb(255 255 255 / 0.35)' }}>
                 <span className="block rounded-full border-2 border-ink">
