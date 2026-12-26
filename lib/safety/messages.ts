@@ -16,5 +16,5 @@ export const REFUSALS: Record<SafetyCategory, string> = {
 }
 
 export const REPLY_STOPPED = 'That reply crossed a line, so it was stopped before it reached you.'
-export const LOCKED_UNDERAGE = 'You told us you’re under 18, so this account is closed. Spirits.world is for adults only.'
+export const LOCKED_UNDERAGE = 'You told us you’re under 18, so this account is closed. Chats here are for adults only.'
 export const LOCKED_STRIKES = 'This account is closed for breaking the rule about minors.'

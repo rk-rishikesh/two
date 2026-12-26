@@ -45,8 +45,7 @@ test.describe('the API', () => {
     for (const path of ['/api/chat', '/api/matches', '/api/snap/generate', '/api/credits/checkout']) expect((await request.post(path, { data: {} })).status(), path).toBe(401)
   })
 
-  test('will not start one without the age check, or for a forged cookie', async ({ request }) => {
-    expect((await request.post('/api/session', { data: { ageConfirmed: false } })).status()).toBe(403)
+  test('does not take a forged cookie', async ({ request }) => {
     const forged = '00000000-0000-4000-8000-000000000000.bm90LWEtc2lnbmF0dXJl'
     expect((await request.get('/api/me', { headers: { cookie: `sw_session=${forged}` } })).status()).toBe(401)
   })

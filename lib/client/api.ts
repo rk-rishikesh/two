@@ -1,6 +1,7 @@
 'use client'
 
-import { ageStore, byokStore } from '@/lib/client/stores'
+import { confirmAdult } from '@/lib/client/age'
+import { adultStore, byokStore, enteredStore } from '@/lib/client/stores'
 import type { Taste } from '@/lib/taste'
 import type { ChatEvent, MeDto } from '@/lib/types'
 
@@ -42,7 +43,7 @@ let starting: Promise<MeDto> | null = null
 export function startSession(): Promise<MeDto> {
   starting ??= (async () => {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const response = await send('/api/session', 'POST', { ageConfirmed: ageStore.get() !== '', timezone }, {})
+    const response = await send('/api/session', 'POST', { ageConfirmed: adultStore.get() === 'yes', timezone }, {})
     if (!response.ok) throw await toFailure(response)
     return (await response.json()) as MeDto
   })().finally(() => {
@@ -67,15 +68,20 @@ export function saveTaste(taste: Taste): Promise<MeDto> {
   return saving
 }
 
+/** What only adults may do. lib/session.ts decides. This is for asking before the server has to refuse. */
+const ADULTS_ONLY = /^\/api\/(?:chat|matches|cards|snap\/generate|table(?:\/(?!going)[^/]+)?|people(?:\/[^/]+)?)$/
+
 /** Retries once behind a fresh session, so the first swipe never has to wait for sign-up. */
 async function request(path: string, method: string, body: unknown, options: { signal?: AbortSignal; keepalive?: boolean }) {
-  // Right after the age gate the guest is still being created. Asking sooner would only get a 401.
+  if (method === 'POST' && ADULTS_ONLY.test(path) && !(await confirmAdult(startSession))) throw new ApiFailure(403, 'age_required', 'Chats are for people who are 18 or over.')
+  // Right after they step into town the guest is still being created. Asking sooner would only get a 401.
   if (starting) await starting.catch(() => {})
   if (savingTaste && path !== '/api/taste') await savingTaste.catch(() => {})
   const response = await send(path, method, body, options)
   if (response.ok) return response
   const failure = await toFailure(response)
-  if (failure.code !== 'no_session' || ageStore.get() === '') throw failure
+  // The second one: this browser remembers their answer and the server does not.
+  if (failure.code !== 'age_required' && (failure.code !== 'no_session' || enteredStore.get() === '')) throw failure
   await startSession()
   const retried = await send(path, method, body, options)
   if (!retried.ok) throw await toFailure(retried)

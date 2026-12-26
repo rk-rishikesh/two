@@ -4,7 +4,7 @@ import { answer, receive } from '@/lib/chat'
 import { json, readBody, route } from '@/lib/http'
 import { bond, getInbox } from '@/lib/matches'
 import { enforceLimit, LIMITS } from '@/lib/rate-limit'
-import { requireUser } from '@/lib/session'
+import { requireAdult } from '@/lib/session'
 
 export const maxDuration = 60
 
@@ -12,7 +12,7 @@ const body = z.object({ slug: z.string().max(40), text: z.string().trim().min(1)
 
 /** Spark. With `text`, the first message goes out too and is answered into the inbox. */
 export const POST = route(async (request: Request) => {
-  const user = await requireUser()
+  const user = await requireAdult()
   const { slug, text } = await readBody(request, body)
   if (text) await enforceLimit(LIMITS.chat, user.id)
 

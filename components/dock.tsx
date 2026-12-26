@@ -49,7 +49,7 @@ export function Dock() {
           )
         })}
       </ul>
-      <p className="hidden px-3 pb-2 text-xs leading-relaxed text-muted lg:block">Everyone here is an AI character. 18+</p>
+      <p className="hidden px-3 pb-2 text-xs leading-relaxed text-muted lg:block">Everyone here is an AI character. Some parts are 18+.</p>
     </nav>
   )
 }

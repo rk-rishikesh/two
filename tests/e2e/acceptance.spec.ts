@@ -78,32 +78,58 @@ test.describe('renders as a mobile-first PWA', () => {
   })
 })
 
-test.describe('the age gate', () => {
-  test('comes first, takes one tap, and is remembered', async ({ page, context }) => {
+test.describe('coming in', () => {
+  test('starts with the town and not with a warning, and is remembered', async ({ page, context }) => {
     await page.goto('/')
-    const gate = page.getByRole('dialog')
-    await expect(gate).toContainText('18+')
+    const welcome = page.getByRole('dialog', { name: 'You just got off the last bus.' })
+    await expect(welcome).toContainText('Some parts are 18+')
+    await expect(welcome.getByRole('button')).toHaveText(['Skip', 'Step into town'])
     await expect(page.locator('.app-content')).toHaveAttribute('inert')
     expect(await context.cookies()).toEqual([])
 
-    const session = page.waitForResponse('**/api/session')
-    await gate.getByRole('button', { name: 'I’m 18+. Enter Spirits.world' }).click()
-    await session
-    await page.getByRole('button', { name: 'Skip' }).click()
-    await expect(gate).toHaveCount(0)
-    expect(await page.evaluate(() => Object.keys(localStorage).some((key) => /age/i.test(key)))).toBe(true)
-
+    const saved = page.waitForResponse('**/api/taste')
+    await welcome.getByRole('button', { name: 'Skip' }).click()
+    await saved
+    await expect(welcome).toHaveCount(0)
     await page.reload()
     await expect(page.getByTestId('pin-jonah')).toBeVisible()
-    await expect(gate).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
-  test('turns away anyone who says they are under 18', async ({ page, context }) => {
-    await page.goto('/')
-    await page.getByRole('button', { name: 'I’m under 18' }).click()
-    await expect(page.getByRole('dialog')).toContainText('Then this isn’t for you')
-    await expect(page.getByRole('button', { name: /Enter/ })).toHaveCount(0)
-    expect(await context.cookies()).toEqual([])
+  test('asks about age once, when they first say hi', async ({ page }) => {
+    await enter(page, '/discover', { asked: false })
+    const hi = page.getByRole('button', { name: /^Say hi to/ }).first()
+    const question = page.getByRole('dialog', { name: 'Are you 18 or over?' })
+    await hi.click()
+    await question.getByRole('button', { name: 'Not now' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await hi.click()
+    await question.getByRole('button', { name: 'Yes, I’m 18 or over' }).click()
+    await page.getByRole('dialog', { name: /^You’ve met/ }).getByRole('button', { name: 'Open chat' }).click()
+    await expect(page).toHaveURL(/\/inbox\//)
+    // The account knows now, and is not asked again.
+    expect((await api(page, '/api/matches', { slug: 'walt' })).status).toBeLessThan(300)
+  })
+})
+
+test.describe('someone under 18', () => {
+  test.use({ expectedErrors: [/403/] })
+  test('keeps the town and the case, and gets no chats', async ({ page }) => {
+    await enter(page, '/discover', { asked: false })
+    const hi = page.getByRole('button', { name: /^Say hi to/ }).first()
+    await hi.click()
+    await page.getByRole('button', { name: 'No, I’m under 18' }).click()
+    const closed = page.getByRole('dialog', { name: 'Chats stay closed for you' })
+    await closed.getByRole('button', { name: 'Back to town' }).click()
+    await page.reload()
+    await hi.click()
+    await expect(closed).toBeVisible()
+    await expect(page.getByRole('button', { name: /Yes/ })).toHaveCount(0)
+    // The server holds it too, whatever the page does.
+    for (const [path, body] of [['/api/matches', { slug: 'walt' }], ['/api/chat', { slug: 'walt', text: 'hi' }], ['/api/snap/generate', { slug: 'walt', vibe: 'smile' }], ['/api/table', { with: 'walt' }], ['/api/cards', { slug: 'selene', spread: 'daily' }], ['/api/people', { dna: {} }]] as const) {
+      expect(await api(page, path, body), path).toMatchObject({ status: 403, body: { error: { code: 'age_required' } } })
+    }
+    expect((await api(page, '/api/case')).status).toBe(200)
   })
 })
 

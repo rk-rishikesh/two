@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { AGE_KEY, BONDS_KEY, TASTE_KEY } from '@/lib/storage-keys'
+import { ADULT_KEY, BONDS_KEY, ENTERED_KEY, TASTE_KEY } from '@/lib/storage-keys'
 import { toTaste, type Taste } from '@/lib/taste'
 
 /** Small localStorage-backed stores. Private browsing can refuse storage, so memory is the fallback. */
@@ -60,8 +60,11 @@ const parseJson = (raw: string): unknown => {
   }
 }
 
-/** When the visitor said they were 18 or over. The inline script in the root layout reads it too. */
-export const ageStore = createStore<string>(AGE_KEY, '', (raw) => raw)
+/** When the visitor first stepped into town. The inline script in the root layout reads it too. */
+export const enteredStore = createStore<string>(ENTERED_KEY, '', (raw) => raw)
+
+/** What they said when they were asked whether they are 18 or over. Empty until then. The server has the last word. */
+export const adultStore = createStore<'' | 'yes' | 'no'>(ADULT_KEY, '', (raw) => (raw === 'yes' || raw === 'no' ? raw : ''))
 
 /** Onboarding answers. Null means they have not been asked yet. */
 export const tasteStore = createStore<Taste | null>(TASTE_KEY, null, (raw) => toTaste(parseJson(raw)))

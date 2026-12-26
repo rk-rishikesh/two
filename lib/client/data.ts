@@ -3,7 +3,7 @@
 import { createContext, use, useEffect } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { get, post } from '@/lib/client/api'
-import { ageStore, bondsStore, rememberBonds } from '@/lib/client/stores'
+import {  bondsStore, enteredStore, rememberBonds } from '@/lib/client/stores'
 import type { CasePage, InboxRow, IntroductionDto, MeDto, MessageDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
 
 export const SpiritsContext = createContext<readonly PublicSpirit[]>([])
@@ -25,10 +25,10 @@ export const threadKey = (slug: string) => `/api/matches/${slug}`
 
 export type Inbox = { rows: InboxRow[]; /** People somebody told them about. */ introductions: IntroductionDto[] }
 
-/** Nothing is fetched until the age gate has been passed. */
+/** Nothing is fetched until they have stepped into town. */
 const useGated = <T,>(key: string | null, options?: Parameters<typeof useSWR<T>>[2]) => {
-  const confirmed = ageStore.use() !== ''
-  return useSWR<T>(confirmed ? key : null, get, options)
+  const entered = enteredStore.use() !== ''
+  return useSWR<T>(entered ? key : null, get, options)
 }
 
 /** The people only this user has. SpiritsContext already includes them. */

@@ -2,14 +2,14 @@ import type { Metadata, Viewport } from 'next'
 import { Figtree } from 'next/font/google'
 import { AppShell } from '@/components/app-shell'
 import { getSpirits } from '@/lib/spirits'
-import { AGE_KEY, BONDS_KEY, TASTE_KEY } from '@/lib/storage-keys'
+import { ENTERED_KEY, BONDS_KEY, TASTE_KEY } from '@/lib/storage-keys'
 import './globals.css'
 
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
 
 export const metadata: Metadata = {
   title: { default: 'Spirits.world', template: '%s · Spirits.world' },
-  description: 'A small town of AI characters: friends, card readers and one small mystery a week. 18+ only.',
+  description: 'A small town of AI characters: friends, card readers and one small mystery a week. Some parts are 18+.',
   applicationName: 'Spirits.world',
   appleWebApp: { capable: true, title: 'Spirits.world', statusBarStyle: 'black-translucent' },
   formatDetection: { telephone: false },
@@ -24,8 +24,8 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 }
 
-/** Runs before the first paint, so a returning visitor never sees the gate or a card they already matched. */
-const beforePaint = `try{var d=document.documentElement.dataset;if(localStorage.getItem(${JSON.stringify(AGE_KEY)}))d.age='ok';if(localStorage.getItem(${JSON.stringify(BONDS_KEY)})||localStorage.getItem(${JSON.stringify(TASTE_KEY)}))d.returning=''}catch(e){}`
+/** Runs before the first paint, so a returning visitor never sees the welcome or a card they already matched. */
+const beforePaint = `try{var d=document.documentElement.dataset;if(localStorage.getItem(${JSON.stringify(ENTERED_KEY)})&&localStorage.getItem(${JSON.stringify(TASTE_KEY)}))d.entered='';if(localStorage.getItem(${JSON.stringify(BONDS_KEY)})||localStorage.getItem(${JSON.stringify(TASTE_KEY)}))d.returning=''}catch(e){}`
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const spirits = await getSpirits()

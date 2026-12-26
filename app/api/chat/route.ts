@@ -4,7 +4,7 @@ import { addMore, answer, receive, resume, type Turn } from '@/lib/chat'
 import { readBody, route } from '@/lib/http'
 import { byokSchema } from '@/lib/llm'
 import { enforceLimit, LIMITS } from '@/lib/rate-limit'
-import { requireUser } from '@/lib/session'
+import { requireAdult } from '@/lib/session'
 import type { ChatEvent } from '@/lib/types'
 
 /** The longest reply, plus the longest wait for a voice. */
@@ -23,7 +23,7 @@ const body = z.union([
  * error. Closing the tab does not cancel the reply; it waits in the inbox instead.
  */
 export const POST = route(async (request: Request) => {
-  const user = await requireUser()
+  const user = await requireAdult()
   const input = await readBody(request, body)
   await enforceLimit(LIMITS.chat, user.id)
   await enforceLimit(LIMITS.chatDaily, user.id)

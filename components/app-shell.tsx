@@ -3,12 +3,13 @@
 import { MotionConfig } from 'motion/react'
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { SWRConfig } from 'swr'
-import { AgeGate, LockedScreen } from '@/components/age-gate'
+import { AgeQuestion } from '@/components/age-question'
+import { LockedScreen } from '@/components/locked-screen'
 import { NewMessage } from '@/components/new-message'
 import { Onboarding } from '@/components/onboarding'
 import { OverlayProvider, useOverlayOpen } from '@/components/overlays'
 import { SpiritsContext, useMe, usePeople } from '@/lib/client/data'
-import { ageStore, tasteStore } from '@/lib/client/stores'
+import { enteredStore, tasteStore } from '@/lib/client/stores'
 import type { PublicSpirit } from '@/lib/types'
 
 export function AppShell({ spirits, children }: { spirits: PublicSpirit[]; children: ReactNode }) {
@@ -20,7 +21,7 @@ export function AppShell({ spirits, children }: { spirits: PublicSpirit[]; child
             <OverlayProvider>
               <AppContent>{children}</AppContent>
               <Onboarding />
-              <AgeGate />
+              <AgeQuestion />
               <LockedScreen />
             </OverlayProvider>
           </div>
@@ -38,14 +39,14 @@ function Town({ spirits, children }: { spirits: PublicSpirit[]; children: ReactN
 }
 
 function AppContent({ children }: { children: ReactNode }) {
-  const confirmed = ageStore.use() !== ''
+  const entered = enteredStore.use() !== ''
   const onboarded = tasteStore.use() !== null
   const covered = useOverlayOpen()
   const { data: me } = useMe()
   useKeyboardHeight()
   useServiceWorker()
   return (
-    <div className="app-content absolute inset-0 transition-[filter] duration-500" inert={!confirmed || !onboarded || covered || Boolean(me?.locked)}>
+    <div className="app-content absolute inset-0" inert={!entered || !onboarded || covered || Boolean(me?.locked)}>
       {children}
       <NewMessage />
     </div>

@@ -26,12 +26,10 @@ export const test = base.extend<{
   ],
 })
 
-/** Through the age gate, and past onboarding unless a test wants to see it. */
-export async function enter(page: Page, path = '/discover', { onboard = false } = {}) {
+/** Past onboarding unless a test wants to see it, and already asked about their age unless it wants to see that. */
+export async function enter(page: Page, path = '/discover', { onboard = false, asked = true } = {}) {
   await page.goto(path)
-  const session = page.waitForResponse('**/api/session')
-  await page.getByRole('button', { name: 'I’m 18+. Enter Spirits.world' }).click()
-  await session
+  if (asked) await page.evaluate(() => localStorage.setItem('sw.adult', 'yes'))
   if (onboard) return
   const saved = page.waitForResponse('**/api/taste')
   await page.getByRole('button', { name: 'Skip' }).click()

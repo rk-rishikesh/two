@@ -17,7 +17,7 @@ export function Deck() {
   const bonds = useBonds()
   const spark = useSpark()
   const taste = tasteStore.use()
-  // Null while the age gate or onboarding is still up.
+  // Null while onboarding is still up.
   const covered = useOverlayOpen() || taste === null
   const { introductions } = useInbox()
 

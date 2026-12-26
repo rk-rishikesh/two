@@ -2,7 +2,8 @@
 
 import { useCallback } from 'react'
 import { useOverlays } from '@/components/overlays'
-import { ApiFailure, post } from '@/lib/client/api'
+import { confirmAdult } from '@/lib/client/age'
+import { ApiFailure, post, startSession } from '@/lib/client/api'
 import { ME, threadKey, useRefresh } from '@/lib/client/data'
 import { settleBond, startBond } from '@/lib/client/stores'
 import type { ChatEvent, InboxRow } from '@/lib/types'
@@ -16,6 +17,7 @@ export function useSpark() {
 
   return useCallback(
     async (slug: string, text?: string) => {
+      if (!(await confirmAdult(startSession))) return
       navigator.vibrate?.(18)
       startBond(slug)
       open({ kind: 'bond', slug })

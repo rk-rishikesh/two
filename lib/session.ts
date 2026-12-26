@@ -42,7 +42,14 @@ export const lockMessage = (user: Pick<User, 'minorsStrikes'>) => (user.minorsSt
 
 export async function requireUser(): Promise<User> {
   const user = await findSessionUser()
-  if (!user) throw new ApiError(401, 'no_session', 'Confirm you’re 18 or over to come in.')
+  if (!user) throw new ApiError(401, 'no_session', 'Come into town first.')
   if (user.lockedAt) throw new ApiError(403, 'locked', lockMessage(user))
+  return user
+}
+
+/** For the parts that are 18+: private chats, sitting down with people, making them, and the pictures they send. */
+export async function requireAdult(): Promise<User> {
+  const user = await requireUser()
+  if (!user.ageConfirmedAt) throw new ApiError(403, 'age_required', 'Chats are for people who are 18 or over.')
   return user
 }

@@ -208,9 +208,7 @@
 @keyframes step { from { transform: translateY(1px) rotate(-1.5deg); } to { transform: translateY(-3px) rotate(1.5deg); } }
 
 /* Set by the inline script in <head>, before anything paints. */
-html[data-age="ok"] .age-gate { display: none; }
-/* "entered" means they just tapped through, so the gate still gets to fade out. */
-html:not([data-age]) .app-content { filter: blur(18px) brightness(0.55); }
+html[data-entered] .welcome { display: none; }
 /* Bonds and taste decide which card is on top, and only the browser knows them. */
 html[data-returning] .deck:not([data-ready]) { opacity: 0; }
 

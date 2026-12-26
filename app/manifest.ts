@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Spirits.world',
     short_name: 'Spirits',
-    description: 'A small town of AI characters: friends, card readers and one small mystery a week. 18+ only.',
+    description: 'A small town of AI characters: friends, card readers and one small mystery a week. Some parts are 18+.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

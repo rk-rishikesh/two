@@ -93,7 +93,7 @@ Both use their own database and never call a real model or a real bucket. `pnpm 
 - **Payments:** wire a real provider into `lib/payments.ts`. Checkout is off in production until you do.
 - **Email sign-in:** wire a mail provider into `sendCode` in `lib/auth.ts`. It is off in production until you do.
 - **Media:** without Hippius, new pictures are written to local disk, so more than one server needs it. Run `pnpm check:storage`, and keep a copy of `MEDIA_KEY`: without it the stored pictures cannot be opened.
-- **Age checks:** some places, including the UK and several US states, require more than a tap to confirm age. Get legal advice.
+- **Age checks:** anyone can look around town and play the case. Whoever starts a chat, sits down with people or asks for a picture is asked once if they are 18 or over, and the server holds them to it. Some places, including the UK and several US states, require more than a tap to confirm age. Get legal advice.
 - **Guests:** a closed guest account can come back by clearing its cookies.
 - **Proxy:** rate limits trust `x-forwarded-for`, so run behind a proxy that sets it.
 

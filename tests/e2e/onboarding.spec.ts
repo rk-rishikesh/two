@@ -43,7 +43,7 @@ test('changing it in your Profile follows the account', async ({ page }) => {
 test('the first thing you see is where you are, and that everyone is AI', async ({ page }) => {
   await enter(page, '/', { onboard: true })
   const arrival = page.getByRole('dialog', { name: 'You just got off the last bus.' })
-  await expect(arrival).toContainText('Everyone you’ll meet is an AI character')
+  await expect(arrival).toContainText('Everyone here is an AI character. Some parts are 18+.')
   await arrival.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // Someone to start with, and the way to them.

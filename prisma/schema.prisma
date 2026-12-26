@@ -112,7 +112,8 @@ model User {
   /// Cached balance. CreditTransaction is the ledger; both change in one transaction.
   credits        Int          @default(0)
   timezone       String?
-  ageConfirmedAt DateTime
+  /// When they said they are 18 or over. Null until they were asked, which is when they first want to chat.
+  ageConfirmedAt DateTime?
   /// Onboarding answers. Null gender: rather not say. Empty meets: everyone.
   gender         Gender?
   meets          Gender[]     @default([])

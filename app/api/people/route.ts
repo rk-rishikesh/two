@@ -4,7 +4,7 @@ import { json, readBody, route } from '@/lib/http'
 import { createPerson, getPeople, make } from '@/lib/people'
 import { bookArrival } from '@/lib/people/arrivals'
 import { clientAddress } from '@/lib/rate-limit'
-import { requireUser } from '@/lib/session'
+import { requireAdult, requireUser } from '@/lib/session'
 
 export const maxDuration = 180
 
@@ -17,7 +17,7 @@ export const GET = route(async () => {
 })
 
 export const POST = route(async (request: Request) => {
-  const user = await requireUser()
+  const user = await requireAdult()
   const { dna } = await readBody(request, z.object({ dna: z.unknown() }))
   const slug = await createPerson(user, dna, await clientAddress())
   after(() => make(slug))
