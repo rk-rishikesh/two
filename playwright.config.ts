@@ -31,6 +31,7 @@ export default defineConfig({
       PAYMENTS_MODE: 'stub',
       ANTSEED_GATEWAY: '',
       ANTSEED_API_KEY: '',
+      CHUTES_API_KEY: '',
       SNAP_IMAGE_MODELS: '',
     },
   },

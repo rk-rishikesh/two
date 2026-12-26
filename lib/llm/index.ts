@@ -1,10 +1,13 @@
 import 'server-only'
 import { streamCompletion } from './chat-completions'
 import { mockReply } from './mock'
+import type { Job } from './jobs'
 import { resolveProvider, type Byok } from './provider'
+import { startCall } from './usage'
 import { LlmError, type ChatRequest, type Target } from './types'
 
-export { modelsFor, type Job } from './jobs'
+export { forJob, modelsFor, type Job } from './jobs'
+export { thinkingAbout } from './usage'
 export { aiMode, byokSchema, type Byok } from './provider'
 export { LlmError } from './types'
 
@@ -34,7 +37,7 @@ function order(targets: Target[]): Target[] {
   return [...targets].sort((a, b) => cooldowns.get(cooldownKey(a))! - cooldowns.get(cooldownKey(b))!).slice(0, 2)
 }
 
-type Options = { byok?: Byok; models?: readonly string[]; /** Only these, and only where they cost nothing. */ free?: readonly string[]; mock: { slug: string; turn: number } | null }
+type Options = { byok?: Byok; /** What it is for. */ job?: Job; models?: readonly string[]; /** Only these, and only where they cost nothing. */ free?: readonly string[]; mock: { slug: string; turn: number } | null }
 
 /**
  * Streams visible text from the first model that answers. Once text has been yielded there is no
@@ -48,25 +51,34 @@ export async function* streamChat(request: ChatRequest, options: Options): Async
     return
   }
 
-  const targets = options.free ? ((await provider.freeRoutes?.(options.free)) ?? []) : await provider.routes(options.byok ? undefined : options.models)
+  const targets = options.free ? ((await provider.freeRoutes?.(options.free)) ?? []) : await provider.routes(options.byok ? undefined : options.models, options.job)
   if (!targets.length) {
     throw new LlmError('model_unavailable', 'None of the configured models has a seller within the price cap', true)
   }
 
   const startedAt = Date.now()
   let lastError: LlmError | undefined
-  for (const target of order(targets)) {
+  const ready = order(targets)
+  // The first choice may be resting after a failure. Then whoever answers is still a stand-in.
+  const skipped = targets.indexOf(ready[0])
+  for (const [attempt, target] of ready.entries()) {
     if (lastError && Date.now() - startedAt > GIVE_UP_MS) break
     let started = false
+    // A visitor's own key is theirs to count.
+    const call = options.byok ? null : await startCall({ job: options.job, target, request, attempt: attempt + skipped })
+    let outcome: LlmError['code'] | 'stopped' | undefined = 'stopped'
     try {
-      for await (const text of streamCompletion(target, request)) {
+      for await (const text of streamCompletion(target, request, call?.onUsage)) {
         started = true
+        call?.onText(text)
         yield text
       }
+      outcome = undefined
       cooldowns.delete(cooldownKey(target))
       return
     } catch (error) {
       if (!(error instanceof LlmError)) throw error
+      outcome = error.code
       if (!options.byok) console.warn(`[llm] ${target.model}: ${error.message}`)
       const rest = COOLDOWN_MS[error.code]
       if (rest && !error.fatal) {
@@ -74,6 +86,8 @@ export async function* streamChat(request: ChatRequest, options: Options): Async
       }
       if (started || error.fatal) throw error
       lastError = error
+    } finally {
+      await call?.end(outcome)
     }
   }
   throw lastError ?? new LlmError('unavailable', 'No model answered')

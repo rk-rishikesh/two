@@ -6,7 +6,7 @@ import { whereNow } from '@/lib/chat/whereto'
 import { db } from '@/lib/db'
 import { goOf, sceneOf, spotFrom } from '@/lib/dto'
 import type { Spirit } from '@/lib/generated/prisma/client'
-import { aiMode, complete, modelsFor } from '@/lib/llm'
+import { aiMode, complete, forJob } from '@/lib/llm'
 import { NARRATOR, type SpotId } from '@/lib/scene'
 
 /**
@@ -50,7 +50,7 @@ async function poseOf(name: string, lines: readonly { who: string; text: string 
       temperature: 0,
       signal: AbortSignal.timeout(8_000),
     },
-    { models: modelsFor('friendly') },
+    forJob('friendly'),
   ).catch(() => '')
   return POSE_IDS.find((id) => new RegExp(`\\b${id}\\b`, 'i').test(answer)) ?? (saysInBed(lines.map(({ text }) => text)) ? 'bed' : null)
 }
@@ -67,7 +67,7 @@ async function isCoatOff(name: string, lines: readonly { who: string; text: stri
       temperature: 0,
       signal: AbortSignal.timeout(5_000),
     },
-    { models: modelsFor('friendly') },
+    forJob('friendly'),
   ).catch(() => '')
   return /\boff\b/i.test(answer)
 }

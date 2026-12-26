@@ -22,7 +22,7 @@ export default defineConfig({
           include: ['tests/integration/**/*.test.ts'],
           globalSetup: './tests/helpers/database.mts',
           // Nothing here may reach a real gateway, whatever is in .env.
-          env: { DATABASE_URL: TEST_DATABASE_URL, DATABASE_POOL: '4', LLM_PROVIDER: 'mock', ANTSEED_GATEWAY: '', ANTSEED_API_KEY: '', SNAP_IMAGE_MODELS: '' },
+          env: { DATABASE_URL: TEST_DATABASE_URL, DATABASE_POOL: '4', LLM_PROVIDER: 'mock', ANTSEED_GATEWAY: '', ANTSEED_API_KEY: '', CHUTES_API_KEY: '', SNAP_IMAGE_MODELS: '' },
         },
       },
     ],

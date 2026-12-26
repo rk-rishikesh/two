@@ -1,0 +1,126 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { db } from '@/lib/db'
+import { aiMode, complete, forJob, thinkingAbout } from '@/lib/llm'
+import { checkChutes, CHUTES_JOBS } from '@/lib/llm/chutes'
+import { today } from '@/lib/llm/usage'
+import { townLives } from '@/lib/life'
+import { ask } from '@/lib/life/writer'
+import { bond } from '@/lib/matches'
+import { fakeChutes } from '../helpers/chutes'
+import { guest, say } from './helpers'
+
+const request = { messages: [{ role: 'user' as const, content: 'hello there' }], maxTokens: 500, temperature: 0 }
+const spent = async (scope: 'all' | 'town') => (await db.llmSpend.findUnique({ where: { day_scope: { day: today(), scope } } }))?.usd ?? 0
+
+beforeEach(async () => {
+  for (const method of ['warn', 'error', 'info'] as const) vi.spyOn(console, method).mockImplementation(() => {})
+  await db.llmSpend.deleteMany()
+  await db.llmCall.deleteMany()
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+describe('Chutes', () => {
+  it('answers a chat, with the key, without thinking out loud first', async () => {
+    const { asked, headers } = fakeChutes(() => 'Kettle is on.')
+    const user = await guest()
+    await bond(user, 'walt')
+    expect((await say(user, 'what are you cooking', { slug: 'walt' })).reply?.text).toBe('Kettle is on.')
+    expect(asked.at(-1)).toMatchObject({ model: CHUTES_JOBS.friendly[0], stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { thinking: false } })
+    expect(headers.at(-1)!.Authorization).toBe('Bearer test-key')
+  })
+  it('is off without a key, and on with nothing but one', () => {
+    fakeChutes(() => 'x')
+    expect([aiMode(), townLives()]).toEqual(['live', true])
+    vi.stubEnv('LLM_PROVIDER', '')
+    vi.stubEnv('ANTSEED_GATEWAY', '')
+    vi.stubEnv('ANTSEED_API_KEY', '')
+    expect([aiMode(), townLives()]).toEqual(['live', true])
+    vi.stubEnv('LLM_PROVIDER', 'chutes')
+    vi.stubEnv('CHUTES_API_KEY', '')
+    expect(aiMode()).toBe('off')
+  })
+  it('gives each job its own model', async () => {
+    const { asked } = fakeChutes(() => 'ok')
+    for (const job of ['life', 'mystery', 'look', 'safety'] as const) await complete(request, forJob(job))
+    expect(asked.map(({ model }) => model)).toEqual([CHUTES_JOBS.life[0], CHUTES_JOBS.mystery[0], CHUTES_JOBS.look[0], CHUTES_JOBS.safety[0]])
+  })
+  it('lets the operator pick who chats, and never who judges', async () => {
+    const { asked } = fakeChutes(() => 'ok')
+    vi.stubEnv('LLM_MODELS', CHUTES_JOBS.life[0])
+    await complete(request, forJob('friendly'))
+    await complete(request, forJob('safety'))
+    expect(asked.map(({ model }) => model)).toEqual([CHUTES_JOBS.life[0], CHUTES_JOBS.safety[0]])
+  })
+})
+
+describe('when a model is not there', () => {
+  it('carries on with the next one, and says so in the books', async () => {
+    fakeChutes(({ model }) => (model === CHUTES_JOBS.life[0] ? 503 : 'Morning.'))
+    expect(await thinkingAbout('scene:x', () => ask(request))).toBe('Morning.')
+    const calls = await db.llmCall.findMany({ where: { subject: 'scene:x' }, orderBy: { createdAt: 'asc' } })
+    expect(calls).toMatchObject([
+      { job: 'life', model: CHUTES_JOBS.life[0], attempt: 0, ok: false, error: 'unavailable', usd: 0 },
+      { job: 'life', model: CHUTES_JOBS.life[1], attempt: 1, ok: true, error: null, inputTokens: 1000, outputTokens: 500, usd: 0.002, isEstimate: false },
+    ])
+    expect(JSON.stringify(calls)).not.toMatch(/hello there|Morning/)
+  })
+  it('does not even ask for one that left the subnet', async () => {
+    const world = fakeChutes(() => 'ok')
+    world.gone = [CHUTES_JOBS.friendly[0]]
+    await complete(request, forJob('friendly'))
+    expect(world.asked.map(({ model }) => model)).toEqual([CHUTES_JOBS.friendly[1]])
+    await checkChutes()
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(CHUTES_JOBS.friendly[0]))
+  })
+  it('never sends a user’s words to hardware that is not confidential', async () => {
+    const world = fakeChutes(() => 'ok')
+    world.plain = [...CHUTES_JOBS.safety]
+    await expect(complete(request, forJob('safety'))).rejects.toMatchObject({ code: 'model_unavailable' })
+    vi.stubEnv('LLM_MODELS', CHUTES_JOBS.mystery[0])
+    await expect(complete(request, forJob('friendly'))).rejects.toMatchObject({ code: 'model_unavailable' })
+    expect(world.asked).toEqual([])
+  })
+  it('uses the usual names while the list cannot be read', async () => {
+    const world = fakeChutes(() => 'ok')
+    world.listDown = true
+    expect(await complete(request, forJob('friendly'))).toBe('ok')
+  })
+})
+
+describe('the daily limits', () => {
+  it('stop the town before it costs more, and leave the chats alone', async () => {
+    const { asked } = fakeChutes(() => 'ok')
+    // One call holds back at most $0.001 or so, and turns out to cost $0.002.
+    vi.stubEnv('TOWN_DAILY_USD', '0.0045')
+    for (let call = 0; call < 2; call++) await ask(request)
+    await expect(ask(request)).rejects.toMatchObject({ code: 'budget', fatal: true })
+    expect(asked).toHaveLength(2)
+    expect(await spent('town')).toBeCloseTo(0.004)
+    expect(await complete(request, forJob('friendly'))).toBe('ok')
+    expect(await spent('all')).toBeCloseTo(0.006)
+  })
+  it('hold when many ask at once', async () => {
+    const { asked } = fakeChutes(() => 'ok', null)
+    const one = (12 * 1 + 500 * 2) / 1_000_000
+    vi.stubEnv('CHUTES_DAILY_USD', String(one * 3.5))
+    const results = await Promise.allSettled(Array.from({ length: 10 }, () => complete(request, forJob('friendly'))))
+    expect(asked.length).toBeGreaterThanOrEqual(3)
+    expect(results.some(({ status }) => status === 'rejected')).toBe(true)
+    expect(await spent('all')).toBeLessThanOrEqual(one * 3.5)
+  })
+  it('read a typo as nothing at all, not as no limit', async () => {
+    const { asked } = fakeChutes(() => 'ok')
+    vi.stubEnv('CHUTES_DAILY_USD', 'five')
+    await expect(complete(request, forJob('friendly'))).rejects.toMatchObject({ code: 'budget' })
+    expect(asked).toEqual([])
+  })
+  it('do not count a call that was turned away', async () => {
+    fakeChutes(() => 429)
+    await expect(complete(request, forJob('friendly'))).rejects.toMatchObject({ code: 'rate_limited' })
+    expect(await spent('all')).toBeCloseTo(0)
+  })
+})

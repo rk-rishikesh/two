@@ -1,7 +1,7 @@
 import 'server-only'
 import { db } from '@/lib/db'
 import { env } from '@/lib/env'
-import { complete, modelsFor } from '@/lib/llm'
+import { complete, forJob } from '@/lib/llm'
 import { classify, type Context, type SafetyCategory } from './rules'
 
 export type Decision =
@@ -41,7 +41,7 @@ async function askClassifier(text: string, recent: readonly string[]): Promise<S
         signal: AbortSignal.timeout(9_000),
       },
       // Always the operator's model. A visitor's own key must not get to mark its own homework.
-      { models: env.safetyModel ? [env.safetyModel] : modelsFor('safety') },
+      { ...forJob('safety'), ...(env.safetyModel && { models: [env.safetyModel] }) },
     )
     return (LABEL.exec(answer.toUpperCase())?.[1] as SafetyCategory | 'SAFE' | undefined) ?? null
   } catch {

@@ -1,5 +1,6 @@
 import 'server-only'
 import { env } from '@/lib/env'
+import { CHUTES_JOBS } from './chutes'
 
 /**
  * Which models do which job, best first. Most lines are small talk, and a cheap model is good at
@@ -21,7 +22,7 @@ export const JOBS = {
   /** Looks at finished pictures, so only models that can see. */
   look: ['Gemma 4 31B it', 'Qwen3 VL 30B A3B Instruct', 'Claude Haiku 5.5'],
 } as const satisfies Record<string, readonly string[]>
-export type Job = keyof typeof JOBS
+export type Job = keyof typeof JOBS | 'life' | 'mystery'
 
 /**
  * Writes the residents' own lives, all day long. Only ever at sellers charging $0, each of which
@@ -33,8 +34,16 @@ export const LIFE = ['GLM 5.3 Flash', 'Gemma 4 31B it', 'DeepSeek V4 Flash', 'Ge
 /** The one that writes well enough to be asked again before anyone else is. */
 export const LIFE_FIRST = LIFE.slice(0, 1)
 
+/** What decides whether something may be shown. Never handed to a model somebody typed in for chatting. */
+const JUDGES: readonly Job[] = ['safety', 'look']
+
 /** Undefined when the operator chose the models or another provider, whose ids these are not. */
 export function modelsFor(job: Job): readonly string[] | undefined {
-  if (env.llmModels.length || (env.llmProvider && env.llmProvider !== 'antseed')) return undefined
-  return JOBS[job]
+  if (env.provider === 'chutes') return env.llmModels.length && !JUDGES.includes(job) ? env.llmModels : CHUTES_JOBS[job]
+  if (env.llmModels.length || (env.provider && env.provider !== 'antseed')) return undefined
+  // On Antseed the town only ever uses sellers who charge nothing, see `ask` in lib/life/writer.ts.
+  return job === 'life' || job === 'mystery' ? LIFE : JOBS[job]
 }
+
+/** For `complete`: the models, and the job they are doing. */
+export const forJob = (job: Job) => ({ job, models: modelsFor(job) })

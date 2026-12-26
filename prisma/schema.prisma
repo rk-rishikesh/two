@@ -603,3 +603,38 @@ model TownPlot {
 
   @@index([endedAt])
 }
+
+/// One call to a model: which one, how long, how much. Nothing of what was said, and no user.
+model LlmCall {
+  id           String   @id @default(uuid()) @db.Uuid
+  job          String
+  /// What it was for, such as "scene:<id>".
+  subject      String?
+  provider     String
+  model        String
+  /// 0 is the first choice. Anything higher stood in for one that failed.
+  attempt      Int
+  ok           Boolean
+  error        String?
+  firstMs      Int?
+  tookMs       Int
+  inputTokens  Int
+  outputTokens Int
+  /// Null when the price is not known.
+  usd          Float?
+  /// The provider did not say how many tokens it was.
+  isEstimate   Boolean
+  createdAt    DateTime @default(now())
+
+  @@index([subject])
+  @@index([createdAt])
+}
+
+/// Spent so far on a day (UTC), counted before each call so that a limit is a limit.
+model LlmSpend {
+  day   String
+  scope String
+  usd   Float
+
+  @@id([day, scope])
+}

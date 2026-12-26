@@ -1,7 +1,8 @@
 import 'server-only'
 import { z } from 'zod'
 import type { Spirit, TownScene } from '@/lib/generated/prisma/client'
-import { complete, LlmError } from '@/lib/llm'
+import { env } from '@/lib/env'
+import { complete, forJob, LlmError, type Job } from '@/lib/llm'
 import type { ChatRequest } from '@/lib/llm/types'
 import { LIFE, LIFE_FIRST } from '@/lib/llm/jobs'
 import { lifeLine } from '@/lib/life/lives'
@@ -47,12 +48,16 @@ const PATIENCE_MS = 20_000
 /**
  * Free sellers turn people away for a few seconds at a time. Nobody is waiting for any of this, so
  * the best writer is asked twice before the others get a go. `orNobody`: better nothing than theirs.
+ *
+ * On Chutes the town pays, out of its own daily limit (TOWN_DAILY_USD). When that is gone, nothing
+ * new happens until tomorrow, and everybody keeps to their routine.
  */
-export async function ask(request: Omit<ChatRequest, 'signal'>, { orNobody = false, within = 45_000 } = {}): Promise<string> {
+export async function ask(request: Omit<ChatRequest, 'signal'>, { orNobody = false, within = 45_000, job = 'life' as Job } = {}): Promise<string> {
+  if (env.provider === 'chutes') return complete({ ...request, signal: AbortSignal.timeout(within) }, forJob(job))
   for (const wait of [0, PATIENCE_MS]) {
     if (wait) await new Promise((resolve) => setTimeout(resolve, wait))
     try {
-      return await complete({ ...request, signal: AbortSignal.timeout(within) }, { free: LIFE_FIRST })
+      return await complete({ ...request, signal: AbortSignal.timeout(within) }, { job, free: LIFE_FIRST })
     } catch (error) {
       const isSlow = error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name)
       if (!(error instanceof LlmError || isSlow) || (wait && orNobody)) throw error
@@ -60,7 +65,7 @@ export async function ask(request: Omit<ChatRequest, 'signal'>, { orNobody = fal
       if (isSlow && !orNobody) break
     }
   }
-  return complete({ ...request, signal: AbortSignal.timeout(within) }, { free: LIFE })
+  return complete({ ...request, signal: AbortSignal.timeout(within) }, { job, free: LIFE })
 }
 
 /** Stricter than for a chat: anything the rules are not sure of is written again rather than looked into. */

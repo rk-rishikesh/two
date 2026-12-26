@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { aiMode, complete, modelsFor } from '@/lib/llm'
+import { aiMode, complete, forJob } from '@/lib/llm'
 import { moderate } from '@/lib/safety'
 import { isComeOn, isExplicit, mentionsMinor } from '@/lib/safety/rules'
 import { roleOf } from '@/lib/people/persona'
@@ -111,7 +111,7 @@ export async function write(subject: Subject): Promise<Written> {
           temperature: 1,
           signal: AbortSignal.timeout(60_000),
         },
-        { models: modelsFor('people') },
+        forJob('people'),
       )
       const found = /\{[^]*\}/.exec(answer)?.[0]
       const read = schema.safeParse(plain(JSON.parse(found ?? 'null')))

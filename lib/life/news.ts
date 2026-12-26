@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { thinkingAbout } from '@/lib/llm'
 import { db, isUniqueViolation } from '@/lib/db'
 import { ApiError } from '@/lib/http'
 import type { Prisma, TownScene } from '@/lib/generated/prisma/client'
@@ -150,7 +151,7 @@ export async function broadcast(clock: TownTime, now: Date, people: Person[]) {
     const part = hour < 12 ? 'morning' : hour < 18 ? 'day' : 'evening'
     const seen = earlier.flatMap((row) => partsOf(row).filter(({ kind }) => kind === 'story').map(({ title }) => title))
     const titles = new Map((await db.townPlot.findMany({ where: { id: { in: scenes.flatMap(({ plotId }) => plotId ?? []) } }, select: { id: true, title: true } })).map(({ id, title }) => [id, title]))
-    const parts = await write({ titles, scenes, seen, vote, people, time: { ...clock, hour, part } })
+    const parts = await thinkingAbout(`news:${slot.day}:${hour}`, () => write({ titles, scenes, seen, vote, people, time: { ...clock, hour, part } }))
     if (!parts) throw new Error('nobody wrote the news')
     await db.townBulletin.update({ where: { day_hour: slot }, data: { parts: parts as unknown as Prisma.InputJsonValue, ready: true } })
   } catch (error) {

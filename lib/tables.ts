@@ -12,7 +12,7 @@ import type { Spirit, TableLine, TownTable, User } from '@/lib/generated/prisma/
 import { ApiError } from '@/lib/http'
 import { plansOn } from '@/lib/life/plans'
 import { parse, PRONOUNS, tidy } from '@/lib/life/writer'
-import { aiMode, complete, modelsFor } from '@/lib/llm'
+import { aiMode, complete, forJob, thinkingAbout } from '@/lib/llm'
 import { FREE_MESSAGES } from '@/lib/pricing'
 import { enforceLimit, LIMITS } from '@/lib/rate-limit'
 import { moderate, recordViolation } from '@/lib/safety'
@@ -286,7 +286,7 @@ async function write(user: User, table: TownTable, cast: Spirit[], lines: AtTabl
     pressed,
   })
   for (let take = 0; take < TAKES; take++) {
-    const answer = await complete({ messages, maxTokens: 520, temperature: 0.9, signal: AbortSignal.timeout(WRITE_MS) }, { models: modelsFor('friendly') })
+    const answer = await thinkingAbout(`table:${table.id}`, () => complete({ messages, maxTokens: 520, temperature: 0.9, signal: AbortSignal.timeout(WRITE_MS) }, forJob('friendly')))
     const written = parse(shape, answer)
     const said = written?.lines.flatMap(({ who, text }) => {
       const person = cast.find(({ slug, name }) => [slug, name.toLowerCase()].includes(who.trim().toLowerCase()))

@@ -3,6 +3,9 @@ import { complete, LlmError, streamChat } from '@/lib/llm'
 import { createThinkFilter, streamCompletion } from '@/lib/llm/chat-completions'
 import type { ChatRequest } from '@/lib/llm/types'
 
+// The books are kept in the database, and have their own tests in integration/chutes.test.ts.
+vi.mock('@/lib/llm/usage', () => ({ startCall: async () => ({ onUsage() {}, onText() {}, end: async () => {} }), thinkingAbout: (_: string, work: () => unknown) => work() }))
+
 type Sent = { url: string; model: string; key: string | null; body: Record<string, unknown> }
 type Reply = Response | ((signal: AbortSignal) => Response)
 

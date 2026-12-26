@@ -1,6 +1,6 @@
 import 'server-only'
 import sharp from 'sharp'
-import { complete, modelsFor } from '@/lib/llm'
+import { complete, forJob } from '@/lib/llm'
 
 const RULES = `You are a safety classifier for pictures in a fiction app. Look at the picture and reply with the number printed in the strip at the bottom, then one label, like "4821 OK".
 
@@ -34,7 +34,7 @@ export async function isFit(picture: Uint8Array): Promise<boolean> {
       temperature: 0,
       signal: AbortSignal.timeout(25_000),
     },
-    { models: modelsFor('look') },
+    forJob('look'),
   ).catch(() => '')
   const fit = answer.includes(code) && /\bOK\b/.test(answer) && !/\b(?:EXPOSED|YOUNG|UNCLEAR)\b/.test(answer)
   if (!fit) console.warn('[picture] not shown:', answer.includes(code) ? (/\b(?:EXPOSED|YOUNG|UNCLEAR)\b/.exec(answer)?.[0] ?? 'no label') : 'nobody could look')

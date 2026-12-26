@@ -15,7 +15,7 @@ import { db, type Tx } from '@/lib/db'
 import { goOf, KINDS, sceneOf, spotFrom, toMessageDto, withSnap } from '@/lib/dto'
 import type { User } from '@/lib/generated/prisma/client'
 import { ApiError } from '@/lib/http'
-import { LlmError, modelsFor, streamChat, type Byok } from '@/lib/llm'
+import { forJob, LlmError, modelsFor, streamChat, type Byok } from '@/lib/llm'
 import { spotOf } from '@/lib/scene'
 import { isWithin, LIMITS } from '@/lib/rate-limit'
 import { moderate, recordViolation } from '@/lib/safety'
@@ -277,7 +277,7 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
         temperature: 0.95,
         signal: AbortSignal.timeout(REPLY_MS),
       },
-      { byok, models: moment ? modelsFor('friendlyMoment') : models, mock: { slug: spirit.slug, turn: turnCount - 1 } },
+      { byok, ...(moment ? forJob('friendlyMoment') : { job: 'friendly' as const, models }), mock: { slug: spirit.slug, turn: turnCount - 1 } },
     )
 
     const clauses = createClauseBuffer()

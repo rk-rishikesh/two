@@ -1,4 +1,4 @@
-import { LlmError, type ChatRequest, type Target } from './types'
+import { LlmError, type ChatRequest, type Target, type Usage } from './types'
 
 /**
  * Client for the chat-completions wire format that Antseed, OpenRouter, Together, RunPod and vLLM
@@ -92,13 +92,15 @@ async function post(target: Target, request: ChatRequest, signal: AbortSignal, t
       temperature: request.temperature,
       // Several of these models reason before they answer. That is seconds of silence in a chat,
       // and a small max_tokens can be spent entirely on it.
-      ...(thinking === 'off' ? { reasoning_effort: 'none' } : {}),
+      ...(thinking === 'off' ? (target.provider === 'chutes' ? { chat_template_kwargs: { thinking: false, enable_thinking: false } } : { reasoning_effort: 'none' }) : {}),
+      // What it really cost comes in the last event.
+      ...(target.provider === 'chutes' ? { stream_options: { include_usage: true } } : {}),
     }),
   })
 }
 
 /** Yields visible text only. Throws LlmError when nothing visible arrives. */
-export async function* streamCompletion(target: Target, request: ChatRequest): AsyncGenerator<string> {
+export async function* streamCompletion(target: Target, request: ChatRequest, onUsage?: (usage: Usage) => void): AsyncGenerator<string> {
   const controller = new AbortController()
   let timedOut = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -137,13 +139,16 @@ export async function* streamCompletion(target: Target, request: ChatRequest): A
         const data = line.slice(5).trim()
         if (!data || data === '[DONE]') continue
 
-        let event: { choices?: { delta?: { content?: string | null } }[]; error?: { code?: string } }
+        let event: { choices?: { delta?: { content?: string | null } }[]; error?: { code?: string }; usage?: { prompt_tokens?: number; completion_tokens?: number } | null }
         try {
           event = JSON.parse(data)
         } catch {
           continue
         }
         if (event.error) throw new LlmError('unavailable', `Stream failed (${event.error.code ?? 'unknown'})`)
+
+        // Some send a running total with every event, so the latest one counts.
+        if (event.usage) onUsage?.({ input: event.usage.prompt_tokens ?? 0, output: event.usage.completion_tokens ?? 0 })
 
         // reasoning_content is ignored on purpose, and does not reset the first-token clock.
         const content = event.choices?.[0]?.delta?.content

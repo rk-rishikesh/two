@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Spirit, User } from '@/lib/generated/prisma/client'
-import { complete, modelsFor } from '@/lib/llm'
+import { complete, forJob } from '@/lib/llm'
 import type { Camera } from '@/lib/picture-prompt'
 import type { SnapVibe } from '@/lib/pricing'
 import { moderate } from '@/lib/safety'
@@ -68,7 +68,7 @@ ${before.length ? `ALREADY POSTED, so do something different:\n${before.map((lin
       temperature: 1.1,
       signal: AbortSignal.timeout(20_000),
     },
-    { models: modelsFor('town') },
+    forJob('town'),
   )
   const found = /\{[^]*\}/.exec(answer.replaceAll('{look}', '[look]'))?.[0]
   if (!found) return null
@@ -112,7 +112,7 @@ You are posting a photo to your story that only one friend can see. Write its ca
       temperature: 0.9,
       signal: AbortSignal.timeout(12_000),
     },
-    { models: modelsFor('town') },
+    forJob('town'),
   )
   const caption = answer.split('\n')[0].replace(/^["“]|["”.]$/g, '').trim()
   if (!caption || caption.length > 110 || isExplicit(caption) || !(await moderate(caption)).ok) return null

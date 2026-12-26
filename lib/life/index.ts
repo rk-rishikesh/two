@@ -2,7 +2,7 @@ import 'server-only'
 import { db, isUniqueViolation } from '@/lib/db'
 import { env } from '@/lib/env'
 import type { Prisma } from '@/lib/generated/prisma/client'
-import { aiMode } from '@/lib/llm'
+import { aiMode, thinkingAbout } from '@/lib/llm'
 import { broadcast } from '@/lib/life/news'
 import { plansOn } from '@/lib/life/plans'
 import { pickMeeting, TWISTS, type Meeting } from '@/lib/life/meetings'
@@ -20,6 +20,8 @@ import { sinceSix, townTime, whereIs, type PlaceId, type TownTime } from '@/lib/
  * and reaches the others when their clock gets there.
  */
 const HOUR = 3_600_000
+/** Who did the thinking is kept for a month. */
+const BOOKS_KEPT_MS = 30 * 24 * HOUR
 const AWAKE_FOR_MS = 3 * 24 * HOUR
 /** A server that was off fills in this many hours, one meeting each. */
 const CATCH_UP = 8
@@ -33,7 +35,7 @@ const VOTE_MS = 2 * HOUR
 type Random = () => number
 type Clock = TownTime & { minute: number }
 
-export const townLives = () => env.townLife && aiMode() === 'live' && (env.llmProvider ?? 'antseed') === 'antseed'
+export const townLives = () => env.townLife && aiMode() === 'live' && ['antseed', 'chutes'].includes(env.provider ?? '')
 
 /** Whoever's day is furthest along, among people who were here lately. */
 async function clockOf(now: Date): Promise<Clock | null> {
@@ -85,6 +87,7 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
 
   await db.townBulletin.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
 
+  await db.llmCall.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - BOOKS_KEPT_MS) } } })
   await arrange(clock, random)
   let happened = 0
   if (await settle(clock, now, random)) happened++
@@ -180,7 +183,7 @@ async function play(cast: Present[], place: PlaceId, time: TownTime, seat: numbe
     ])
     const elsewhere = others.filter(({ who }) => !who.some((slug) => slugs.includes(slug))).map(({ happened }) => happened)
     const isGossip = turn.kind === 'gossip'
-    const scene = await writeScene({ cast, place, time, tie, pasts: pasts.map((past) => past.map(({ happened }) => happened)), turn: turn.text, romance: turn.romance, talk: isGossip ? elsewhere.slice(0, 4) : [], lately: isGossip ? [] : elsewhere.slice(0, 6) })
+    const scene = await thinkingAbout(`scene:${id}`, () => writeScene({ cast, place, time, tie, pasts: pasts.map((past) => past.map(({ happened }) => happened)), turn: turn.text, romance: turn.romance, talk: isGossip ? elsewhere.slice(0, 4) : [], lately: isGossip ? [] : elsewhere.slice(0, 6) }))
     if (!scene) throw new Error('nobody wrote it')
     const warmth = Math.max(-10, Math.min(10, (tie?.warmth ?? 2) + scene.feeling))
     // A story decides for itself when its people meet again.
@@ -219,7 +222,7 @@ async function print(clock: Clock, now: Date) {
   }
   try {
     const [people, plans, fork, plots] = await Promise.all([residents(), plansOn(clock.day), forkFor(clock.day), db.townPlot.findMany({ where: { id: { in: scenes.flatMap(({ plotId }) => plotId ?? []) } }, select: { id: true, title: true } })])
-    const paper = await writePaper({ scenes: scenes.reverse(), people, plans, time: clock, titles: new Map(plots.map(({ id, title }) => [id, title])) })
+    const paper = await thinkingAbout(`paper:${clock.day}`, () => writePaper({ scenes: scenes.reverse(), people, plans, time: clock, titles: new Map(plots.map(({ id, title }) => [id, title])) }))
     if (!paper) throw new Error('nobody wrote the paper')
     // Whatever else is going on, a story at its turning point is what everybody wants a say in.
     const question = fork && { question: fork.question, choices: fork.choices, about: fork.who.slice(0, 2), plotId: fork.id }

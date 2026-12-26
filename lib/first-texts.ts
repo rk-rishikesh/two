@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { standingOf } from '@/lib/friends'
 import { levelOf } from '@/lib/friendship'
 import type { Match, Spirit, User } from '@/lib/generated/prisma/client'
-import { aiMode, complete, modelsFor } from '@/lib/llm'
+import { aiMode, complete, forJob } from '@/lib/llm'
 import { isWithin, LIMITS } from '@/lib/rate-limit'
 import { moderate } from '@/lib/safety'
 import { isComeOn, mentionsMinor } from '@/lib/safety/rules'
@@ -136,7 +136,7 @@ async function write(match: Candidate, now: Date, random: () => number): Promise
         temperature: 0.95,
         signal: AbortSignal.timeout(30_000),
       },
-      { models: modelsFor('friendly') },
+      forJob('friendly'),
     )
     const text = tidyReply(answer, spirit.name)
     if (!text || text.length > MAX_CHARS || isNagging(text) || history.some((line) => line.role === 'spirit' && line.text === text)) continue

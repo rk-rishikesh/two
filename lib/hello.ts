@@ -4,7 +4,7 @@ import { openerFor, timeOnly } from '@/lib/chat/openers'
 import { buildMessages, tidyReply } from '@/lib/chat/prompt'
 import { senderOf } from '@/lib/friends'
 import type { Spirit, User } from '@/lib/generated/prisma/client'
-import { aiMode, complete, modelsFor } from '@/lib/llm'
+import { aiMode, complete, forJob } from '@/lib/llm'
 import { moderate } from '@/lib/safety'
 import { isComeOn, mentionsMinor } from '@/lib/safety/rules'
 import { lastTableWith } from '@/lib/tables'
@@ -43,7 +43,7 @@ async function write(user: User, spirit: Spirit): Promise<string | null> {
       temperature: 1,
       signal: AbortSignal.timeout(PATIENCE_MS),
     },
-    { models: modelsFor('friendly') },
+    forJob('friendly'),
   )
   const text = tidyReply(answer, spirit.name)
   if (!text || text.length > 260 || isComeOn(text) || mentionsMinor(text) || !(await moderate(text)).ok) return null

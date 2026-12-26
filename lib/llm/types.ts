@@ -12,10 +12,15 @@ export type ChatRequest = {
 
 /** One concrete thing to call: a model on a base URL. */
 export type Target = {
+  provider?: string
   baseUrl: string
   apiKey?: string
   model: string
+  /** USD per million tokens, where it is known. Known prices count towards the daily limits. */
+  price?: { input: number; output: number }
 }
+
+export type Usage = { input: number; output: number }
 
 export type LlmErrorCode =
   | 'not_configured'
