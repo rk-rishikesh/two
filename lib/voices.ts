@@ -1,35 +1,35 @@
 /** Everyone speaks with this model, in their intro and in chat. */
-export const VOICE_MODEL = 'tts-inworld-1-5-max'
+export const VOICE_MODEL = 'Kokoro-82M'
 
-/** Off for now: people are only heard in chats. On, the news is read out loud and cards on Discover have a voice button. */
+/** Off for now: people are only heard in chats. On, the news is read out loud and cards on the People page have a voice button. */
 export const VOICE_OUTSIDE_CHATS: boolean = false
 
 /** For people made in the app, who get one of these when they are made. */
 export const VOICE_BY_GENDER = {
-  WOMAN: ['Ashley', 'Olivia', 'Sarah', 'Luna', 'Priya', 'Elizabeth'],
-  MAN: ['Alex', 'Mark', 'Edward', 'Theodore', 'Ronald'],
-  NON_BINARY: ['Olivia', 'Theodore', 'Luna', 'Alex'],
+  WOMAN: ['af_alloy', 'af_aoede', 'af_jessica', 'af_river', 'bf_lily', 'bf_alice'],
+  MAN: ['am_echo', 'am_eric', 'am_liam', 'am_michael', 'bm_daniel'],
+  NON_BINARY: ['af_river', 'am_echo', 'af_alloy', 'am_liam'],
 } as const
 
 /**
- * Stock voices from the model's maker, never a copy of a real person's. There are fourteen, and
- * Pixie sounds too young for this town.
+ * Stock voices that come with the model, never a copy of a real person's. The first letter is the
+ * accent (a: American, b: British) and the second the kind of voice.
  */
 export const VOICES: Record<string, string> = {
-  jonah: 'Alex',
-  noor: 'Priya',
-  walt: 'Craig',
-  bee: 'Olivia',
-  selene: 'Elizabeth',
-  omar: 'Ronald',
-  juno: 'Sarah',
-  wren: 'Theodore',
-  mika: 'Sarah',
-  dev: 'Alex',
-  zuri: 'Olivia',
-  leo: 'Theodore',
-  kai: 'Mark',
-  amara: 'Ashley',
-  tess: 'Priya',
-  ash: 'Alex',
+  jonah: 'am_michael',
+  noor: 'bf_emma',
+  walt: 'bm_george',
+  bee: 'af_alloy',
+  selene: 'bf_isabella',
+  omar: 'bm_lewis',
+  juno: 'af_bella',
+  wren: 'am_echo',
+  mika: 'af_nova',
+  dev: 'am_puck',
+  zuri: 'af_kore',
+  leo: 'bm_fable',
+  kai: 'am_fenrir',
+  amara: 'af_heart',
+  tess: 'af_sarah',
+  ash: 'am_eric',
 }

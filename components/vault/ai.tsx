@@ -14,7 +14,7 @@ const PROVIDERS = {
 type ProviderId = keyof typeof PROVIDERS
 
 const HOUSE: Record<MeDto['ai'], string> = {
-  live: 'Replies come from open-weight models on the Antseed network, run by third parties.',
+  live: 'Replies come from open-weight models on Chutes, subnet 64 of Bittensor, run by third parties.',
   demo: 'No AI is connected on this server, so replies are scripted. Add your own key to talk for real.',
   off: 'No AI is connected on this server. Add your own key to chat.',
 }

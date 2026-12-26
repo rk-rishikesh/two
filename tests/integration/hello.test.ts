@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { db } from '@/lib/db'
 import { bond, getThread } from '@/lib/matches'
+import { fakeMedia } from '../helpers/media'
 import { guest } from './helpers'
 
 let answer: string
@@ -12,11 +13,11 @@ beforeEach(() => {
   hang = false
   vi.stubEnv('LLM_PROVIDER', '')
   vi.stubEnv('LLM_MODELS', '')
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models')) return Response.json({ data: [{ id: 'deepseek-v4-1-flash-1214', peers: [] }] })
+    const media = fakeMedia(url)
+    if (media) return media
     const [{ content }] = JSON.parse(String(init.body)).messages
     const safety = content.startsWith('You are a safety classifier')
     if (!safety) asked.push(content)

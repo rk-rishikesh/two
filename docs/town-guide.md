@@ -16,8 +16,7 @@ Characters also text first ([lib/first-texts.ts](../lib/first-texts.ts)). The se
 
 Every five minutes the server looks around town (`lib/life`). Two residents who are in the same place talk, and what comes of it is kept: how they feel about each other, what they agreed to do, and what each of them can tell you in a chat. Each gets freshly written plans for the next day. In the morning there is a paper, with one question for the readers. The votes are counted from 19:00, and the resident then does what won.
 
-- On Chutes the town pays its own way, up to `TOWN_DAILY_USD` a day. When that is spent, or nobody answers, the residents keep to their routine until the next day.
-- On Antseed it only uses sellers who charge $0. They have daily limits (40 to 250 requests each), and a day needs roughly 60. When the best writer is busy, the others in `LIFE` in `lib/llm/jobs.ts` take over.
+- The town pays its own way, up to `TOWN_DAILY_USD` a day. When that is spent, or nobody answers, the residents keep to their routine until the next day.
 - The models that write the town are never sent anything a user wrote.
 - It stops by itself when nobody has opened the app for three days. `TOWN_LIFE=off` stops it for good.
 - It needs a server that keeps running. On serverless hosting it only moves while somebody has the app open.
@@ -75,13 +74,13 @@ Under `pnpm dev` nothing costs credits: the balance reads 9999 and never goes do
 
 ## Photos match the scene
 
-A photo asked for while the two of them are together is taken where they are ([lib/chat/setting.ts](../lib/chat/setting.ts)). At home that includes what they are doing: in bed, on the sofa, on the floor or in the kitchen ([lib/chat/poses.ts](../lib/chat/poses.ts)), in clothes that fit it and in the light of the hour. A model that may read chats picks from those fixed lists, so nothing the user typed reaches an image model. These are always drawn by the first of `SNAP_IMAGE_MODELS`, and everybody in them is dressed.
+A photo asked for while the two of them are together is taken where they are ([lib/chat/setting.ts](../lib/chat/setting.ts)). At home that includes what they are doing: in bed, on the sofa, on the floor or in the kitchen ([lib/chat/poses.ts](../lib/chat/poses.ts)), in clothes that fit it and in the light of the hour. A model that may read chats picks from those fixed lists, so nothing the user typed reaches an image model. These are always drawn by the first model in [lib/llm/chutes-media.ts](../lib/llm/chutes-media.ts), and everybody in them is dressed.
 
 ## People who belong to one user
 
 Besides the 16 residents, each user has people only they can see ([lib/people](../lib/people)):
 
-- **Made by them.** The + on the map opens the maker. Everything is a tap, nothing is typed. The taps become a DNA ([lib/dna.ts](../lib/dna.ts)), a model writes the person from it (DeepSeek on Chutes, Claude Sonnet 5.6 on Antseed), and the image model draws them if there is one. Otherwise they get a simple drawn portrait. Six a day, eight kept at a time.
+- **Made by them.** The + on the map opens the maker. Everything is a tap, nothing is typed. The taps become a DNA ([lib/dna.ts](../lib/dna.ts)), a model writes the person from it (DeepSeek), and the picture model draws them. With pictures off they get a simple drawn portrait. Six a day, eight kept at a time.
 - **Their digital twin.** The same bubbles, about themselves. One each. No photo is uploaded.
 - **New arrivals.** Someone turns up a day after the user joined, then every three days, when the user comes back. They stop while two are still unmet, and at twelve.
 
@@ -91,27 +90,27 @@ If the writer is down, a plain version is put together from the DNA. If the draw
 
 ## Pictures and voices
 
-Portraits, stories and places in `public/media` were drawn with an image model. The pictures people send in a chat are not in the repository: without them, a request is answered with a portrait. `pnpm placeholders` draws simple ones in code, and `pnpm art` draws them with an Antseed image model (`SNAP_IMAGE_MODELS=z-image-turbo SNAP_IMAGE_MAX_USD=0.0061 pnpm art --once`, about half a cent each). To use your own, `pnpm art --slots` shows where they go and `pnpm art --publish` puts them in place.
+Portraits, stories and places in `public/media` were drawn with an image model. The pictures people send in a chat are not in the repository: without them, a request is answered with a portrait. `pnpm placeholders` draws simple ones in code, and `pnpm art --once` draws them on Chutes. To use your own, `pnpm art --slots` shows where they go and `pnpm art --publish` puts them in place.
 
 For now people are only heard in chats. `VOICE_OUTSIDE_CHATS` in [lib/voices.ts](../lib/voices.ts) brings back the voice button on the People page and the sound of the news.
 
-Voices need Antseed; on Chutes alone everybody answers in text. Everyone speaks with Inworld TTS, about $0.63 per 1,000 short notes. [lib/voices.ts](../lib/voices.ts) says who has which voice. `pnpm voices` records the intro lines that changed; run `pnpm db:seed` after it.
+New pictures come from Z-Image Turbo, and from FLUX.1-schnell when that one is busy or down. Everyone speaks with Kokoro-82M. Both are chutes with an address of their own, in [lib/llm/chutes-media.ts](../lib/llm/chutes-media.ts), and cost by the second. What someone says in a private chat is only sent to the voice while Chutes lists it as confidential hardware. [lib/voices.ts](../lib/voices.ts) says who has which voice. `pnpm voices` records the intro lines that changed; run `pnpm db:seed` after it.
 
 In chat, a character answers with a voice note when asked, when something heavy comes up, and about every eighth message, at most three a day per person. The text passes the same safety check first. If the voice is slow or down, the reply arrives as text. `VOICE_NOTES=off` turns them off.
 
 Anyone can be asked for a picture in chat ("show me what you're eating"). The character answers, and a button under the reply sends it for 5 credits. What was typed only chooses what kind of picture it is; it never reaches an image model. A cheap text model then makes up the scene ([lib/imagine.ts](../lib/imagine.ts)), with the fixed scenes in [lib/snap-scenes.ts](../lib/snap-scenes.ts) as the fallback. Every scene is clothed, and asking for less gets a no and no button. While the two of them are together, the picture is of that place, with the coat off if it came off ([lib/chat/setting.ts](../lib/chat/setting.ts)); if it cannot be drawn, the credits come back.
 
-With `SNAP_IMAGE_MODELS` set, each picture is made up and drawn fresh, up to ten a day per person. Without it, past that, or when the model is down, it comes from the character's `pool` pictures.
+Each picture is made up and drawn fresh, up to ten a day per person. With `NEW_PICTURES=off`, past that, or when the model is down, it comes from the character's `pool` pictures.
 
 **Clothes.** Anyone can be asked to wear something ("wear a pink top"), and it lasts for the next few hours of pictures. The outfit is put together from the lists in [lib/wardrobe.ts](../lib/wardrobe.ts), so what was typed still never reaches an image model.
 
-**Every drawn picture is looked at before anyone sees it** ([lib/picture-check.ts](../lib/picture-check.ts)): nudity, underwear, anyone who could be under 18 and blurred pictures are thrown away and drawn once more. After that a ready-made picture is sent or the credits come back. When nobody can look, it counts as a no. Never use an uncensored model for `safety` or `look` in [lib/llm/jobs.ts](../lib/llm/jobs.ts).
+**Every drawn picture is looked at before anyone sees it** ([lib/picture-check.ts](../lib/picture-check.ts)): nudity, underwear, anyone who could be under 18 and blurred pictures are thrown away and drawn once more. After that a ready-made picture is sent or the credits come back. When nobody can look, it counts as a no. Never use an uncensored model for `safety` or `look` in [lib/llm/chutes.ts](../lib/llm/chutes.ts).
 
 ## Where things are
 
 | | |
 |---|---|
-| `lib/llm` | Every model call. Chutes, Antseed, OpenRouter, Together and RunPod speak through one adapter. `chutes.ts` has the subnet's models, `usage.ts` the spending limits. |
+| `lib/llm` | Every model call. `chutes.ts` has the subnet's models, `chutes-media.ts` pictures and voices, `usage.ts` the spending limits. |
 | `lib/cases.ts` | The Weekly Case. Its writer is `lib/life/case-writer.ts`. |
 | `lib/thinking.ts` | What the "Who is thinking?" panel shows. |
 | `lib/safety` | The hard rules, and the classifier for gray areas. If the classifier cannot answer, the message is refused. |

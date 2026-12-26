@@ -36,18 +36,12 @@ export const env = {
     return Number(read('DATABASE_POOL')) || 10
   },
 
-  get antseedGateway() {
-    return read('ANTSEED_GATEWAY')
-  },
-  get antseedApiKey() {
-    return read('ANTSEED_API_KEY')
-  },
   /** What the operator wrote. `provider` is what comes of it. */
   get llmProvider() {
     return read('LLM_PROVIDER')?.toLowerCase()
   },
   get provider(): string | undefined {
-    return env.llmProvider ?? (env.antseedGateway || env.antseedApiKey ? 'antseed' : env.chutesApiKey ? 'chutes' : undefined)
+    return env.llmProvider ?? (env.chutesApiKey ? 'chutes' : undefined)
   },
   get chutesApiKey() {
     return read('CHUTES_API_KEY')
@@ -66,14 +60,6 @@ export const env = {
   get llmModels() {
     return list(read('LLM_MODELS') ?? '')
   },
-  /** Undefined means no cap. Zero means free sellers only. */
-  get llmMaxOutputPrice(): number | undefined {
-    const raw = read('LLM_MAX_OUTPUT_USD_PER_M')
-    if (raw === undefined) return undefined
-    const cap = Number(raw)
-    // A typo must not turn into "no limit".
-    return Number.isFinite(cap) && cap >= 0 ? cap : 0
-  },
   get safetyModel() {
     return read('SAFETY_MODEL')
   },
@@ -81,24 +67,17 @@ export const env = {
   get townLife(): boolean {
     return read('TOWN_LIFE')?.toLowerCase() !== 'off'
   },
-  /** On wherever Antseed is, unless turned off or only free sellers are allowed. */
+  /** Replies said out loud. On with Chutes, unless turned off. */
   get voiceNotes(): boolean {
-    if (read('VOICE_NOTES')?.toLowerCase() === 'off' || env.llmMaxOutputPrice === 0) return false
-    return !env.provider || env.provider === 'antseed'
+    return env.provider === 'chutes' && Boolean(env.chutesApiKey) && read('VOICE_NOTES')?.toLowerCase() !== 'off'
+  },
+  /** Pictures drawn for the moment. On with Chutes, unless turned off. Without them, people send the ones that come with the app. */
+  get newPictures(): boolean {
+    return env.provider === 'chutes' && Boolean(env.chutesApiKey) && read('NEW_PICTURES')?.toLowerCase() !== 'off'
   },
   get runpodEndpoint() {
     return read('RUNPOD_ENDPOINT_ID')
   },
-  /** Empty, the default, means requested snaps come from the curated set and no image model is called. */
-  get snapImageModels(): string[] {
-    return list(read('SNAP_IMAGE_MODELS') ?? '')
-  },
-  /** Most to pay for one generated snap. Zero, the default, means free sellers only. */
-  get snapImageMaxUsd(): number {
-    const cap = Number(read('SNAP_IMAGE_MAX_USD') ?? 0)
-    return Number.isFinite(cap) && cap >= 0 ? cap : 0
-  },
-
   get paymentsMode(): 'stub' | 'off' {
     const mode = read('PAYMENTS_MODE')?.toLowerCase()
     if (mode === 'stub') return 'stub'

@@ -8,7 +8,7 @@ A town of AI residents who live, argue and make plans all day, whether or not an
 
 All of Spirits.world was built during the 2026 Bittensor Global Hackathon, which opened on November 27, 2026. Work began on December 24, in a private repository. The first version had the town, its residents, chat, pictures and safety checks, and ran on another AI gateway.
 
-It then moved to this public repository, whose first commit is that version. Everything after it is in the history here: the Chutes (subnet 64) integration, model choices for each job, the spending limit, the usage panel, The Weekly Case and the desktop layout.
+It then moved to this public repository, whose first commit is that version. Everything after it is in the history here: the move to Chutes (subnet 64) for thinking, pictures and voices, model choices for each job, the spending limit, the usage panel, The Weekly Case and the desktop layout.
 
 ## Run it
 
@@ -22,7 +22,7 @@ pnpm setup:local    # fills in .env, starts Postgres, migrates, seeds
 Put a key from [chutes.ai](https://chutes.ai) in `.env` as `CHUTES_API_KEY`, then:
 
 ```bash
-pnpm check:models   # asks the live safety models the app's own questions, costs about a cent
+pnpm check:models   # tries the live models: safety, a picture and a voice, for a few cents at most
 pnpm dev            # http://localhost:3000
 ```
 
@@ -48,17 +48,19 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 | Writing the week's case | GLM 5.3, DeepSeek V4.1 Flash | only what the town made up |
 | Chats, scenes, questioning, new residents | DeepSeek V4.1 Flash, Gemma 4 31B (chats and questioning have Gemma 4 26B as a third) | may include a user's words |
 | Safety check | DeepSeek V4.1 Flash, Gemma 4 31B | may include a user's words |
+| Drawing pictures | Z-Image Turbo, FLUX.1-schnell | only what the app wrote, never a user's words |
 | Checking pictures | Gemma 4 31B, Qwen3.8 27B | the picture |
+| Voice notes | Kokoro-82M | the reply being said |
 
-- **At least two models for each job.** Models come and go on a subnet. One that fails rests for a while and the next one carries on. The live model list is read at start and every ten minutes.
+- **At least two models for each job, except voices.** Models come and go on a subnet. One that fails rests for a while and the next one carries on. Without a voice, the reply arrives as text. The live model list is read at start and every ten minutes.
 - **Confidential hardware for people's words.** Anything that may hold what a user wrote only goes to models Chutes lists as confidential compute (TEE). If none is available, the call is not made.
 - **A limit that holds.** `CHUTES_DAILY_USD` (default $5) covers everything, `TOWN_DAILY_USD` (default $1) the residents' own lives. The most a call could cost is taken out before it is made and the difference returned after, so parallel calls cannot pass the limit.
 - **Books without content.** One row per call: job, model, time, tokens, cost. Not what was said, and not who said it.
 - **Safety fails closed.** Fixed rules decide the clear cases. A model rules on the gray ones, and if it does not answer, the message is refused.
 
-**Not on the subnet:** drawing pictures and voices. The pictures that come with the app were drawn beforehand, and new ones need an image model on another gateway. Checking a picture before anyone sees it does run on Chutes.
+**Not made on the subnet:** the pictures and the short voice greetings that come with the app. They were made earlier on another gateway, and `pnpm art --redo` and `pnpm voices --redo` make them again on Chutes. A visitor may also connect a model key of their own, and then their chat replies come from there.
 
-The integration is in [lib/llm/chutes.ts](lib/llm/chutes.ts) (models and routing), [lib/llm/usage.ts](lib/llm/usage.ts) (limits and books), [lib/life/case-writer.ts](lib/life/case-writer.ts) and [lib/cases.ts](lib/cases.ts) (the case). [The pitch](docs/pitch.md) covers why this suits a subnet and where it goes next.
+The integration is in [lib/llm/chutes.ts](lib/llm/chutes.ts) (models and routing), [lib/llm/chutes-media.ts](lib/llm/chutes-media.ts) (pictures and voices), [lib/llm/usage.ts](lib/llm/usage.ts) (limits and books), [lib/life/case-writer.ts](lib/life/case-writer.ts) and [lib/cases.ts](lib/cases.ts) (the case). [The pitch](docs/pitch.md) covers why this suits a subnet and where it goes next.
 
 ## Test it
 

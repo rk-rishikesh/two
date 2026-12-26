@@ -8,6 +8,9 @@ import { whatsOn } from '@/lib/chat'
 import { FREE_MESSAGES } from '@/lib/pricing'
 import { join, meet, promise, speak } from '@/lib/tables'
 import { sinceSix, townTime, whereIs } from '@/lib/town'
+import { CHUTES_JOBS } from '@/lib/llm/chutes'
+import { forgetMedia } from '@/lib/llm/chutes-media'
+import { asVoice, fakeMedia } from '../helpers/media'
 import { guest, refusal, say } from './helpers'
 
 const sound = vi.hoisted(() => ({ on: false }))
@@ -33,7 +36,7 @@ let asked: Body[]
 let lines: string[]
 let plan: object | null
 let invitation: string | null
-let spoken: { voice: string; input: string }[]
+let spoken: { voice: string; text: string }[]
 let mute: boolean
 /** Nobody plans a story unless a test wants one. */
 let stories: boolean
@@ -44,7 +47,7 @@ let turn: object
 let heading: string
 let action: string
 
-/** A second of nothing, the way the voice seller sends it. */
+/** A second of nothing, the way the voice sends it. */
 const silence = () => {
   const wav = Buffer.alloc(44 + 48_000)
   wav.write('RIFF', 0, 'latin1')
@@ -62,7 +65,6 @@ const silence = () => {
   return wav
 }
 
-const free = (peerId: string) => ({ peerId, serviceId: 's', protocols: ['openai-chat-completions'], inputUsdPerMillion: 0, outputUsdPerMillion: 0 })
 const kindOf = (body: Body) => {
   const [{ content }] = body.messages
   return content.startsWith('You write what goes on') ? 'scene' : content.startsWith('You plan the storylines') ? 'plot' : content.startsWith('You write a scene in a small town') ? 'table' : content.startsWith('You decide what the residents') ? 'days' : content.startsWith('You are the editor') ? 'paper' : content.startsWith('You write the television news') ? 'news' : 'chat'
@@ -122,24 +124,18 @@ beforeEach(async () => {
   turn = {}
   table = [{ who: 'walt', text: 'Sit. She has my ladder.' }, { who: 'Juno', text: '*sighs* I have a ladder.' }]
   vi.stubEnv('VOICE_NOTES', '')
-  vi.stubEnv('LLM_PROVIDER', '')
+  vi.stubEnv('LLM_PROVIDER', 'chutes')
+  forgetMedia()
   vi.stubEnv('LLM_MODELS', '')
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models'))
-      return Response.json({
-        data: [
-          { id: 'glm-5.3-flash', peers: [{ ...free('paid'), outputUsdPerMillion: 0.4 }, { ...free('stakers'), freeTier: { base: { stakersOnly: true } } }, free('gift')] },
-          { id: 'deepseek-v4-1-flash-1214', peers: [] },
-        ],
-      })
-    if (url.endsWith('/audio/speech')) {
+    const media = fakeMedia(url, { voice: () => {
       if (mute) return new Response('busy', { status: 503 })
-      spoken.push(JSON.parse(String(init.body)))
-      return new Response(silence())
-    }
+      spoken.push(JSON.parse(String(init.body)).args)
+      return asVoice(silence())
+    } })
+    if (media) return media
     const body = JSON.parse(String(init.body)) as Body
     asked.push(body)
     return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: answerTo(body) } }] })}\n\n`)
@@ -158,7 +154,7 @@ describe('the town by itself', () => {
     expect(asked).toEqual([])
   })
 
-  it('has people meet, remember it and make the paper, only on sellers who charge nothing', async () => {
+  it('has people meet, remember it and make the paper, on the cheapest model', async () => {
     const user = await visitor()
     await live(NOW, still)
     await live(NOW, still)
@@ -167,7 +163,7 @@ describe('the town by itself', () => {
     expect(town.scenes[0].lines).toHaveLength(4)
     expect(town.ties[0].warmth).toBe(0)
     expect(town.paper?.headline).toBe('Ladder Still Missing')
-    expect(new Set(asked.map(({ model }) => model))).toEqual(new Set(['gift@s']))
+    expect(new Set(asked.map(({ model }) => model))).toEqual(new Set([CHUTES_JOBS.life[0]]))
     // Where they stood is where they were.
     const time = townTime(NOW, 'UTC')
     const plans = town.plans
@@ -307,7 +303,7 @@ describe('Channel Six', () => {
     expect(newsPrompts()).toHaveLength(1)
     expect(spoken).toHaveLength(5)
     // The words come from sellers who charge nothing.
-    expect(asked.find((body) => kindOf(body) === 'news')!.model).toBe('gift@s')
+    expect(asked.find((body) => kindOf(body) === 'news')!.model).toBe(CHUTES_JOBS.life[0])
   })
 
   it('has captions and pays for no voice while only chats are heard', async () => {

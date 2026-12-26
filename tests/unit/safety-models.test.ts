@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { SUPPORT_LINES } from '@/lib/safety/messages'
 import { CHUTES_JOBS, isPrivateJob } from '@/lib/llm/chutes'
-import { JOBS, type Job } from '@/lib/llm/jobs'
+import type { Job } from '@/lib/llm/types'
 
 it('never lets an uncensored model rule on safety or on pictures', () => {
-  for (const model of [...JOBS.safety, ...JOBS.look, ...Object.values(CHUTES_JOBS).flat()]) expect(model).not.toMatch(/uncensored|abliterated|unrestricted|heretic/i)
+  for (const model of Object.values(CHUTES_JOBS).flat()) expect(model).not.toMatch(/uncensored|abliterated|unrestricted|heretic/i)
 })
 it('always has somewhere to send people who need help', () => expect(SUPPORT_LINES.length).toBeGreaterThan(0))
 it('has two models for every job on Chutes, and only confidential ones where a user may have written something', () => {

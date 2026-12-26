@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { asksForVoice, asSpoken, wantsVoice } from '@/lib/chat/aloud'
 import type { Line } from '@/lib/chat/prompt'
 import { toMp3 } from '@/lib/llm/speech'
-import { VOICES } from '@/lib/voices'
+import { VOICE_BY_GENDER, VOICES } from '@/lib/voices'
 import { seedSpirits } from '../../prisma/spirits'
 import { wav } from '../helpers/wav'
 
@@ -34,10 +34,15 @@ it('drops what cannot be said', () => {
   expect(asSpoken('*leans in* Well, hello 😏❤️. That was **bold**.\n\nSit.')).toBe('Well, hello. That was bold. Sit.')
 })
 
+/** From the voice's own schema, December 2026. */
+const KOKORO = 'af_heart af_alloy af_aoede af_bella af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky am_adam am_echo am_eric am_fenrir am_liam am_michael am_onyx am_puck bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis'.split(' ')
+
 describe('voices', () => {
-  it('cover everyone, and leave out the one that sounds like a child', () => {
+  it('cover everyone, and are all ones the model has', () => {
     expect(Object.keys(VOICES).sort()).toEqual(seedSpirits.map(({ slug }) => slug).sort())
-    expect(Object.values(VOICES)).not.toContain('Pixie')
+    // English ones, for a grown woman or man.
+    for (const voice of [...Object.values(VOICES), ...Object.values(VOICE_BY_GENDER).flat()]) expect(KOKORO).toContain(voice)
+    expect(new Set(Object.values(VOICES)).size).toBe(seedSpirits.length)
   })
   it('are made small enough for a phone', async () => {
     const { audio, ms } = await toMp3(wav(2000))

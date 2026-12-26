@@ -1,10 +1,9 @@
 import { env } from '@/lib/env'
-import type { Job } from './jobs'
-import type { Target } from './types'
+import type { Job, Target } from './types'
 
 /**
- * Chutes, subnet 64 on Bittensor: open-weight models run by miners, spoken to over the same wire
- * format as everybody else. This file knows which model does which job there, what it costs, and
+ * Chutes, subnet 64 on Bittensor: open-weight models run by miners. Pictures and voices are in
+ * chutes-media.ts. This file knows which model does which job there, what it costs, and
  * whether it is there today.
  */
 export const CHUTES_URL = 'https://llm.chutes.ai/v1'

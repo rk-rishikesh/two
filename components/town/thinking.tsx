@@ -10,7 +10,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 const count = (value: number) => value.toLocaleString('en-US')
 /** These are small enough that two decimals would say nothing. */
 const dollars = (usd: number) => (usd === 0 ? '$0' : usd < 0.000001 ? '<$0.000001' : `$${usd.toFixed(usd >= 1 ? 2 : usd >= 0.01 ? 4 : 6)}`)
-const JOBS: Record<string, string> = { life: 'Town life', mystery: 'The Weekly Case', friendly: 'Conversation', friendlyMoment: 'Conversation', town: 'Town', people: 'New resident', safety: 'Safety check', look: 'Picture check' }
+const JOBS: Record<string, string> = { life: 'Town life', mystery: 'The Weekly Case', friendly: 'Conversation', friendlyMoment: 'Conversation', town: 'Town', people: 'New resident', safety: 'Safety check', look: 'Picture check', draw: 'New picture', voice: 'Voice note' }
 const WHY: Record<string, string> = { rate_limited: 'was too busy', unavailable: 'did not answer', model_unavailable: 'was not there', timeout: 'took too long', empty: 'said nothing', budget: 'was over the daily limit', stopped: 'was stopped' }
 const why = (error: string | null) => WHY[error ?? ''] ?? 'failed'
 
@@ -89,7 +89,7 @@ export function Thinking({ onClose }: { onClose: () => void }) {
                       {data.models.map(({ model, calls, failed, tookMs, tokens, usd }) => (
                         <tr key={model} className="border-b border-line">
                           <th scope="row" title={model} className="py-2.5 font-semibold">{short(model)}</th>
-                          {[count(calls), count(failed), calls > failed ? seconds(tookMs) : '–', count(tokens), dollars(usd)].map((value, index) => <td key={index} className="pl-4 text-right">{value}</td>)}
+                          {[count(calls), count(failed), calls > failed ? seconds(tookMs) : '–', tokens ? count(tokens) : '–', dollars(usd)].map((value, index) => <td key={index} className="pl-4 text-right">{value}</td>)}
                         </tr>
                       ))}
                     </tbody>
@@ -147,7 +147,7 @@ function Thought({ thought: { job, model, ok, error, stoodIn, tookMs, inputToken
         <span className="block"><span className="font-semibold">{short(model)}</span> {ok ? (stoodIn ? 'took over' : '') : why(error)}</span>
         <span className="text-muted tabular-nums">
           {JOBS[job] ?? 'Other'} · {new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · {seconds(tookMs)}
-          {ok && ` · ${count(inputTokens + outputTokens)} tokens${usd === null ? '' : ` · ${dollars(usd)}`}`}
+          {ok && `${inputTokens + outputTokens ? ` · ${count(inputTokens + outputTokens)} tokens` : ''}${usd === null ? '' : ` · ${dollars(usd)}`}`}
         </span>
       </p>
       {onOpen && <button type="button" onClick={onOpen} className="btn btn-quiet min-h-9 shrink-0 px-3 text-sm">Scene</button>}

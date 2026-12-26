@@ -2,8 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { env, isProduction } from '@/lib/env'
 import { chutesRoutes } from './chutes'
-import { antseedFreeRoutes, antseedRoutes, normalizeGateway } from './antseed'
-import { FRIENDLY, modelsFor, type Job } from './jobs'
+import { modelsFor, type Job } from './jobs'
 import { LlmError, type AiMode, type Target } from './types'
 
 /**
@@ -34,7 +33,7 @@ const hosts = {
 
 export type Provider =
   | { kind: 'mock' }
-  | { kind: 'http'; id: string; routes: (only?: readonly string[], job?: Job) => Promise<Target[]>; /** Only sellers charging nothing. */ freeRoutes?: (wanted: readonly string[]) => Promise<Target[]> }
+  | { kind: 'http'; id: string; routes: (only?: readonly string[], job?: Job) => Promise<Target[]> }
 
 const fixed = (id: string, baseUrl: string, apiKey: string | undefined, models: readonly string[]): Provider => ({
   kind: 'http',
@@ -51,23 +50,6 @@ export function resolveProvider(byok?: Byok): Provider {
   const wanted = env.llmModels
   const chosen = env.provider
   switch (chosen) {
-    case 'antseed': {
-      const url = normalizeGateway(env.antseedGateway ?? 'http://localhost:8379/v1')
-      const apiKey = env.antseedApiKey
-      const models = wanted.length ? wanted : FRIENDLY
-      return {
-        kind: 'http',
-        id: 'antseed',
-        routes: async (only) =>
-          (await antseedRoutes({ url, apiKey, wanted: only ?? models, maxOutputPrice: env.llmMaxOutputPrice })).map((model) => ({
-            provider: 'antseed',
-            baseUrl: url,
-            apiKey,
-            model,
-          })),
-        freeRoutes: async (free) => (await antseedFreeRoutes({ url, apiKey, wanted: free })).map((model) => ({ provider: 'antseed', baseUrl: url, apiKey, model })),
-      }
-    }
     case 'chutes':
       if (!env.chutesApiKey) throw new LlmError('not_configured', 'LLM_PROVIDER=chutes also needs CHUTES_API_KEY', true)
       return { kind: 'http', id: 'chutes', routes: (only, job) => chutesRoutes(only ?? modelsFor(job ?? 'friendly')!, job) }
@@ -83,7 +65,7 @@ export function resolveProvider(byok?: Byok): Provider {
       return { kind: 'mock' }
     case undefined:
       if (!isProduction) return { kind: 'mock' }
-      throw new LlmError('not_configured', 'No AI provider is configured. Set CHUTES_API_KEY, or ANTSEED_GATEWAY and ANTSEED_API_KEY.', true)
+      throw new LlmError('not_configured', 'No AI provider is configured. Set CHUTES_API_KEY.', true)
     default:
       throw new LlmError('not_configured', `Unknown LLM_PROVIDER "${chosen}"`, true)
   }

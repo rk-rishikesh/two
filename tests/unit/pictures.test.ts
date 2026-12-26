@@ -2,7 +2,7 @@ import { dressedIn, posed, POSE_IDS, POSES, saysInBed } from '@/lib/chat/poses'
 import { describe, expect, it } from 'vitest'
 import { pictureAsked } from '@/lib/chat/pictures'
 import type { Line } from '@/lib/chat/prompt'
-import { promptFor, withoutCoat } from '@/lib/picture-prompt'
+import { CAMERAS, phonePhoto, promptFor, withoutCoat, type Camera } from '@/lib/picture-prompt'
 import { SNAP_VIBES } from '@/lib/pricing'
 import { POOL, sceneFor } from '@/lib/snap-scenes'
 import { seedSpirits } from '@/prisma/spirits'
@@ -113,5 +113,18 @@ describe('a pose', () => {
   it('changes only the clothes', () => {
     expect(dressedIn('a woman with curls, wearing a coat over a hoodie', 'a sleep top')).toBe('a woman with curls, wearing a sleep top')
     expect(dressedIn('a man with a beard', 'a sleep top')).toBe('a man with a beard, wearing a sleep top')
+  })
+})
+
+describe('a prompt for a phone photo', () => {
+  it('fits what the picture model reads, and always says they are grown up and dressed', () => {
+    const scene = '{look}, a small easy smile, sitting at a corner table with a chipped mug, rain on the window and a neon sign glowing behind, a paperback face down beside the plate. The place is a small late-night ramen kitchen with steamed-up windows, a worn wooden counter and red stools. They wear long dark jeans'
+    for (const { look } of seedSpirits)
+      for (const camera of Object.keys(CAMERAS) as Camera[]) {
+        const prompt = phonePhoto(scene, look, camera)
+        expect(prompt.length).toBeLessThanOrEqual(1200)
+        expect(prompt).toMatch(/clearly over thirty|grown adult of about 2[69] /)
+        expect(prompt).toContain('fully dressed in exactly the clothes described')
+      }
   })
 })

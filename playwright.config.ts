@@ -29,10 +29,7 @@ export default defineConfig({
       SESSION_SECRET: 'only-for-tests-only-for-tests',
       LLM_PROVIDER: 'mock',
       PAYMENTS_MODE: 'stub',
-      ANTSEED_GATEWAY: '',
-      ANTSEED_API_KEY: '',
       CHUTES_API_KEY: '',
-      SNAP_IMAGE_MODELS: '',
     },
   },
 })

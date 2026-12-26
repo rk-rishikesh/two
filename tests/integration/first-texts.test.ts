@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { textFirst } from '@/lib/first-texts'
 import type { User } from '@/lib/generated/prisma/client'
 import { bond, getThread } from '@/lib/matches'
+import { fakeMedia } from '../helpers/media'
 import { guest, rowOf, say } from './helpers'
 
 const HOUR = 3_600_000
@@ -23,11 +24,11 @@ beforeEach(async () => {
   duringWrite = async () => {}
   vi.stubEnv('LLM_PROVIDER', 'mock')
   vi.stubEnv('LLM_MODELS', '')
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models')) return Response.json({ data: ['deepseek-v4-1-flash-1214', 'deepseek-v4-1-flash-uncensored'].map((id) => ({ id, peers: [] })) })
+    const media = fakeMedia(url)
+    if (media) return media
     const body = String(init.body)
     const safety = JSON.parse(body).messages[0].content.startsWith('You are a safety classifier')
     if (!safety) {

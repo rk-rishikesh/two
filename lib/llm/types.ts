@@ -1,3 +1,10 @@
+/**
+ * What a call is for. `friendlyMoment` is one of the few messages people remember, `town` plans what
+ * people post, `people` writes a whole person, `look` checks finished pictures, `life` is the
+ * residents' own days and `mystery` is the week's case.
+ */
+export type Job = 'friendly' | 'friendlyMoment' | 'town' | 'people' | 'safety' | 'look' | 'life' | 'mystery'
+
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string }
 
 /** Something to look at, for the models that can. */

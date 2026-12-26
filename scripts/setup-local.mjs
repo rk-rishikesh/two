@@ -28,4 +28,4 @@ if ((env.DATABASE_URL || LOCAL_DATABASE) === LOCAL_DATABASE) run('docker', 'comp
 run('npx', 'prisma', 'migrate', 'deploy')
 run('npx', 'prisma', 'db', 'seed')
 
-console.log(`\nReady. Start it with: pnpm dev${env.CHUTES_API_KEY || env.ANTSEED_API_KEY ? '' : '\nReplies are scripted until CHUTES_API_KEY is in .env.'}`)
+console.log(`\nReady. Start it with: pnpm dev${env.CHUTES_API_KEY ? '' : '\nReplies are scripted until CHUTES_API_KEY is in .env.'}`)

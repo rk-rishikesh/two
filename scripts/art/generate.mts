@@ -1,5 +1,5 @@
 /**
- * Replaces the placeholder pictures with real ones, drawn by an Antseed image model or by you.
+ * Replaces the placeholder pictures with real ones, drawn on Chutes or by you.
  *
  *   pnpm art                    draws what is missing, then writes every file the app uses
  *   pnpm art walt teaser      only those
@@ -11,13 +11,12 @@
  * They always win, and nothing here ever writes to that folder. `pnpm art --slots` makes the folders
  * and lists what is in them. Any size works; tall is best.
  *
- * Only sellers charging $0 are used unless SNAP_IMAGE_MAX_USD says otherwise. Every take is kept in
- * .art/ (not committed), so changing `pick` in shots.mts costs nothing.
+ * Needs CHUTES_API_KEY. A picture costs well under a cent. Every take is kept in .art/ (not committed), so changing `pick` in shots.mts costs nothing.
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { FREE_IMAGE_MODELS, generateImage, TALL, type ImageGateway } from '../../lib/llm/images'
+import { generateImage, TALL, type Size } from '../../lib/llm/chutes-media'
 import { phonePhoto, promptFor } from '../../lib/picture-prompt'
 import { faceCrop, toSnapImages } from '../../lib/snap-format'
 import { seedSpirits } from '../../prisma/spirits'
@@ -40,12 +39,6 @@ const slugs = seedSpirits.map(({ slug }) => slug)
 const wantedSlugs = slugs.filter((slug) => !args.some((arg) => slugs.includes(arg)) || args.includes(slug))
 const wantedShots = SHOT_NAMES.filter((name) => !args.some((arg) => SHOT_NAMES.includes(arg as ShotName)) || args.includes(name))
 
-const gateway: ImageGateway = {
-  url: process.env.ANTSEED_GATEWAY ?? 'http://localhost:8379/v1',
-  apiKey: process.env.ANTSEED_API_KEY,
-  models: process.env.SNAP_IMAGE_MODELS ? process.env.SNAP_IMAGE_MODELS.split(',') : FREE_IMAGE_MODELS.slice(0, 1),
-  maxUsd: Number(process.env.SNAP_IMAGE_MAX_USD || 0),
-}
 const takeFile = (slug: string, shot: ShotName, take: number) => path.join(ROOT, '.art', slug, `${shot}-${take}.png`)
 
 /** Pictures made somewhere else, by hand or with another tool. */
@@ -60,17 +53,16 @@ async function listSlots() {
   }
 }
 
-/** Free sellers draw one at a time. Paid ones take a few. */
-const WORKERS = gateway.maxUsd > 0 ? 6 : 1
-/** A paid picture takes under ten seconds, so a slow one has hung and is asked for again. */
-const TIMEOUT_MS = gateway.maxUsd > 0 ? 45_000 : 120_000
+/** One machine takes four at a time. */
+const WORKERS = 4
+const TIMEOUT_MS = 60_000
 const TRIES = 2
 
-async function drawOne(slug: string, shot: ShotName, take: number, prompt: string, size?: string) {
+async function drawOne(slug: string, shot: ShotName, take: number, prompt: string, size?: Size) {
   for (let attempt = 1; attempt <= TRIES; attempt++) {
     const startedAt = Date.now()
     try {
-      await writeFile(takeFile(slug, shot, take), await generateImage(gateway, prompt, AbortSignal.timeout(TIMEOUT_MS), size))
+      await writeFile(takeFile(slug, shot, take), await generateImage(prompt, { apiKey: process.env.CHUTES_API_KEY!, signal: AbortSignal.timeout(TIMEOUT_MS), size }))
       console.log(`drew ${slug}/${shot}-${take} in ${((Date.now() - startedAt) / 1000).toFixed(1)}s`)
       return
     } catch (error) {
@@ -120,7 +112,10 @@ async function publish() {
 if (args.includes('--slots')) {
   await listSlots()
 } else {
-  if (!args.includes('--publish')) await draw()
+  if (!args.includes('--publish')) {
+    if (!process.env.CHUTES_API_KEY) throw new Error('Set CHUTES_API_KEY in .env first.')
+    await draw()
+  }
   await publish()
   await forgetResized(ROOT)
 }

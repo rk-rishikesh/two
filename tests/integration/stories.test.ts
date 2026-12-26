@@ -5,6 +5,7 @@ import type { User } from '@/lib/generated/prisma/client'
 import { bond } from '@/lib/matches'
 import { mediaStore } from '@/lib/media'
 import { askForStory, getStories, makeStory, readStoryMedia } from '@/lib/stories'
+import { asPicture, fakeMedia } from '../helpers/media'
 import { guest, refusal, say } from './helpers'
 
 vi.mock('@/lib/picture-check', () => ({ isFit: async () => true }))
@@ -20,21 +21,20 @@ beforeEach(async () => {
   asked = []
   up = true
   answer = '{"shot":"{look}, grinning over a chipped mug beside a bus tyre","caption":"third cup. don’t count"}'
-  const picture = (await sharp({ create: { width: 90, height: 160, channels: 3, background: '#445' } }).png().toBuffer()).toString('base64')
-  vi.stubEnv('LLM_PROVIDER', 'antseed')
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
-  vi.stubEnv('SNAP_IMAGE_MODELS', 'z-image-turbo')
-  vi.stubEnv('SNAP_IMAGE_MAX_USD', '0.01')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+  const picture = (await sharp({ create: { width: 90, height: 160, channels: 3, background: '#445' } }).png().toBuffer())
+  vi.stubEnv('LLM_PROVIDER', 'chutes')
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(Math, 'random').mockReturnValue(0)
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models')) return Response.json({ data: [{ id: 'deepseek-v4-1-flash-1214', peers: [] }, { id: 'z-image-turbo', peers: [{ peerId: 'a'.repeat(40), serviceId: 'z-image-turbo', minImageUsdPerImage: 0.005, maxImageUsdPerImage: 0.005 }] }] })
-    const body = String(init.body)
-    if (url.includes('/images')) {
-      drawn.push(JSON.parse(body).prompt)
-      return up ? Response.json({ data: [{ b64_json: picture }] }) : new Response('', { status: 503 })
-    }
+
+    const body = String(init?.body)
+    const media = fakeMedia(url, { picture: () => {
+      const { prompt, args } = JSON.parse(body)
+      if (!args) drawn.push(prompt)
+      return up ? asPicture(picture) : new Response('', { status: 503 })
+    } })
+    if (media) return media
     asked.push(body)
     const text = body.includes('You plan photos') ? answer : body.includes('only one friend can see') ? 'saved you the good biscuit' : 'safe'
     if (JSON.parse(body).stream) return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })
@@ -133,8 +133,8 @@ it('is gone after a day, picture and all', async () => {
   expect(await db.story.findUnique({ where: { id } })).toBeNull()
 })
 
-it('makes nothing without an image model', async () => {
-  vi.stubEnv('SNAP_IMAGE_MODELS', '')
+it('makes nothing when new pictures are off', async () => {
+  vi.stubEnv('NEW_PICTURES', 'off')
   const user = await guest()
   expect(await askForStory(user, 'walt')).toBeNull()
   expect(await getStories(user)).toEqual({ live: false, people: [] })

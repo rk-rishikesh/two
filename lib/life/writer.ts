@@ -1,10 +1,8 @@
 import 'server-only'
 import { z } from 'zod'
 import type { Spirit, TownScene } from '@/lib/generated/prisma/client'
-import { env } from '@/lib/env'
-import { complete, forJob, LlmError, type Job } from '@/lib/llm'
+import { complete, forJob, type Job } from '@/lib/llm'
 import type { ChatRequest } from '@/lib/llm/types'
-import { LIFE, LIFE_FIRST } from '@/lib/llm/jobs'
 import { lifeLine } from '@/lib/life/lives'
 import { PLAIN } from '@/lib/plain'
 import { speechLine } from '@/lib/speech'
@@ -29,7 +27,7 @@ const sceneShape = z.object({
 export type Written = { lines: SceneLine[]; happened: string; tie: string; feeling: number; plan: Omit<Plan, 'id' | 'who'> | null }
 
 const who = ({ slug, name, age, gender, tagline, systemPrompt }: Person) => `${name}, ${age}, ${PRONOUNS[gender]}. ${tagline}\n${systemPrompt.split('\n\n').slice(0, 3).join('\n')}\n${lifeLine(slug)}\n${speechLine(slug, name)}`
-/** The free models now and then slip a Chinese word into an English sentence. */
+/** Some models now and then slip a Chinese word into an English sentence. */
 const STRAY = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu
 
 export const tidy = (text: string) => text.replace(STRAY, ' ').replace(/\s+/g, ' ').replace(/\*+/g, '').replace(/^["“](.*)["”]$/, '$1').trim()
@@ -44,29 +42,11 @@ export function parse<T>(shape: z.ZodType<T>, answer: string): T | null {
   }
 }
 
-const PATIENCE_MS = 20_000
 /**
- * Free sellers turn people away for a few seconds at a time. Nobody is waiting for any of this, so
- * the best writer is asked twice before the others get a go. `orNobody`: better nothing than theirs.
- *
- * On Chutes the town pays, out of its own daily limit (TOWN_DAILY_USD). When that is gone, nothing
- * new happens until tomorrow, and everybody keeps to their routine.
+ * The town pays for its own thinking, out of its own daily limit (TOWN_DAILY_USD). When that is gone,
+ * nothing new happens until tomorrow, and everybody keeps to their routine.
  */
-export async function ask(request: Omit<ChatRequest, 'signal'>, { orNobody = false, within = 45_000, job = 'life' as Job } = {}): Promise<string> {
-  if (env.provider === 'chutes') return complete({ ...request, signal: AbortSignal.timeout(within) }, forJob(job))
-  for (const wait of [0, PATIENCE_MS]) {
-    if (wait) await new Promise((resolve) => setTimeout(resolve, wait))
-    try {
-      return await complete({ ...request, signal: AbortSignal.timeout(within) }, { job, free: LIFE_FIRST })
-    } catch (error) {
-      const isSlow = error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name)
-      if (!(error instanceof LlmError || isSlow) || (wait && orNobody)) throw error
-      // Asking a slow one again only takes longer.
-      if (isSlow && !orNobody) break
-    }
-  }
-  return complete({ ...request, signal: AbortSignal.timeout(within) }, { job, free: LIFE })
-}
+export const ask = (request: Omit<ChatRequest, 'signal'>, { within = 45_000, job = 'life' as Job } = {}): Promise<string> => complete({ ...request, signal: AbortSignal.timeout(within) }, forJob(job))
 
 /** Stricter than for a chat: anything the rules are not sure of is written again rather than looked into. */
 export const isFit = (text: string, romance = false) => !mentionsMinor(text) && !isExplicit(text) && (romance || !isComeOn(text)) && classify(text).verdict === 'allow'
@@ -180,8 +160,6 @@ ${people.map((person) => `- ${person.slug}: ${person.name} (${PRONOUNS[person.ge
       maxTokens: 1800,
       temperature: 1,
     },
-    // Everyone has a routine to fall back on, and it is better than a dull day.
-    { orNobody: true },
   )
   const written = parse(daysShape, answer)
   if (!written) return null

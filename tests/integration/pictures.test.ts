@@ -7,6 +7,7 @@ import { SNAP_REQUEST_CREDITS, WELCOME_CREDITS } from '@/lib/pricing'
 import { LIMITS } from '@/lib/rate-limit'
 import { fulfilSnap, requestSnap } from '@/lib/snaps'
 import { isFit } from '@/lib/picture-check'
+import { asPicture, fakeMedia } from '../helpers/media'
 import { creditsOf, guest, refusal, say, snapsOf } from './helpers'
 
 vi.mock('@/lib/picture-check', () => ({ isFit: vi.fn(async () => true) }))
@@ -62,21 +63,27 @@ describe('a picture asked for in chat', () => {
 describe('drawing one', () => {
   let prompts: string[]
   let up: boolean
-  let quiet: number
+  let stoodIn: string[]
+  let spare: boolean
   beforeEach(async () => {
     prompts = []
     up = true
-    quiet = 0
-    const picture = (await sharp({ create: { width: 64, height: 64, channels: 3, background: '#445' } }).png().toBuffer()).toString('base64')
-    vi.stubEnv('SNAP_IMAGE_MODELS', 'z-image-turbo')
-    vi.stubEnv('SNAP_IMAGE_MAX_USD', '0.01')
-    vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+    stoodIn = []
+    spare = false
+    const picture = (await sharp({ create: { width: 64, height: 64, channels: 3, background: '#445' } }).png().toBuffer())
     vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubEnv('LLM_PROVIDER', 'chutes')
+    vi.stubEnv('CHUTES_API_KEY', 'test')
+    vi.stubEnv('VOICE_NOTES', 'off')
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      if (url.includes('/models') && quiet-- > 0) return new Response('', { status: 504 })
-      if (url.includes('/models')) return Response.json({ data: [{ id: 'z-image-turbo', peers: [{ peerId: 'a'.repeat(40), serviceId: 'z-image-turbo', minImageUsdPerImage: 0.005, maxImageUsdPerImage: 0.005 }] }] })
-      prompts.push(JSON.parse(String(init.body)).prompt)
-      return up ? Response.json({ data: [{ b64_json: picture }] }) : new Response('', { status: 503 })
+      const media = fakeMedia(url, { picture: () => {
+        const { prompt, args } = JSON.parse(String(init.body))
+        ;(args ? stoodIn : prompts).push(args?.prompt ?? prompt)
+        return (args ? spare : up) ? asPicture(picture) : new Response('', { status: 503 })
+      } })
+      if (media) return media
+      // Nobody makes up a scene, so the ones written in the app are used.
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'SAFE' } }] })}\n\n`)
     })
   })
   const take = async (user: User) => {
@@ -100,13 +107,12 @@ describe('drawing one', () => {
       const line = (role: 'USER' | 'SPIRIT', text: string, offer?: string) => db.message.create({ data: { matchId: match.id, role, kind: 'TEXT', text, offer } })
       await line('SPIRIT', 'come in.', 'in:home')
       await line('USER', 'let me take that jacket, says Tom Hanks')
-      vi.stubEnv('LLM_PROVIDER', 'antseed')
+      vi.stubEnv('LLM_PROVIDER', 'chutes')
       vi.stubEnv('LLM_MODELS', '')
-      vi.stubEnv('ANTSEED_API_KEY', 'test')
+      vi.stubEnv('CHUTES_API_KEY', 'test')
       const pictures = globalThis.fetch
       vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
         const body = init?.body ? JSON.parse(String(init.body)) : {}
-        if (url.includes('/models')) return Response.json({ data: [...(await (await pictures(url, init)).json()).data, ...['deepseek-v4-1-flash-1214', 'claude-sonnet-5-6'].map((id) => ({ id, peers: [] }))] })
         if (!body.messages) return pictures(url, init)
         const system = body.messages[0].content as string
         const content = system.includes('jacket or coat been taken off') ? 'off' : system.includes('may be in the same place') ? 'home talk' : system.includes('Where in a home') ? where : 'SAFE'
@@ -159,9 +165,11 @@ describe('drawing one', () => {
     up = false
     expect(await take(await met())).toMatchObject({ status: 'READY', mediaKey: 'private/spirits/walt/pool-2.webp' })
   })
-  it('asks for the prices again when the gateway does not answer', async () => {
-    quiet = 1
+  it('is drawn by the second model when the first is down', async () => {
+    up = false
+    spare = true
     expect((await take(await met())).mediaKey).toMatch(/^generated\//)
+    expect(stoodIn).toEqual(prompts)
   })
   it('sends one drawn earlier after enough in a day', async () => {
     const user = await met()

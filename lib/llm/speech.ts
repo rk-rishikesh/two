@@ -1,29 +1,31 @@
-import { VOICE_MODEL } from '@/lib/voices'
-import { normalizeGateway } from './antseed'
-
 const KBPS = 56
-/** Longer than anything a character is asked to say, so a seller sending noise is caught. */
+/** Longer than anything a character is asked to say, so a model sending noise is caught. */
 const MAX_MS = 45_000
 const MIN_MS = 400
 
 export type Recording = { audio: Uint8Array<ArrayBuffer>; ms: number }
 
-/** Finds the samples by walking the chunks. Sellers that stream leave the sizes in the header wrong. */
+/** Finds the samples by walking the chunks. Models that stream leave the sizes in the header wrong. */
 function readWav(file: Buffer): { rate: number; samples: Int16Array } {
   if (file.toString('latin1', 0, 4) !== 'RIFF') throw new Error('sent something that is not a WAV')
   let rate = 0
+  let isFloat = false
   for (let at = 12; at + 8 <= file.length; ) {
     const name = file.toString('latin1', at, at + 4)
     const size = file.readUInt32LE(at + 4)
     const start = at + 8
     if (name === 'fmt ') {
-      if (file.readUInt16LE(start + 2) !== 1 || file.readUInt16LE(start + 14) !== 16) throw new Error('sent a WAV that is not 16-bit mono')
+      const bits = file.readUInt16LE(start + 14)
+      // 3 is floating point, and 65534 says the real answer is in the bit depth.
+      isFloat = bits === 32
+      if (file.readUInt16LE(start + 2) !== 1 || !(bits === 16 || (isFloat && file.readUInt16LE(start) !== 1))) throw new Error('sent a WAV that is not mono, in 16 bits or floats')
       rate = file.readUInt32LE(start + 4)
     }
     if (name === 'data') {
-      const length = Math.floor(Math.min(size, file.length - start) / 2)
+      const width = isFloat ? 4 : 2
+      const length = Math.floor(Math.min(size, file.length - start) / width)
       const samples = new Int16Array(length)
-      for (let index = 0; index < length; index++) samples[index] = file.readInt16LE(start + index * 2)
+      for (let index = 0; index < length; index++) samples[index] = isFloat ? Math.max(-1, Math.min(1, file.readFloatLE(start + index * 4))) * 32_767 : file.readInt16LE(start + index * 2)
       if (!rate) break
       return { rate, samples }
     }
@@ -50,7 +52,7 @@ function halve(samples: Int16Array): Int16Array {
   return half
 }
 
-/** The model only sends WAV, at 96 KB a second. This makes it 7. */
+/** Voices come as WAV, at 48 KB a second or more. This makes it 7. */
 export async function toMp3(file: Buffer): Promise<Recording> {
   let { rate, samples } = readWav(file)
   const ms = Math.round((samples.length / rate) * 1000)
@@ -61,16 +63,4 @@ export async function toMp3(file: Buffer): Promise<Recording> {
   const encoder = new Mp3Encoder(1, rate, KBPS)
   const audio = Buffer.concat([encoder.encodeBuffer(samples), encoder.flush()].map((part) => Buffer.from(part)))
   return { audio: new Uint8Array(audio), ms }
-}
-
-/** Says a line out loud. Throws when the seller does not deliver. */
-export async function recordSpeech({ gateway, apiKey, voice, text, signal }: { gateway: string; apiKey?: string; voice: string; text: string; signal: AbortSignal }): Promise<Recording> {
-  const response = await fetch(`${normalizeGateway(gateway)}/audio/speech`, {
-    method: 'POST',
-    signal,
-    headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
-    body: JSON.stringify({ model: VOICE_MODEL, voice, input: text, response_format: 'wav' }),
-  })
-  if (!response.ok) throw new Error(`answered ${response.status}`)
-  return toMp3(Buffer.from(await response.arrayBuffer()))
 }

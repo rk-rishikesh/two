@@ -5,7 +5,8 @@ import type { Setting } from '@/lib/chat/setting'
 import type { Spirit } from '@/lib/generated/prisma/client'
 import { cameraFor, imagine } from '@/lib/imagine'
 import { aiMode } from '@/lib/llm'
-import { generateImage, TALL } from '@/lib/llm/images'
+import { generateImage, PICTURE_CHUTES, TALL } from '@/lib/llm/chutes-media'
+import { bookMedia } from '@/lib/llm/usage'
 import { plansOn } from '@/lib/life/plans'
 import { isFit } from '@/lib/picture-check'
 import { phonePhoto, withoutCoat, type Camera } from '@/lib/picture-prompt'
@@ -16,22 +17,21 @@ import { spotOf } from '@/lib/scene'
 import { PLACES, whereIs, type PlaceId, type TownTime } from '@/lib/town'
 import { inOutfit, SLEEPWEAR } from '@/lib/wardrobe'
 
-/** Most take under ten seconds. A slow one has hung, and asking again is quicker than waiting. */
-const TAKE_MS = 30_000
+/** Long enough for a second model to draw it when the first one hangs. */
+const TAKE_MS = 40_000
 const TAKES = 2
 
-export const canDraw = () => env.snapImageModels.length > 0 && Boolean(env.antseedGateway)
+export const canDraw = () => env.newPictures
 
 /** Who is in the picture. */
 export type Sitter = Pick<Spirit, 'look'>
 
 /** Draws one scene, exactly as it comes, and looks at it before anybody else does. Throws when nobody delivers one that is fit to send. */
-export async function drawRaw(scene: string, sitter: Sitter, camera: Camera, takes = TAKES, models = env.snapImageModels) {
-  const gateway = { url: env.antseedGateway!, apiKey: env.antseedApiKey, models, maxUsd: env.snapImageMaxUsd }
+export async function drawRaw(scene: string, sitter: Sitter, camera: Camera, takes = TAKES, firstOnly = false) {
   const prompt = phonePhoto(scene, sitter.look, camera)
   for (let take = 1; ; take++) {
     try {
-      const picture = await generateImage(gateway, prompt, AbortSignal.timeout(TAKE_MS), TALL)
+      const picture = await generateImage(prompt, { apiKey: env.chutesApiKey!, signal: AbortSignal.timeout(TAKE_MS), size: TALL, only: firstOnly ? PICTURE_CHUTES[0].name : undefined, book: bookMedia })
       if (aiMode() === 'live' && !(await isFit(picture))) throw new Error('not fit to send')
       return picture
     } catch (error) {
@@ -40,8 +40,8 @@ export async function drawRaw(scene: string, sitter: Sitter, camera: Camera, tak
   }
 }
 
-export async function drawPicture(scene: string, sitter: Sitter, camera: Camera, models?: string[]) {
-  const { full, locked } = await toSnapImages(await drawRaw(scene, sitter, camera, TAKES, models))
+export async function drawPicture(scene: string, sitter: Sitter, camera: Camera, firstOnly = false) {
+  const { full, locked } = await toSnapImages(await drawRaw(scene, sitter, camera, TAKES, firstOnly))
   return { full, blurred: `data:image/webp;base64,${locked.toString('base64')}` }
 }
 
@@ -56,7 +56,7 @@ export async function drawSnap(spirit: Spirit, vibe: SnapVibe, time: TownTime, s
   if (setting?.pose && vibe !== 'food' && vibe !== 'view') {
     const { shot, caption } = posed(setting.pose, time.part)
     const sitter = wish || !POSES[setting.pose].wear ? (wear ? dressed : { ...spirit, look: withoutCoat(spirit.look) }) : { ...spirit, look: inOutfit(spirit.look, SLEEPWEAR) }
-    return { ...(await drawPicture(shot, sitter, 'arm', env.snapImageModels.slice(0, 1))), caption }
+    return { ...(await drawPicture(shot, sitter, 'arm', true)), caption }
   }
   if (setting) {
     const look = setting.pose ? POSES[setting.pose].room : spotOf(setting.spot, spirit.name).look

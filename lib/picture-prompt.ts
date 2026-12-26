@@ -47,5 +47,16 @@ export type Camera = keyof typeof CAMERAS
 /** What the free hand is up to in a profile picture. Left to itself the model folds everybody's arms. */
 export const GESTURES = ['free hand pushing back their hair', 'free hand holding up a chipped mug', 'leaning sideways on one elbow', 'free hand making a loose peace sign', 'head tilted, free hand in a pocket', 'shrugging with the free hand open', 'free hand rubbing the back of the neck'] as const
 
-export const phonePhoto = (scene: string, look: string, camera: Camera) =>
-  `Real unedited phone photo, vertical 9:16. ${CAMERAS[camera]}. It shows: ${scene.replace('{look, no spectacles}', look).replace('{look}', look)}. ${whoFor(scene, look)} Ordinary phone camera: wide lens, everything roughly in focus, uneven light, slight noise and a little motion blur, true skin texture with pores and shine, a real expression and not a blank stare, nothing arranged. Not a studio portrait, not professional photography, not an illustration, no text.`
+/** The most the first picture model reads. Longer than this it answers with an error. */
+const LONGEST = 1200
+const STYLE = 'Ordinary phone camera: wide lens, everything roughly in focus, uneven light, slight noise and a little motion blur, true skin texture with pores and shine, a real expression and not a blank stare, nothing arranged. Not a studio portrait, not professional photography, not an illustration, no text.'
+const SHORT_STYLE = 'Ordinary phone camera, uneven light, slight noise, true skin texture, a real expression. Not a studio portrait, not an illustration, no text.'
+
+export function phonePhoto(scene: string, look: string, camera: Camera): string {
+  const photo = photoOf(scene, look, camera)
+  // Only the style gives way. The age and the clothes are said in full every time.
+  return `${photo} ${photo.length + STYLE.length < LONGEST ? STYLE : SHORT_STYLE}`
+}
+
+const photoOf = (scene: string, look: string, camera: Camera) =>
+  `Real unedited phone photo, vertical 9:16. ${CAMERAS[camera]}. It shows: ${scene.replace('{look, no spectacles}', look).replace('{look}', look)}. ${whoFor(scene, look)}`

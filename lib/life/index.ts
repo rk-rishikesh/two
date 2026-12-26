@@ -36,7 +36,7 @@ const VOTE_MS = 2 * HOUR
 type Random = () => number
 type Clock = TownTime & { minute: number }
 
-export const townLives = () => env.townLife && aiMode() === 'live' && ['antseed', 'chutes'].includes(env.provider ?? '')
+export const townLives = () => env.townLife && aiMode() === 'live' && env.provider === 'chutes'
 
 /** Whoever's day is furthest along, among people who were here lately. */
 async function clockOf(now: Date): Promise<Clock | null> {

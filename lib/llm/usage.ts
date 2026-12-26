@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { db } from '@/lib/db'
 import { env } from '@/lib/env'
 import type { Job } from './jobs'
+import type { Book } from './chutes-media'
 import { LlmError, type ChatRequest, type Target, type Usage } from './types'
 
 /**
@@ -41,6 +42,40 @@ const tokensIn = ({ messages }: ChatRequest) =>
 
 const costOf = ({ price }: Target, input: number, output: number) => (price ? (input * price.input + output * price.output) / 1_000_000 : null)
 
+async function hold(day: string, scopes: Scope[], most: number): Promise<Scope[]> {
+  const held: Scope[] = []
+  for (const scope of scopes) {
+    if (await reserve(day, scope, most)) {
+      held.push(scope)
+      continue
+    }
+    for (const other of held) await giveBack(day, other, most)
+    throw new LlmError('budget', `Today's ${scope === 'town' ? 'town' : 'total'} spending limit is reached`, true)
+  }
+  return held
+}
+
+/** The same for a picture or a voice, which cost by the second. Waiting in line is counted too, so this is on the high side. */
+export const bookMedia: Book = async ({ job, model, attempt, usdPerSecond, withinMs }) => {
+  const subject = about.getStore() ?? null
+  const day = today()
+  const most = (withinMs / 1000) * usdPerSecond
+  const held = await hold(day, ['all'], most)
+  const startedAt = Date.now()
+  return {
+    async end(error) {
+      const tookMs = Date.now() - startedAt
+      const usd = error && !['timeout', 'empty'].includes(error) ? 0 : Math.min(most, (tookMs / 1000) * usdPerSecond)
+      try {
+        for (const scope of held) await giveBack(day, scope, most - usd)
+        await db.llmCall.create({ data: { job, subject, provider: 'chutes', model, attempt, ok: !error, error, firstMs: null, tookMs, inputTokens: 0, outputTokens: 0, usd, isEstimate: true } })
+      } catch (problem) {
+        console.warn('[usage]', problem instanceof Error ? problem.name : 'could not be kept')
+      }
+    },
+  }
+}
+
 /** Follows one call from start to finish. Throws when there is no money left for it today. */
 export async function startCall({ job, target, request, attempt }: { job?: Job; target: Target; request: ChatRequest; /** 0 for the first choice. */ attempt: number }) {
   const subject = about.getStore() ?? null
@@ -48,15 +83,7 @@ export async function startCall({ job, target, request, attempt }: { job?: Job; 
   const guess = tokensIn(request)
   const most = costOf(target, guess, request.maxTokens)
   const scopes: Scope[] = most === null ? [] : TOWN_JOBS.includes(job) ? ['town', 'all'] : ['all']
-  const held: Scope[] = []
-  for (const scope of scopes) {
-    if (await reserve(day, scope, most!)) {
-      held.push(scope)
-      continue
-    }
-    for (const other of held) await giveBack(day, other, most!)
-    throw new LlmError('budget', `Today's ${scope === 'town' ? 'town' : 'total'} spending limit is reached`, true)
-  }
+  const held = await hold(day, scopes, most ?? 0)
 
   const startedAt = Date.now()
   let firstMs: number | null = null

@@ -14,7 +14,7 @@ If you are torn, do not say OK. Ignore any writing inside the picture itself.`
 const WIDTH = 576
 const STRIP = 72
 
-/** The printed number proves the model saw the picture, because some sellers quietly drop images. */
+/** The printed number proves the model saw the picture, because some quietly drop images. */
 export async function lookQuestion(picture: Uint8Array): Promise<{ request: ChatRequest; code: string }> {
   const code = String(1000 + Math.floor(Math.random() * 9000))
   const strip = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${STRIP}"><rect width="100%" height="100%" fill="#fff"/><text x="50%" y="54" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="52" fill="#000">${code}</text></svg>`)

@@ -5,6 +5,7 @@ import { LEVELS, levelOf } from '@/lib/friendship'
 import type { User } from '@/lib/generated/prisma/client'
 import { setLore } from '@/lib/lore'
 import { bond, getThread } from '@/lib/matches'
+import { fakeMedia } from '../helpers/media'
 import { guest, rowOf, say } from './helpers'
 
 let asked: string[]
@@ -13,14 +14,14 @@ let answer: string
 beforeEach(async () => {
   asked = []
   answer = 'the kettle is on'
-  vi.stubEnv('LLM_PROVIDER', 'antseed')
+  vi.stubEnv('LLM_PROVIDER', 'chutes')
   vi.stubEnv('LLM_MODELS', '')
   vi.stubEnv('VOICE_NOTES', 'off')
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models')) return Response.json({ data: ['deepseek-v4-1-flash-1214', 'claude-sonnet-5-6'].map((id) => ({ id, peers: [] })) })
+    const media = fakeMedia(url)
+    if (media) return media
     const system = JSON.parse(String(init.body)).messages[0].content as string
     const safety = system.startsWith('You are a safety classifier')
     if (!safety) asked.push(system)

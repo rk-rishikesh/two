@@ -5,7 +5,8 @@ import type { User } from '@/lib/generated/prisma/client'
 import { bond, getThread } from '@/lib/matches'
 import { LIMITS } from '@/lib/rate-limit'
 import { readVoiceNote } from '@/lib/voice-notes'
-import { VOICE_MODEL } from '@/lib/voices'
+import { forgetMedia } from '@/lib/llm/chutes-media'
+import { asVoice, fakeMedia } from '../helpers/media'
 import { wav } from '../helpers/wav'
 import { guest, refusal, rowOf, say } from './helpers'
 
@@ -14,7 +15,9 @@ let verdict: string
 let voiceUp: boolean
 /** How many requests to leave hanging. */
 let hung: number
-let spoken: { model: string; voice: string; input: string }[]
+let spoken: { voice: string; text: string }[]
+/** Whether the voice runs somewhere that is not confidential. */
+let plain: boolean
 let prompts: string[]
 
 beforeEach(() => {
@@ -24,21 +27,21 @@ beforeEach(() => {
   hung = 0
   spoken = []
   prompts = []
-  vi.stubEnv('LLM_PROVIDER', '')
+  vi.stubEnv('LLM_PROVIDER', 'chutes')
+  forgetMedia()
+  plain = false
   vi.stubEnv('LLM_MODELS', '')
-  vi.stubEnv('LLM_MAX_OUTPUT_USD_PER_M', '')
   vi.stubEnv('VOICE_NOTES', '')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models')) return Response.json({ data: [{ id: 'deepseek-v4-1-flash-1214', peers: [] }] })
-    const body = JSON.parse(String(init.body))
-    if (url.endsWith('/audio/speech')) {
-      spoken.push(body)
+    const media = fakeMedia(url, { plain, voice: () => {
+      spoken.push(JSON.parse(String(init.body)).args)
       if (hung-- > 0) return new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)))
-      return voiceUp ? new Response(new Uint8Array(wav())) : new Response('', { status: 503 })
-    }
+      return voiceUp ? asVoice(new Uint8Array(wav())) : new Response('', { status: 503 })
+    } })
+    if (media) return media
+    const body = JSON.parse(String(init.body))
     const safety = body.messages[0].content.startsWith('You are a safety classifier')
     // The hello has its own tests, in hello.test.ts.
     if (!safety && !body.messages[0].content.includes('someone new just walked up')) prompts.push(body.messages[0].content)
@@ -63,7 +66,7 @@ describe('a voice note', () => {
     const user = await met()
     const { events, reply } = await ask(user)
     expect(events.map(({ type }) => type)).toEqual(['ack', 'recording', 'done'])
-    expect(spoken).toEqual([expect.objectContaining({ model: VOICE_MODEL, voice: 'Craig', input: 'Well. Kettle’s on' })])
+    expect(spoken).toEqual([{ voice: 'bm_george', text: 'Well. Kettle’s on' }])
     expect(reply).toMatchObject({ kind: 'voice', text: 'Well. Kettle’s on', opened: false, voice: { url: `/api/messages/${reply!.id}/voice`, ms: 1000 } })
     expect(prompts[0]).toContain('this reply is a voice note')
     expect((await rowOf(user, 'walt')).status).toBe('new-voice')
@@ -108,8 +111,13 @@ describe('text is sent instead', () => {
     expect((await ask(await met())).reply?.kind).toBe('text')
     expect(spoken).toEqual([])
   })
-  it.each([['VOICE_NOTES', 'off'], ['LLM_MAX_OUTPUT_USD_PER_M', '0']])('when %s is %s', async (name, value) => {
-    vi.stubEnv(name, value)
+  it('when Chutes does not promise that nobody can listen in', async () => {
+    plain = true
+    expect((await ask(await met())).reply?.kind).toBe('text')
+    expect(spoken).toEqual([])
+  })
+  it('when voice notes are off', async () => {
+    vi.stubEnv('VOICE_NOTES', 'off')
     await ask(await met())
     expect(spoken).toEqual([])
   })

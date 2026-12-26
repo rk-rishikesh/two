@@ -1,7 +1,7 @@
 import { LlmError, type ChatRequest, type Target, type Usage } from './types'
 
 /**
- * Client for the chat-completions wire format that Antseed, OpenRouter, Together, RunPod and vLLM
+ * Client for the chat-completions wire format that Chutes, OpenRouter, Together, RunPod and vLLM
  * all speak. Plain fetch: no vendor SDK.
  */
 
@@ -27,7 +27,7 @@ async function toError(response: Response): Promise<LlmError> {
     case 403:
       return new LlmError('auth', `API key refused (${note})`, true)
     case 402:
-      // A spent key stops everything. An empty deposit still leaves free sellers.
+      // A spent key stops everything. Anything else may only be one model.
       return new LlmError('budget', `Out of budget (${note})`, code === 'spend_limit_reached', retryAfterMs)
     case 400:
     case 422:

@@ -6,6 +6,8 @@ Always-on characters need thousands of small, cheap calls instead of a few large
 
 ## Why a subnet
 
+Bittensor subnets each produce a digital commodity. The one on subnet 64 is AI inference, and this app is a buyer of it: words, pictures and voices.
+
 Most AI apps only call a model when somebody presses a button, so demand follows waking hours. A town does not stop. Its residents think at four in the morning, nobody is waiting for the answer, and any capable open model will do. That suits a network of independent miners: if one model is busy, another writes the scene.
 
 ## What each side gets
@@ -47,6 +49,6 @@ Adults who like mystery games, cosy games and character chat.
 - Limits are kept in the database, so they hold across several servers.
 - Next: cases that span several towns, and residents whose lives players can follow from week to week.
 
-## What is not on the subnet
+## What runs on the subnet
 
-Drawing pictures and voices. Checking a picture before anyone sees it is.
+The residents' thinking, chats, safety checks, new pictures and voice notes. The pictures and greetings that ship with the app were made before the move.

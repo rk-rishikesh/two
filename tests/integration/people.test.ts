@@ -8,6 +8,7 @@ import { mediaStore } from '@/lib/media'
 import { claimFace, createPerson, getPeople, make, MOST_MADE, readPicture, sayGoodbye } from '@/lib/people'
 import { bookArrival } from '@/lib/people/arrivals'
 import { askForStory, getStories, readStoryMedia, makeStory } from '@/lib/stories'
+import { asPicture, fakeMedia } from '../helpers/media'
 import { guest, refusal, say } from './helpers'
 
 vi.mock('@/lib/picture-check', () => ({ isFit: async () => true }))
@@ -30,20 +31,19 @@ beforeEach(async () => {
   drawn = []
   asked = []
   up = true
-  const picture = (await sharp({ create: { width: 180, height: 320, channels: 3, background: '#445' } }).png().toBuffer()).toString('base64')
-  vi.stubEnv('LLM_PROVIDER', 'antseed')
-  vi.stubEnv('ANTSEED_API_KEY', 'test')
-  vi.stubEnv('SNAP_IMAGE_MODELS', 'z-image-turbo')
-  vi.stubEnv('SNAP_IMAGE_MAX_USD', '0.01')
-  vi.stubEnv('ANTSEED_GATEWAY', `http://localhost/${crypto.randomUUID()}/v1`)
+  const picture = (await sharp({ create: { width: 180, height: 320, channels: 3, background: '#445' } }).png().toBuffer())
+  vi.stubEnv('LLM_PROVIDER', 'chutes')
+  vi.stubEnv('CHUTES_API_KEY', 'test')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url.includes('/models')) return Response.json({ data: [{ id: 'deepseek-v4-1-flash-1214', peers: [] }, { id: 'z-image-turbo', peers: [{ peerId: 'a'.repeat(40), serviceId: 'z-image-turbo', minImageUsdPerImage: 0.005, maxImageUsdPerImage: 0.005 }] }] })
-    const body = String(init.body)
-    if (url.includes('/images')) {
-      drawn.push(JSON.parse(body).prompt)
-      return up ? Response.json({ data: [{ b64_json: picture }] }) : new Response('', { status: 503 })
-    }
+
+    const body = String(init?.body)
+    const media = fakeMedia(url, { picture: () => {
+      const { prompt, args } = JSON.parse(body)
+      if (!args) drawn.push(prompt)
+      return up ? asPicture(picture) : new Response('', { status: 503 })
+    } })
+    if (media) return media
     asked.push(body)
     const text = body.includes('You write characters') ? (written.length > 1 ? written.shift()! : written[0]) : body.includes('You plan photos') ? '{"shot":"{look}, grinning over a chipped mug","caption":"third cup"}' : body.includes('safety classifier') ? 'SAFE' : 'Morning. Gerald says hi.'
     return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } })
@@ -230,7 +230,7 @@ describe('the bus', () => {
   it('does not come on the first day, before onboarding, or without AI', async () => {
     expect(await bookArrival(await settled(0))).toBeNull()
     expect(await bookArrival(await settled(5, { tasteAt: null }))).toBeNull()
-    vi.stubEnv('SNAP_IMAGE_MODELS', '')
+    vi.stubEnv('LLM_PROVIDER', 'mock')
     expect(await bookArrival(await settled(5))).toBeNull()
   })
   it('forgets someone who never made it', async () => {

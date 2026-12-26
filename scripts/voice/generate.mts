@@ -5,12 +5,13 @@
  *   pnpm voices walt --redo   records Walt again
  *   pnpm voices --redo        everyone again
  *
- * Run `pnpm db:seed` afterwards. All fourteen together cost a few cents at most.
+ * Run `pnpm db:seed` afterwards. All of them together cost a cent or two.
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { recordSpeech } from '../../lib/llm/speech'
+import { speak } from '../../lib/llm/chutes-media'
+import { toMp3 } from '../../lib/llm/speech'
 import { VOICE_MODEL, VOICES } from '../../lib/voices'
 import { seedSpirits } from '../../prisma/spirits'
 
@@ -19,6 +20,8 @@ try {
 } catch {
   // Real environment variables only.
 }
+
+if (!process.env.CHUTES_API_KEY) throw new Error('Set CHUTES_API_KEY in .env first.')
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const LIST = path.join(ROOT, 'prisma/voices.json')
@@ -31,8 +34,7 @@ const named = args.filter((arg) => !arg.startsWith('--'))
 
 async function record(slug: string, line: string) {
   const voice = VOICES[slug]
-  const gateway = process.env.ANTSEED_GATEWAY ?? 'http://localhost:8379/v1'
-  const { audio, ms } = await recordSpeech({ gateway, apiKey: process.env.ANTSEED_API_KEY, voice, text: line, signal: AbortSignal.timeout(30_000) })
+  const { audio, ms } = await toMp3(await speak(line, { apiKey: process.env.CHUTES_API_KEY!, voice, signal: AbortSignal.timeout(30_000), withinMs: 30_000 }))
   const folder = path.join(ROOT, 'public/media/spirits', slug)
   await mkdir(folder, { recursive: true })
   await writeFile(path.join(folder, 'voice.mp3'), audio)

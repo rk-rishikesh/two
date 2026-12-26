@@ -37,7 +37,7 @@ function order(targets: Target[]): Target[] {
   return [...targets].sort((a, b) => cooldowns.get(cooldownKey(a))! - cooldowns.get(cooldownKey(b))!).slice(0, 2)
 }
 
-type Options = { byok?: Byok; /** What it is for. */ job?: Job; models?: readonly string[]; /** Only these, and only where they cost nothing. */ free?: readonly string[]; mock: { slug: string; turn: number } | null }
+type Options = { byok?: Byok; /** What it is for. */ job?: Job; models?: readonly string[]; mock: { slug: string; turn: number } | null }
 
 /**
  * Streams visible text from the first model that answers. Once text has been yielded there is no
@@ -51,9 +51,9 @@ export async function* streamChat(request: ChatRequest, options: Options): Async
     return
   }
 
-  const targets = options.free ? ((await provider.freeRoutes?.(options.free)) ?? []) : await provider.routes(options.byok ? undefined : options.models, options.job)
+  const targets = await provider.routes(options.byok ? undefined : options.models, options.job)
   if (!targets.length) {
-    throw new LlmError('model_unavailable', 'None of the configured models has a seller within the price cap', true)
+    throw new LlmError('model_unavailable', 'None of the configured models is there right now', true)
   }
 
   const startedAt = Date.now()

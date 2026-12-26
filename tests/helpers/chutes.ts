@@ -15,6 +15,8 @@ export function fakeChutes(answer: (body: Asked) => string | number, usage: { pr
   vi.stubEnv('CHUTES_API_KEY', 'test-key')
   vi.stubEnv('CHUTES_DAILY_USD', '')
   vi.stubEnv('TOWN_DAILY_USD', '')
+  vi.stubEnv('VOICE_NOTES', 'off')
+  vi.stubEnv('NEW_PICTURES', 'off')
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (!url.startsWith('https://llm.chutes.ai/v1/')) throw new Error(`Went somewhere else: ${url}`)
     if (url.endsWith('/models')) {

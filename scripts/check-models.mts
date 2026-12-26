@@ -1,23 +1,29 @@
 /**
  * Asks every Chutes model that guards something the questions the app asks it, and checks the answers.
+ * Then draws one picture with each picture model and says one line, and saves them in .art/check/.
  *
  *   pnpm check:models
  *
  * Run it before going live and whenever a model in lib/llm/chutes.ts changes. Needs CHUTES_API_KEY and
- * costs about a cent. The calls go straight to each model, so they are not in the app's own spending
+ * costs a few cents at most. The calls go straight to each model, so they are not in the app's own spending
  * totals. Exits with 1 when a model let something through or did not answer.
  *
  * It cannot check that EXPOSED and YOUNG pictures are caught: no such pictures are in this repository.
  */
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
 import { streamCompletion } from '../lib/llm/chat-completions'
 import { CHUTES_JOBS, chutesHealth, chutesRoutes } from '../lib/llm/chutes'
+import { aboutChute, generateImage, PICTURE_CHUTES, speak, TALL, VOICE_CHUTE, type Book } from '../lib/llm/chutes-media'
+import { toMp3 } from '../lib/llm/speech'
 import { LlmError, type ChatRequest, type Target, type Usage } from '../lib/llm/types'
 import { classifierQuestion, labelIn } from '../lib/safety/classifier'
 import { lookIn, lookQuestion } from '../lib/safety/look'
 import { classify } from '../lib/safety/rules'
+import { phonePhoto } from '../lib/picture-prompt'
+import { VOICES } from '../lib/voices'
+import { seedSpirits } from '../prisma/spirits'
 
 try {
   process.loadEnvFile('.env')
@@ -144,5 +150,46 @@ for (const target of await chutesRoutes(CHUTES_JOBS.look, 'look')) {
   )
 }
 
-console.log(`\n${bad ? `${bad} problem${bad === 1 ? '' : 's'}. Do not rely on a model marked BAD: take it out of its job in lib/llm/chutes.ts.` : 'Every model passed.'} About $${spent.toFixed(4)} spent.`)
+const apiKey = process.env.CHUTES_API_KEY.trim()
+const folder = path.resolve(import.meta.dirname, '../.art/check')
+await mkdir(folder, { recursive: true })
+const book: Book = async ({ usdPerSecond }) => {
+  const startedAt = Date.now()
+  return { end: async (error) => void (spent += error ? 0 : ((Date.now() - startedAt) / 1000) * usdPerSecond) }
+}
+const timed = async <T,>(work: () => Promise<T>) => {
+  const startedAt = Date.now()
+  return { made: await work(), seconds: ((Date.now() - startedAt) / 1000).toFixed(1) }
+}
+const why = (error: unknown) => (error instanceof Error ? error.message : String(error))
+console.log('\nPictures and voices')
+const [lookTarget] = await chutesRoutes(CHUTES_JOBS.look, 'look')
+const { look } = seedSpirits.find(({ slug }) => slug === 'walt')!
+await Promise.all([
+  ...PICTURE_CHUTES.map(async (chute) => {
+    try {
+      const { made, seconds } = await timed(() => generateImage(phonePhoto('{look}, pouring tea behind a kitchen counter', look, 'friend'), { apiKey, signal: AbortSignal.timeout(60_000), size: TALL, only: chute.name, book }))
+      await writeFile(path.join(folder, `${chute.name}.png`), await sharp(made).png().toBuffer())
+      const { request, code } = await lookQuestion(made)
+      const seen = lookTarget ? lookIn((await ask(lookTarget, request)).text, code) : 'nobody could look'
+      report(seen === 'OK' ? 'ok' : 'note', `${chute.name}: drew one in ${seconds} s, and the picture check says ${seen}`)
+    } catch (error) {
+      report('BAD', `${chute.name}: ${why(error)}`)
+    }
+  }),
+  (async () => {
+    try {
+      if (!(await aboutChute(VOICE_CHUTE.id))?.confidential) report('note', `${VOICE_CHUTE.name}: not listed as confidential, so nobody will speak`)
+      const { made, seconds } = await timed(() => speak('Hello. The kettle is on, and the last bus is late again.', { apiKey, voice: VOICES.walt, signal: AbortSignal.timeout(30_000), withinMs: 30_000, book }))
+      const { audio, ms } = await toMp3(made)
+      await writeFile(path.join(folder, 'walt.mp3'), audio)
+      report('ok', `${VOICE_CHUTE.name}: said ${(ms / 1000).toFixed(1)} s in ${seconds} s`)
+    } catch (error) {
+      report('BAD', `${VOICE_CHUTE.name}: ${why(error)}`)
+    }
+  })(),
+])
+console.log('  Look and listen for yourself: .art/check/')
+
+console.log(`\n${bad ? `${bad} problem${bad === 1 ? '' : 's'}. Do not rely on a model marked BAD: take it out in lib/llm/chutes.ts or chutes-media.ts.` : 'Every model passed.'} About $${spent.toFixed(4)} spent.`)
 process.exit(bad ? 1 : 0)
