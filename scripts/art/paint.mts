@@ -1,6 +1,6 @@
 /**
- * Gives every picture in the app the hand of the map. Residents are in its matte colours by day, rooms
- * and After Dark in the evening, by lamplight.
+ * Gives every picture in the app the hand of the map. Residents and rooms are in its matte colours
+ * by day, the bus ride and After Dark in the evening, by lamplight.
  *
  *   pnpm art:paint                   what is missing
  *   pnpm art:paint juno cafe  those again
@@ -59,8 +59,8 @@ const PEOPLE = [...seedSpirits.flatMap(({ slug }) => [`spirits/${slug}/teaser`, 
 /** Told to keep a face, the painter puts a stranger in these. */
 const FACELESS = new Set(['noor', 'omar', 'selene', 'walt', 'wren'].map((slug) => `spirits/${slug}/story`))
 
-/** Residents. Whoever lives in After Dark is only ever seen by night. */
-const isByDay = (id: string) => seedSpirits.some(({ slug }) => id.startsWith(`spirits/${slug}/`))
+/** Residents and rooms. Whoever lives in After Dark is only ever seen by night. */
+const isByDay = (id: string) => id.startsWith('places/') || seedSpirits.some(({ slug }) => id.startsWith(`spirits/${slug}/`))
 
 const args = process.argv.slice(2)
 const named = args.filter((arg) => !arg.startsWith('--'))
@@ -87,7 +87,7 @@ async function repaint(id: string): Promise<Buffer> {
   const edges = 'The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.'
   const same = hasFace ? 'Skin is matte, with its natural true tone. Keep exactly the same person, adult age, face, hair, expression, pose, clothes, place and framing.' : 'Keep exactly the same things, place and framing. Add nobody and nothing that is not in the photograph.'
   const prompt = isByDay(id)
-    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} Pale daylight through any window, a light airy background, lamps off. ${same} ${edges}`
+    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} It is a bright morning: pale daylight ${id.startsWith('places/') ? 'fills the whole place and a pale blue and cream sky shows outside, no night, no dark corners' : 'through any window, a light airy background'}, lamps off. ${same} ${edges}`
     : `Turn this photograph into a digital painting: art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail. ${evening} ${keep} ${edges}`
   const response = await fetch(EDITOR, {
     method: 'POST',
