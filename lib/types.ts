@@ -167,8 +167,8 @@ export type InboxRow = {
   night: NightSpotId | null
 }
 
-/** Something to say or do next on a date. */
-export type MoveDto = { /** Done, and not said. */ act: boolean; text: string }
+/** Things to do on a date, and whether it is time for the real table. */
+export type MovesDto = { moves: string[]; play: boolean }
 /** Everybody in After Dark this user might like to meet. */
 export type NightDto = { people: PublicSpirit[] }
 

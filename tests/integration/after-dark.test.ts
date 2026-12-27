@@ -97,20 +97,25 @@ describe('an evening', () => {
     expect(message?.offer).toBeNull()
     expect(await refusal(requestSnap(user, 'night-ines', 'right-now'))).toEqual({ status: 409, code: 'no_pictures_here' })
   })
-  it('always leaves them something to do', async () => {
+  it('has something to do only when there is, or when they ask', async () => {
     const user = await met()
-    reply = 'DO: Order a mojito and a lemonade\nSAY: Surprise me\nDO: Take off your shirt'
-    const moves = await movesFor(user, 'night-ines')
-    expect(moves.slice(0, 2)).toEqual([{ act: true, text: 'Order a mojito and a lemonade' }, { act: false, text: 'Surprise me' }])
-    expect(moves).toHaveLength(3)
-    expect(JSON.stringify(moves)).not.toContain('shirt')
+    reply = 'DO: Order a mojito and a lemonade\nDO: Take off your shirt'
+    // They have not said a word yet.
+    expect(await movesFor(user, 'night-ines')).toEqual({ moves: [], play: false })
+    reply = 'Go on, order for us.'
+    await say(user, 'I will have a mojito', { slug: 'night-ines' })
+    reply = 'DO: Order a mojito and a lemonade\nDO: Take off your shirt\nPLAY'
+    expect(await movesFor(user, 'night-ines')).toEqual({ moves: ['Order a mojito and a lemonade'], play: false })
+    reply = 'NONE'
+    expect((await movesFor(user, 'night-ines')).moves).toEqual([])
+    expect((await movesFor(user, 'night-ines', true)).moves).toHaveLength(3)
     reply = 'Good choice. Cheers.'
     await say(user, '*I order a mojito and a lemonade*', { slug: 'night-ines' })
     expect(asked.at(-1)!.at(-1)!.content).toContain('*I order a mojito')
     expect(asked.at(-1)![0].content).toContain('something they just did')
-    // The model has nothing usable to say.
-    expect((await movesFor(user, 'night-ines')).length).toBe(3)
-    expect(await movesFor((await bonded('noor')).user, 'noor')).toEqual([])
+    reply = 'DO: Raise your glass'
+    expect((await movesFor(user, 'night-ines')).moves).toEqual([])
+    expect((await movesFor((await bonded('noor')).user, 'noor', true)).moves).toEqual([])
   })
   it('is not for the people in town, who stay friends', async () => {
     const { user } = await bonded('noor')

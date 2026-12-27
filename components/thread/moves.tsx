@@ -1,46 +1,83 @@
 'use client'
 
-import { CircleDot, Hand, MessageCircle, Spade, type LucideIcon } from 'lucide-react'
+import { CircleDot, Hand, Spade, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import useSWRImmutable from 'swr/immutable'
 import { usePurse } from '@/components/night/purse'
-import { useOverlays } from '@/components/overlays'
+import { useOverlayOpen, useOverlays } from '@/components/overlays'
 import { lineOf, TABLES } from '@/lib/after-dark'
 import { post } from '@/lib/client/api'
-import type { MoveDto } from '@/lib/types'
+import type { MovesDto } from '@/lib/types'
 
-/** Asked for once for each thing they say. */
-export const useMoves = (slug: string, after: string | null) =>
-  useSWRImmutable<{ moves: MoveDto[] }>(after ? ['/api/after-dark/moves', slug, after] : null, () => post('/api/after-dark/moves', { slug }), { shouldRetryOnError: false }).data?.moves
+const MOVES = '/api/after-dark/moves'
+const useAsked = (slug: string, after: string | null, ideas: boolean) =>
+  useSWRImmutable<MovesDto>(after ? [MOVES, slug, after, ideas] : null, () => post(MOVES, { slug, ideas }), { shouldRetryOnError: false })
 
-/** What the user could do or say now. In the casino there is always the table as well. */
-export function Moves({ slug, name, moves, onPick }: { slug: string; name: string; moves: readonly MoveDto[] | undefined; onPick: (line: string) => void }) {
+/** Whether what they just said is something to act on. Asked once for each thing they say. */
+export const useMoment = (slug: string, after: string | null) => useAsked(slug, after, false).data
+
+/** The real table of whoever runs one. What happened there is told in the chat as soon as they get up. */
+export function useTable(slug: string, onDone: (line: string) => void) {
+  const game = TABLES[slug]
   const { open } = useOverlays()
+  const covered = useOverlayOpen()
   const { chips } = usePurse()
-  const table = TABLES[slug]
-  /** What they had when they sat down to play. */
+  /** What they had when they sat down. */
   const [stake, setStake] = useState<number | null>(null)
-  const won = stake === null ? 0 : chips - stake
-  const told = won > 0 ? `I just won ${won} chips off you` : `You just took ${-won} of my chips`
+  const settle = useEffectEvent(() => {
+    const won = chips - (stake ?? chips)
+    setStake(null)
+    if (won) onDone(`*I ${won > 0 ? 'win' : 'lose'} ${Math.abs(won)} chips at your table*`)
+  })
+  useEffect(() => {
+    if (stake === null || covered) return
+    // A wheel that was still turning pays out on the way.
+    const timer = setTimeout(() => settle(), 500)
+    return () => clearTimeout(timer)
+  }, [stake, covered])
+  if (!game) return null
+  return {
+    label: game === 'roulette' ? 'Play roulette' : 'Play blackjack',
+    Icon: game === 'roulette' ? CircleDot : Spade,
+    sit: () => {
+      setStake(chips)
+      open({ kind: 'casino', game })
+    },
+  }
+}
+type Table = ReturnType<typeof useTable>
+
+/**
+ * Over the place where they write. Mostly there is only a way to ask for an idea, because talking is theirs
+ * to do. Buttons come when there is something to do.
+ */
+export function Moves({ slug, after, moment, table, onPick }: { slug: string; /** What was said last. */ after: string; moment: MovesDto | undefined; table: Table; onPick: (line: string) => void }) {
+  const [stuck, setStuck] = useState(false)
+  const { data: ideas, error } = useAsked(slug, stuck ? after : null, true)
+  const moves = stuck ? ideas?.moves : moment?.moves
+  const play = !stuck && moment?.play
+  if (stuck && !ideas && !error) return <p role="status" className="animate-breathe px-4 pb-3 text-sm text-[#ffc4de]">Looking around…</p>
+  if (moves?.length || play) {
+    return (
+      <ul aria-label="What you could do" className="flex flex-wrap gap-2 px-3 pb-3">
+        {play && table && <Move icon={table.Icon} text={table.label} onPick={table.sit} />}
+        {moves?.map((text, index) => <Move key={text} index={index} icon={Hand} text={text} onPick={() => onPick(lineOf(text))} />)}
+      </ul>
+    )
+  }
   return (
-    <ul aria-label="What you could do" className="flex flex-col gap-2 px-3 pb-3 lg:px-0">
-      {won !== 0 && <Move icon={MessageCircle} text={told} spoken onPick={() => { setStake(null); onPick(told) }} />}
-      {moves?.slice(0, won ? 2 : 3).map((move, index) => <Move key={move.text} index={index} icon={move.act ? Hand : MessageCircle} text={move.text} spoken={!move.act} onPick={() => onPick(lineOf(move))} />)}
-      {!moves && [0, 1, 2].map((index) => <li key={index} aria-hidden className="move min-h-12 animate-pulse opacity-40" style={{ animationDelay: `${index * 140}ms` }} />)}
-      {table && (
-        <Move icon={table === 'roulette' ? CircleDot : Spade} text={table === 'roulette' ? `Play roulette with ${name}` : `Play blackjack with ${name}`} index={3} onPick={() => { setStake(chips); open({ kind: 'casino', game: table }) }} />
-      )}
-    </ul>
+    <button type="button" onClick={() => setStuck(true)} className="mb-1 ml-3 min-h-10 self-start px-1 text-sm font-medium text-white/60 underline decoration-white/25 underline-offset-4 [text-shadow:0_1px_8px_black] hover:text-[#ffc4de]">
+      Not sure what to do?
+    </button>
   )
 }
 
-function Move({ icon: Icon, text, spoken = false, index = 0, onPick }: { icon: LucideIcon; text: string; /** Said out loud, and not done. */ spoken?: boolean; index?: number; onPick: () => void }) {
+function Move({ icon: Icon, text, index = 0, onPick }: { icon: LucideIcon; text: string; index?: number; onPick: () => void }) {
   return (
-    <motion.li initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, delay: index * 0.07 }}>
-      <button type="button" onClick={onPick} className="move flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-base leading-snug font-semibold lg:text-lg">
-        <Icon aria-hidden className="size-[1.125rem] shrink-0 text-[#ff9ecb]" />
-        <span>{spoken ? `“${text}”` : text}</span>
+    <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: index * 0.07 }}>
+      <button type="button" onClick={onPick} className="move flex min-h-11 items-center gap-2.5 px-4 py-2 text-left leading-snug font-semibold">
+        <Icon aria-hidden className="size-[1.125rem] shrink-0 text-[#ff9ecb]" /> {text}
       </button>
     </motion.li>
   )

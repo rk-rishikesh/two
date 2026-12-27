@@ -5,11 +5,11 @@ import { requireAdult } from '@/lib/session'
 
 export const maxDuration = 15
 
-const body = z.object({ slug: z.string().max(40) })
+const body = z.object({ slug: z.string().max(40), ideas: z.boolean().default(false) })
 
-/** What the user could say or do next on a date. */
+/** Things to do on a date, if there are any. With `ideas` there always are. */
 export const POST = route(async (request: Request) => {
   const user = await requireAdult()
-  const { slug } = await readBody(request, body)
-  return json({ moves: await movesFor(user, slug) })
+  const { slug, ideas } = await readBody(request, body)
+  return json(await movesFor(user, slug, ideas))
 })

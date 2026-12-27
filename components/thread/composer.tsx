@@ -12,6 +12,7 @@ export function Composer({
   onCamera,
   bare,
   hint,
+  eager = false,
 }: {
   name: string
   busy: boolean
@@ -25,12 +26,18 @@ export function Composer({
   /** Over a picture, without a bar of its own. */
   bare?: boolean
   hint?: string
+  /** Ready to be typed in at once. Not on a phone, whose keyboard would cover the room. */
+  eager?: boolean
 }) {
   const [text, setText] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
     if (focusSignal) field.current?.focus({ preventScroll: true })
   }, [focusSignal])
+
+  useEffect(() => {
+    if (eager && matchMedia('(hover: hover)').matches) field.current?.focus({ preventScroll: true })
+  }, [eager])
 
   const submit = () => {
     const line = text.trim()

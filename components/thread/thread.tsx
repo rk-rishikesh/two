@@ -11,7 +11,7 @@ import { CardSpread } from '@/components/thread/cards'
 import { Composer } from '@/components/thread/composer'
 import { Quiet, VoiceLine } from '@/components/thread/message'
 import { GoAlong } from '@/components/thread/go-along'
-import { Moves, useMoves } from '@/components/thread/moves'
+import { Moves, useMoment, useTable } from '@/components/thread/moves'
 import { MoreMessages, RunningLow } from '@/components/thread/allowance'
 import { Photo, PictureOffer } from '@/components/thread/photo'
 import { Reveal } from '@/components/thread/reveal'
@@ -136,17 +136,21 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
   }, [])
   useLayoutEffect(stick, [tail, stick])
 
-  // ---- what they could say or do next, on a date
+  // ---- on a date: something to do, when there is something to do
   const coming = chat.final ?? (chat.busy ? null : latest)
-  const moves = useMoves(slug, night && coming?.role === 'spirit' ? coming.id : null)
-  const choosing = night !== null && !chat.busy && !chat.notice && latest?.role === 'spirit'
-  useLayoutEffect(stick, [choosing, moves, stick])
+  const moment = useMoment(slug, night && coming?.role === 'spirit' ? coming.id : null)
+  const table = useTable(slug, (line) => {
+    pinned.current = true
+    void send({ text: line, kind: 'text' })
+  })
+  const listening = night !== null && !chat.busy && !chat.notice && latest?.role === 'spirit' ? latest.id : null
+  useLayoutEffect(stick, [listening, moment, stick])
 
   // ---- one more text when the user is quiet
   const drafting = useRef(false)
   const plans = useRef(new Map<string, number | null>())
   const { more } = chat
-  // On a date the choices are on the table by then.
+  // On a date it is the user's turn, for as long as they like.
   const couldAdd = me?.ai === 'live' && format === 'MESSENGER' && !chat.busy && !chat.notice && !thread?.introduction && latest?.role === 'spirit' && latest.kind === 'text' && !latest.go && !latest.scene && messages?.at(-2)?.role === 'user'
   const following = couldAdd ? latest.id : null
   const followingAt = couldAdd ? latest.createdAt : null
@@ -269,6 +273,11 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
           <Link href="/after-dark" aria-label="Say goodnight" className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
             <MoonStar aria-hidden className="size-5" /> <span><span className="max-lg:hidden">Say goodnight</span><span className="lg:hidden">Goodnight</span></span>
           </Link>
+        )}
+        {night && table && (
+          <button type="button" onClick={table.sit} aria-label={table.label} className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
+            <table.Icon aria-hidden className="size-5" /> <span className="hidden lg:inline">{table.label}</span>
+          </button>
         )}
         {thread && !night && (
           <button type="button" onClick={() => open({ kind: 'table', seat: { with: slug } })} aria-label="Meet up" title="Meet up" className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-lit lg:hover:text-lit">
@@ -410,11 +419,13 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         </div>
       </div>
 
-      {choosing && (
+      {listening && (
         <Moves
+          key={listening}
           slug={slug}
-          name={name}
-          moves={moves}
+          after={listening}
+          moment={moment}
+          table={table}
           onPick={(text) => {
             pinned.current = true
             void send({ text, kind: 'text' })
@@ -451,10 +462,11 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
       <div className={`px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-0 ${night ? '[&_[type=submit]]:bg-[#ff6fb5]' : ''}`}>
       <Composer
         bare
-        hint={night ? 'Or say or do something else' : `Say something to ${name}`}
+        hint={night ? `Talk to ${name}` : `Say something to ${name}`}
         name={name}
         busy={false}
         focusSignal={focusSignal}
+        eager={night !== null}
         onSend={(text) => {
           pinned.current = true
           void send({ text, kind: 'text' })
