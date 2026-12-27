@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { isPrivate } from '@/components/ui/avatar'
+import { Closeness } from '@/components/ui/status'
 import { useSpirits } from '@/lib/client/data'
 import { LEVELS } from '@/lib/friendship'
 import type { InboxRow } from '@/lib/types'
@@ -34,10 +35,8 @@ export function Friends({ rows }: { rows?: InboxRow[] }) {
                   <Image src={spirit.avatarUrl} unoptimized={isPrivate(spirit.avatarUrl)} alt="" fill sizes="96px" className="object-cover" />
                 </span>
                 <span className="mt-1 block truncate text-center text-sm leading-tight font-bold">{spirit.name}</span>
-                <span className="mt-1 flex justify-center gap-1">
-                  {LEVELS.map(({ name }, level) => (
-                    <span key={name} className={`h-1.5 w-3.5 rounded-sm ${level <= row.level ? 'bg-[#b35c45]' : 'bg-[#dccfb2]'}`} />
-                  ))}
+                <span className="mt-1 flex justify-center">
+                  <Closeness level={row.level} />
                 </span>
               </Link>
             </li>

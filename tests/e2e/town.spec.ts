@@ -1,5 +1,5 @@
 /** The chats: texts on The Corner, cards at The Observatory. */
-import { api, enter, expect, replied, say, test } from './fixtures'
+import { api, enter, enterBonded, expect, replied, say, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 async function meet(page: Page, slug: string) {
@@ -250,4 +250,23 @@ test('you can keep writing while they answer', async ({ page }) => {
   await page.reload()
   await expect(page.locator('[data-role=user] p')).toHaveText(lines)
   await expect(page.locator('[data-role]').last()).toHaveAttribute('data-role', 'spirit')
+})
+
+test('whoever wrote sits at the front of the café, and the others are on the card', async ({ page }) => {
+  await enterBonded(page, '/inbox', ['walt', 'omar', 'juno', 'mika'])
+  await page.route('**/api/inbox', async (route) => {
+    const response = await route.fetch()
+    const inbox = await response.json()
+    // Mika was met last, so by date alone Walt would not have a table.
+    await route.fulfill({ response, json: { ...inbox, rows: inbox.rows.map((row: { slug: string }) => (row.slug === 'walt' ? { ...row, status: 'new-chat', preview: 'Kettle is on.' } : { ...row, status: 'opened', preview: null })) } })
+  })
+  await page.reload()
+  const front = page.getByRole('list', { name: 'At the front' })
+  await expect(page.getByText('1 person waiting to hear from you')).toBeVisible()
+  await expect(front.getByRole('link').first()).toContainText('Kettle is on.')
+  await expect(front.getByRole('link')).toHaveCount(3)
+  await expect(page.getByRole('heading', { name: 'Everyone else' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link')).toHaveCount(4)
+  await front.getByRole('link', { name: /Walt/ }).click()
+  await expect(page).toHaveURL('/inbox/walt')
 })

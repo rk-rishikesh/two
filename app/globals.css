@@ -118,7 +118,7 @@
   .daylight-wash { background: linear-gradient(90deg, #f3ecdb 26%, rgb(243 236 219 / 0.9) 32%, rgb(243 236 219 / 0.35) 40%, transparent 46%, transparent 60%, rgb(243 236 219 / 0.35) 66%, rgb(243 236 219 / 0.9) 72%, #f3ecdb 78%); }
   @media (max-width: 1023px) { .daylight-wash { background: linear-gradient(to bottom, transparent 26rem, #f3ecdb 36rem), linear-gradient(90deg, rgb(243 236 219 / 0.85) 20%, transparent 55%); } }
   /* Your own room: the same daylight, with solid things to press. */
-  .homely { --color-fg: #2c3b3f; --color-card: #fffaf0; --color-raised: #e2d8bf; --color-line: rgb(44 59 63 / 0.18); --color-streak: #85460f; }
+  .homely { --color-fg: #2c3b3f; --color-card: #fffaf0; --color-raised: #e2d8bf; --color-line: rgb(44 59 63 / 0.18); --color-streak: #85460f; --color-chat: #1f6592; --color-voice: #8449c6; --color-deck: #85560f; }
   .homely-card { background: #f3ecdb; box-shadow: 0 6px 0 rgb(60 40 20 / 0.28); }
   .signboard { background: #f3ecdb; border-radius: 12px; box-shadow: 0 4px 0 #b9a47c; }
   .homely .btn { border-radius: 14px; }

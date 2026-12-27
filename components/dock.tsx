@@ -16,18 +16,8 @@ const TABS = [
   { href: '/vault', label: 'Profile', icon: UserRound },
 ] as const
 
-/** A scene has the whole window. On a desktop everything else stays above the dock. */
-export function Room({ children }: { children: ReactNode }) {
-  const pathname = usePathname()
-  // The town, Murmur, someone to meet, the night quarter, your own room and a chat: pictures as large as the window.
-  const isScene = pathname === '/' || pathname === '/murmur' || pathname === '/discover' || pathname === '/after-dark' || pathname === '/vault' || pathname.startsWith('/inbox/')
-  return (
-    <>
-      {!isScene && <RoomBehind place={pathname === '/inbox' ? 'cafe' : 'home'} />}
-      <main className={`absolute inset-0 ${isScene ? '' : 'lg:bottom-22'}`}>{children}</main>
-    </>
-  )
-}
+/** Every page is a place in town, as large as the window. The dock floats over it. */
+export const Room = ({ children }: { children: ReactNode }) => <main className="absolute inset-0">{children}</main>
 
 /** Somewhere in town to be, behind whatever is not a scene of its own. */
 export const RoomBehind = ({ place }: { place: 'cafe' | 'home' }) => (

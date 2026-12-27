@@ -1,9 +1,9 @@
 'use client'
 
 import { Plus } from 'lucide-react'
-import Image from 'next/image'
 import { useState } from 'react'
 import { useOverlays } from '@/components/overlays'
+import { HomelyCard, HomelyRoom, InTheRoom, Signboard } from '@/components/ui/homely'
 import { AccountSettings } from '@/components/vault/account'
 import { AiSettings } from '@/components/vault/ai'
 import { Friends } from '@/components/vault/friends'
@@ -33,37 +33,25 @@ export function Vault() {
   const known = rows?.filter((row) => !row.night)
 
   return (
-    <div className="daylight homely scroll-area relative h-full lg:overflow-hidden">
-      <div className="relative min-h-full lg:h-full">
-        <div aria-hidden className="absolute inset-x-0 top-0 h-[46rem] overflow-hidden lg:h-full">
-          <Image src="/media/places/home.webp" alt="" fill loading="eager" sizes="(max-width: 1023px) 1310px, 100vw" className="scale-[1.02] object-cover object-[30%_50%] blur-[2px]" />
-        </div>
-
-        <div className="pad-top relative isolate flex flex-col gap-5 pb-7 lg:absolute lg:inset-y-0 lg:left-0 lg:right-0 lg:justify-between lg:gap-3 lg:pt-7 lg:pb-24">
-          <header className="signboard mx-5 w-fit px-5 pt-2.5 pb-3 lg:mx-8">
-            <h1 className="text-3xl leading-tight font-extrabold tracking-tight lg:text-4xl">Your place</h1>
-            {vault && known && (
-              <p className="text-[0.9375rem] font-medium text-muted">
-                {known.length || things ? `${some(known.length, 'person', 'people')} you know, ${some(things, 'thing', 'things')} kept` : 'You just moved in'}
-              </p>
-            )}
-          </header>
-          {error && !vault ? (
-            <div className="slip mx-5 w-fit rounded-md px-5 py-4 lg:mx-8">
-              <p>What you kept didn’t load.</p>
-              <button type="button" onClick={() => mutate()} className="btn btn-quiet mt-3">
-                Try again
-              </button>
-            </div>
-          ) : (
-            <Keepsakes vault={vault} />
-          )}
-          <Friends rows={known} />
-        </div>
-
-        <Card credits={me?.credits ?? vault?.credits} />
-      </div>
-    </div>
+    <HomelyRoom place="home" look="30% 50%">
+      <InTheRoom>
+        <Signboard title="Your place">
+          {vault && known && (known.length || things ? `${some(known.length, 'person', 'people')} you know, ${some(things, 'thing', 'things')} kept` : 'You just moved in')}
+        </Signboard>
+        {error && !vault ? (
+          <div className="slip mx-5 w-fit rounded-md px-5 py-4 lg:mx-8">
+            <p>What you kept didn’t load.</p>
+            <button type="button" onClick={() => mutate()} className="btn btn-quiet mt-3">
+              Try again
+            </button>
+          </div>
+        ) : (
+          <Keepsakes vault={vault} />
+        )}
+        <Friends rows={known} />
+      </InTheRoom>
+      <Card credits={me?.credits ?? vault?.credits} />
+    </HomelyRoom>
   )
 }
 
@@ -72,7 +60,7 @@ function Card({ credits }: { credits?: number }) {
   const { open } = useOverlays()
   const [tab, setTab] = useState<TabId>('you')
   return (
-    <div className="homely-card relative flex flex-col max-lg:rounded-t-3xl max-lg:pb-28 lg:absolute lg:top-6 lg:right-6 lg:bottom-24 lg:w-[27.5rem] lg:rounded-3xl">
+    <HomelyCard>
       <section aria-label="Credits" className="flex items-center gap-3.5 px-5 pt-5 lg:px-6">
         <span aria-hidden className="coin grid size-14 shrink-0 place-items-center rounded-full text-2xl font-extrabold">S</span>
         <p className="min-w-0 flex-1">
@@ -122,6 +110,6 @@ function Card({ credits }: { credits?: number }) {
           </>
         )}
       </div>
-    </div>
+    </HomelyCard>
   )
 }

@@ -1,4 +1,5 @@
 import { ArrowUpRight, Flame, GalleryVerticalEnd, Hourglass, MessageSquare, Square, Volume2 } from 'lucide-react'
+import { LEVELS, type Level } from '@/lib/friendship'
 import type { RowStatus, StreakDto } from '@/lib/types'
 
 const STATUS: Record<RowStatus, { label: string; color: string; fresh: boolean }> = {
@@ -59,3 +60,12 @@ export function StreakBadge({ streak }: { streak: StreakDto }) {
     </span>
   )
 }
+
+/** Four bars, by daylight. The words for it are up to whoever shows it. */
+export const Closeness = ({ level }: { level: Level }) => (
+  <span aria-hidden className="flex gap-1">
+    {LEVELS.map(({ name }, step) => (
+      <span key={name} className={`h-1.5 w-3.5 rounded-sm ${step <= level ? 'bg-[#b35c45]' : 'bg-[#dccfb2]'}`} />
+    ))}
+  </span>
+)
