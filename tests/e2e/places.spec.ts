@@ -179,7 +179,7 @@ test.describe('a place on the map', () => {
     await page.route('**/api/stories', async (route) => {
       if (route.request().method() === 'POST') asked.push(route.request().postDataJSON().slug)
       const frame = { id: 'new-one', url: '/media/town/shop.webp', caption: 'you should be here', durationMs: 60_000, at: new Date().toISOString(), place }
-      const people = ['walt', 'jonah', 'bee', 'noor', 'selene', 'omar', 'juno', 'wren', 'mika', 'dev', 'zuri', 'leo', 'kai', 'amara', 'tess', 'ash'].map((slug) => {
+      const people = ['walt', 'jonah', 'bee', 'noor', 'selene', 'omar', 'juno', 'wren', 'mika', 'dev', 'zuri', 'leo', 'kai', 'amara', 'tess', 'ash', 'rio', 'ivy', 'priya', 'theo', 'kit', 'margot'].map((slug) => {
         const taken = ready && slug === asked[0]
         return { slug, frames: taken ? [frame] : [], fresh: taken, making: asked.includes(slug) && !taken, failed: false }
       })

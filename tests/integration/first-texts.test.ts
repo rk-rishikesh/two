@@ -112,6 +112,38 @@ describe('a text out of the blue', () => {
   })
 })
 
+describe('a late text from After Dark', () => {
+  const met = (options = {}) => friends(['night-rio'], { hour: 22, ...options })
+  it('comes in the evening, and says where they are', async () => {
+    answer = 'they’re playing your song and I’m wasting it on Kit. come down'
+    const user = await met()
+    expect(await textFirst(new Date(), always)).toBe(1)
+    expect(await textFrom(user, 'night-rio')).toBe(1)
+    expect(asked[0]).toContain('The Undertow')
+    expect(asked[0]).toContain('They are not here tonight')
+  })
+  it('never comes by day, or in the small hours', async () => {
+    for (const hour of [3, 14, 20]) {
+      await met({ hour })
+      asked = []
+      expect(await textFirst(new Date(), always), `${hour}`).toBe(0)
+      expect(asked, `${hour}`).toEqual([])
+    }
+  })
+  it('never goes to somebody who has not said they are an adult', async () => {
+    const user = await met()
+    await db.user.update({ where: { id: user.id }, data: { ageConfirmedAt: null } })
+    expect(await textFirst(new Date(), always)).toBe(0)
+    expect(asked).toEqual([])
+  })
+  it('is thrown away when it goes too far', async () => {
+    answer = 'come over and spend the night with me'
+    const user = await met()
+    expect(await textFirst(new Date(), always)).toBe(0)
+    expect(await textFrom(user, 'night-rio')).toBe(0)
+  })
+})
+
 describe('nobody texts', () => {
   it.each([
     ['at night', { hour: 23 }],

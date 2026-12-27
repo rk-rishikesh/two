@@ -66,7 +66,7 @@ export function phonePhoto(scene: string, look: string, camera: Camera): string 
 const photoOf = (scene: string, look: string, camera: Camera) =>
   `Real unedited phone photo, vertical 9:16. ${CAMERAS[camera]}. It shows: ${scene.replace('{look, no spectacles}', look).replace('{look}', look)}. ${whoFor(scene, look)}`
 
-const UNPOSED = 'Unposed phone photo from a friend’s camera roll. True skin with natural texture, clear and unmarked arms and hands, a few stray hairs, no retouching, no make-up look. Ordinary clean whole clothes with a few soft creases. Soft natural light from the place itself, true muted colours, slightly imperfect framing. Nothing glossy, not a studio portrait, no text, no logos.'
+const UNPOSED = 'Unposed phone photo from a friend’s camera roll. True skin with natural texture on the face, no retouching, no make-up look. Smooth, clean, bare hands and forearms. Ordinary soft plain clothes, clean and whole. Soft natural light from the place itself, true muted colours, slightly imperfect framing. Nothing glossy, not a studio portrait, no text, no logos.'
 /** For the model that is handed a photo of them, and only needs telling what is different this time. */
 export const samePerson = (scene: string, wearing = 'the same clothes') =>
   `A new photograph of exactly the same person as in the picture: same face, same adult age, same hair, fully dressed in ${wearing}. ${scene}. ${UNPOSED}`

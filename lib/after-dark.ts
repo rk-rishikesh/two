@@ -1,9 +1,9 @@
 /**
  * After Dark: the night quarter, for adults, on a little island across the bridge. It is
  * always night there. It has its own people, who are the only ones here that go on
- * dates, and a casino with chips that are worth nothing. Shared by the server and the page.
+ * dates (the crowd from the club has a side in town too, prisma/crowd.ts, and there they are friends), and a casino with chips that are worth nothing. Shared by the server and the page.
  */
-export const NIGHT_SPOT_IDS = ['bar', 'rooftop', 'pier', 'casino'] as const
+export const NIGHT_SPOT_IDS = ['bar', 'club', 'rooftop', 'pier', 'casino'] as const
 export type NightSpotId = (typeof NIGHT_SPOT_IDS)[number]
 
 export const NIGHT_SPOTS: Record<NightSpotId, { name: string; line: string; /** For the prompt. */ scene: string; /** Things to do there, for whoever asks for an idea. */ todo: readonly string[] }> = {
@@ -12,6 +12,12 @@ export const NIGHT_SPOTS: Record<NightSpotId, { name: string; line: string; /** 
     line: 'Rain on the window, a candle on every table, and somebody’s old records.',
     scene: 'The Velvet Rose, a small candlelit bar with velvet seats, rain on the window and an old record playing',
     todo: ['Order two drinks', 'Put on another record', 'Move the candle closer'],
+  },
+  club: {
+    name: 'The Undertow',
+    line: 'Down the stairs: a tiny dance floor, old arcade machines and very cheap drinks.',
+    scene: 'The Undertow, a small basement club under the street, with a crowded little dance floor, coloured lights, a row of old arcade machines and cheap drinks',
+    todo: ['Step onto the dance floor', 'Put a coin in the arcade machine', 'Order two cheap drinks'],
   },
   rooftop: {
     name: 'The Rooftop',
@@ -42,6 +48,12 @@ export const isNightSpot = (id: string | null | undefined): id is NightSpotId =>
 const HOMES: Record<string, NightSpotId> = {
   'night-luca': 'bar',
   'night-ines': 'bar',
+  'night-rio': 'club',
+  'night-ivy': 'club',
+  'night-priya': 'club',
+  'night-theo': 'club',
+  'night-kit': 'club',
+  'night-margot': 'club',
   'night-marlowe': 'rooftop',
   'night-anouk': 'rooftop',
   'night-rafael': 'pier',
@@ -61,5 +73,5 @@ export const TABLES: Partial<Record<string, 'blackjack' | 'roulette'>> = { 'nigh
 /** How something done looks in the chat, between asterisks: "*I order two drinks*". */
 export const lineOf = (move: string) => `*I ${move[0].toLowerCase()}${move.slice(1).replace(/\byour\b/g, 'my').replace(/\byourself\b/g, 'myself')}*`
 
-/** The deal is for grown-ups, and nobody here is close to the line. */
-export const YOUNGEST = 30
+/** The deal is for grown-ups, and nobody here is near the line. */
+export const YOUNGEST = 25

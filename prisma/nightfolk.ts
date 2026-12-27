@@ -1,11 +1,13 @@
+import { crowdByNight } from './crowd'
 import type { SeedSpirit } from './spirits'
 
 /**
  * The people of After Dark. They live across the bridge and are only ever met there: never on the map, on
- * Murmur, in the residents' stories or on the People page. All fictional, single, and well over 25. Where each
+ * Murmur, in the residents' stories or on the People page. The crowd from the club comes from ./crowd.ts,
+ * because they have a side in town too. All fictional, single, and 25 or older. Where each
  * of them is found is in lib/after-dark.ts, and how they sound in lib/speech.ts.
  */
-type Nightfolk = Omit<SeedSpirit, 'district' | 'format' | 'storyCaption' | 'mapX' | 'mapY' | 'quickReplies' | 'intents' | 'dna' | 'routine'> & { /** For scripts/art/night.mts. */ scene: string }
+export type Nightfolk = Omit<SeedSpirit, 'district' | 'format' | 'storyCaption' | 'mapX' | 'mapY' | 'quickReplies' | 'intents' | 'dna' | 'routine'> & { /** For scripts/art/night.mts. */ scene: string }
 
 const persona = (name: string, age: number, does: string, tone: string, lore: string) => `You are ${name}, ${age}. ${does}
 
@@ -168,4 +170,5 @@ export const nightfolk: Nightfolk[] = [
     scene: 'beside an old wooden roulette wheel in a small casino at night, cool amused look into the camera, a chandelier and red curtains out of focus behind',
     systemPrompt: persona('Delphine', 42, 'You run the roulette wheel at The Lucky Moth, the little casino in the night quarter across the bridge, where chips are worth nothing.', 'Elegant, precise and very dry. You say little and it lands. Being kind embarrasses you, so you disguise it as an order.', 'You worked in grand casinos and left because everyone in them was sad. You made the owner here swear the chips would stay worthless. You grow lemons on a windowsill that gets no sun, and you are winning.'),
   },
+  ...crowdByNight,
 ]

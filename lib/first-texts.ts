@@ -1,7 +1,8 @@
 import 'server-only'
+import { homeOf, NIGHT_SPOTS } from '@/lib/after-dark'
 import { conversation, whatsOn } from '@/lib/chat'
-import { isNagging, openerFor, timeOnly } from '@/lib/chat/openers'
-import { buildMessages, isPressed, tidyReply } from '@/lib/chat/prompt'
+import { isNagging, lateOpener, openerFor, timeOnly } from '@/lib/chat/openers'
+import { buildMessages, isPressed, isPushing, tidyReply } from '@/lib/chat/prompt'
 import { db } from '@/lib/db'
 import { standingOf } from '@/lib/friends'
 import { levelOf } from '@/lib/friendship'
@@ -9,14 +10,15 @@ import type { Match, Spirit, User } from '@/lib/generated/prisma/client'
 import { aiMode, complete, forJob } from '@/lib/llm'
 import { isWithin, LIMITS } from '@/lib/rate-limit'
 import { moderate } from '@/lib/safety'
-import { isComeOn, mentionsMinor } from '@/lib/safety/rules'
+import { goesTooFar, isComeOn, mentionsMinor } from '@/lib/safety/rules'
 import { toTaste } from '@/lib/taste'
 import { townTime } from '@/lib/town'
 import { speechLine } from '@/lib/speech'
 
 /**
  * Characters who text first. The rules are the ones a decent friend keeps: not at night, not twice
- * without an answer, and not to someone who stopped coming by.
+ * without an answer, and not to someone who stopped coming by. The people of After Dark keep the same
+ * ones, but the evening is when they are up.
  */
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -28,6 +30,8 @@ const APART_MS = 3 * HOUR
 const GONE_MS = 7 * 24 * HOUR
 /** By the user's own clock: from the first hour up to, not including, the last. */
 const AWAKE = [9, 22] as const
+/** For whoever they met in After Dark. */
+const OUT_LATE = [21, 24] as const
 /** Per look, so that texts do not land exactly on the hour they became possible. */
 const CHANCE = 0.25
 const MAX_CHARS = 300
@@ -43,8 +47,9 @@ export async function textFirst(now = new Date(), random: () => number = Math.ra
       // One that was never answered was the last one.
       OR: [{ textedAt: null }, { textedAt: { lt: db.match.fields.saidAt } }],
       user: { textsFirst: true, lockedAt: null },
-      // The people of After Dark wait to be visited.
-      spirit: { active: true, origin: { not: 'NIGHT' } },
+      spirit: { active: true },
+      // Nobody from After Dark ever writes to somebody who has not said they are an adult.
+      NOT: { spirit: { origin: 'NIGHT' }, user: { ageConfirmedAt: null } },
     },
     include: { user: true, spirit: true },
     orderBy: { saidAt: 'desc' },
@@ -66,8 +71,12 @@ export async function textFirst(now = new Date(), random: () => number = Math.ra
 async function textOne(matches: Candidate[], now: Date, random: () => number): Promise<boolean> {
   const { user } = matches[0]
   const { hour } = townTime(now, user.timezone)
-  if (!user.timezone || hour < AWAKE[0] || hour >= AWAKE[1]) return false
-  const ready = matches.filter((match) => now.getTime() - match.saidAt!.getTime() >= (match.textedAt ? LATER_MS : SOON_MS))
+  if (!user.timezone) return false
+  const isUp = ({ spirit }: Candidate) => {
+    const [from, until] = homeOf(spirit) ? OUT_LATE : AWAKE
+    return hour >= from && hour < until
+  }
+  const ready = matches.filter((match) => isUp(match) && now.getTime() - match.saidAt!.getTime() >= (match.textedAt ? LATER_MS : SOON_MS))
   if (!ready.length) return false
 
   const [{ _max: latest }, rough] = await Promise.all([
@@ -115,18 +124,20 @@ async function write(match: Candidate, now: Date, random: () => number): Promise
   const { user, spirit } = match
   const turn = { user, match }
   const [{ history, lore }, standing] = await Promise.all([conversation(turn), standingOf(turn)])
-  // They were asked to stop flirting last time. Leave it to them to start again.
-  if (isPressed(history)) return null
+  const spot = homeOf(spirit)
+  // They were asked to stop flirting, or to slow down, last time. Leave it to them to start again.
+  if (spot ? isPushing(history) || history.some((line) => mentionsMinor(line.text)) : isPressed(history)) return null
   for (let take = 0; take < TAKES; take++) {
-    const opener = openerFor(random)
+    const opener = spot ? lateOpener(random) : openerFor(random)
     const answer = await complete(
       {
         messages: buildMessages({
           persona: spirit.systemPrompt,
           speech: speechLine(spirit.slug, spirit.name, { typed: true }),
           name: spirit.name,
-          reader: spirit.format === 'CARDS',
-          now: opener.here ? await whatsOn(turn, now) : timeOnly(townTime(now, user.timezone)),
+          reader: spirit.format === 'CARDS' && !spot,
+          evening: spot ? { scene: NIGHT_SPOTS[spot].scene, away: true } : undefined,
+          now: spot ? undefined : opener.here ? await whatsOn(turn, now) : timeOnly(townTime(now, user.timezone)),
           taste: user.tasteAt ? toTaste(user) : null,
           standing,
           first: opener.about,
@@ -141,8 +152,8 @@ async function write(match: Candidate, now: Date, random: () => number): Promise
     )
     const text = tidyReply(answer, spirit.name)
     if (!text || text.length > MAX_CHARS || isNagging(text) || history.some((line) => line.role === 'spirit' && line.text === text)) continue
-    // Nobody asked for this one, so it stays clean.
-    if (isComeOn(text) || mentionsMinor(text) || !(await moderate(text)).ok) continue
+    // Nobody asked for this one, so it stays clean. A date may flirt, and goes no further than it would in person.
+    if ((spot ? goesTooFar(text) : isComeOn(text)) || mentionsMinor(text) || !(await moderate(text)).ok) continue
     return text
   }
   return null

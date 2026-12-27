@@ -62,7 +62,7 @@ test('changing it in your Profile follows the account', async ({ page }) => {
   await page.goto('/discover')
   const { body } = await api(page, '/api/me')
   expect(body.taste.meets).toEqual(['MAN'])
-  await expect(page.getByRole('button', { name: top })).toHaveAccessibleName(/Walt|Jonah|Omar|Dev|Leo|Kai|Wren/)
+  await expect(page.getByRole('button', { name: top })).toHaveAccessibleName(/Walt|Jonah|Omar|Dev|Leo|Kai|Wren|Rio|Theo/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 

@@ -84,7 +84,9 @@ One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they
 
 After Dark is the small island across the bridge, on the right of the map ([components/night/after-dark.tsx](../components/night/after-dark.tsx)), where it is always night. On a phone the moon button looks over there. It asks for an adult at the door, and the server checks again on every request.
 
-- **Its own people.** Eight characters, two in each place, all 30 or older ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, on Murmur, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws a first portrait and `pnpm art:people` the photographs. `pnpm art:standing` cuts them out (on a Mac), because in After Dark people stand in the room instead of on a card.
+- **Its own people.** Eight characters, all 30 or older, two each in the bar, on the rooftop, on the pier and in the casino ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, on Murmur, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws a first portrait and `pnpm art:people` the photographs. `pnpm art:standing` cuts them out (on a Mac), because in After Dark people stand in the room instead of on a card.
+- **The crowd from the club.** Rio, Ivy, Priya, Theo, Kit and Margot are 25 to 29 and have two sides ([prisma/crowd.ts](../prisma/crowd.ts)). By day they are residents like the others: on the map, on Murmur, in the stories, and friends. At night they are in The Undertow. The two sides are separate characters to the app, with separate chats, so the night side stays behind the 18+ door.
+- **Late texts.** Somebody they have met in After Dark may text between 9 pm and midnight to get them to come. The same limits hold as for texts from town ([lib/first-texts.ts](../lib/first-texts.ts)), and only for users who said they are 18 or over.
 - **Dates.** Flirting, dancing and a kiss are fine, and nothing goes further. The prompt says so, and every reply is read in full before any of it is shown. One that goes too far is replaced. When a child comes up or somebody is having a hard time, the reply is a friend's.
 - **Talking is up to the user.** Nothing ever suggests what to say. Buttons only come when there is something to do, like a drink to order or a dance, and never twice in a row ([lib/moves.ts](../lib/moves.ts)). "Not sure what to do?" gives three ideas. What is done is sent as `*I order two drinks*`, and has really happened. Cassius and Delphine have their own table there, and hear how it went.
 - **No pictures** can be asked for or sent there.
@@ -100,7 +102,7 @@ A photo asked for while the two of them are together is taken where they are ([l
 
 ## People who belong to one user
 
-Besides the 16 residents, each user has people only they can see ([lib/people](../lib/people)):
+Besides the 22 residents, each user has people only they can see ([lib/people](../lib/people)):
 
 - **Made by them.** The + on the map opens the maker. Everything is a tap, nothing is typed. The taps become a DNA ([lib/dna.ts](../lib/dna.ts)), a model writes the person from it (DeepSeek), and the picture model draws them. With pictures off they get a simple drawn portrait. Six a day, eight kept at a time.
 - **Their digital twin.** The same bubbles, about themselves. One each. No photo is uploaded.

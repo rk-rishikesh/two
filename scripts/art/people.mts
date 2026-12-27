@@ -43,6 +43,12 @@ const MOMENTS: Record<string, readonly [teaser: string, story?: string]> = {
   walt: ['at his small kitchen table in the morning with a mug of tea, mid-chuckle, looking at the friend taking the picture, window light from the left, toast and a folded newspaper on the table', 'in the driver seat of a parked old red bus, wiping the steering wheel with a cloth, proud small smile, overcast daylight through the windscreen'],
   wren: ['in an attic by a round window, chin on one hand over a big open handwritten book, looking slightly past the camera as if remembering something, a faint smile, pale daylight', 'walking on a stony beach in thin morning fog, scarf blown sideways, looking down at a pebble in one open hand, absorbed'],
   zuri: ['sitting on the edge of a concrete skate bowl, a skateboard across her knees, laughing loudly with her head tipped back, bright daylight', 'crouching over an upside-down skateboard on the ground, tightening a wheel with a small tool, glancing up impatiently, overcast daylight'],
+  rio: ['sitting on the steps of a small stone town square in the afternoon, big headphones around his neck and a crate of old records beside him, laughing at something he has just heard, daylight', 'at a small table by a window, holding an old record up to the daylight and squinting at it, pleased'],
+  ivy: ['at a small wooden cafe table in daylight, a fine pen in one hand and an open sketchbook of leaves in front of her, looking up at the camera for a second too long, a tiny smile', 'at a desk by a window, drawing on a lemon with a fine pen, completely concentrated, daylight'],
+  priya: ['crouching at the edge of a stony beach in daylight with a jam jar of sea water held up in one hand, in the middle of explaining something, bright amused eyes', 'at a cafe table covered in papers, chin on one hand, staring at a laptop seen from behind, defeated, a plate of toast beside her, daylight'],
+  theo: ['in an old wooden gym in daylight, one hand resting on a wooden rail, just out of breath, open warm smile', 'sitting on a wooden floor with an ice pack on one knee, long trousers, wincing and laughing at the same time, daylight from tall windows'],
+  kit: ['at a cafe table in daylight, leaning over a home-made game controller of wood and coloured buttons, cheeky triumphant grin', 'on the floor of a workshop beside an open old arcade machine, a screwdriver between the teeth, both hands in the wires, daylight'],
+  margot: ['on a park bench in daylight with a pen behind one ear and a crumpled receipt in one hand, in the middle of telling a joke, one eyebrow up, a gap-toothed grin', 'at a cafe table, writing on a paper napkin, lips pressed together so as not to laugh at her own joke, daylight'],
   'night-luca': ['standing behind a small old wooden bar in the evening, drying a glass with a cloth, sleeves rolled to the elbow, listening with a small knowing smile, warm dim lamps'],
   'night-ines': ['standing in a small bar in the evening, one hand resting on a microphone stand, laughing between two songs, warm dim lamps'],
   'night-marlowe': ['standing on a rooftop terrace in the evening, hands in the coat pockets, hair a little windblown, one corner of the mouth raised, a string of plain warm bulbs behind'],
@@ -51,6 +57,12 @@ const MOMENTS: Record<string, readonly [teaser: string, story?: string]> = {
   'night-saoirse': ['standing beside an old wooden carousel in the evening, a spanner in one hand and grease on her fingers, cheeky grin, warm plain bulbs behind'],
   'night-cassius': ['standing at a card table in the evening, a deck of cards fanned in one hand, laughing at a trick that has just gone wrong, warm dim lamps'],
   'night-delphine': ['standing beside a roulette table in the evening, arms loosely folded, one eyebrow slightly raised, the smallest dry smile, warm dim lamps'],
+  'night-rio': ['standing behind two record players in a small basement club, one headphone held against his ear, warm grin, dim coloured lamps'],
+  'night-ivy': ['standing against a dark brick wall in a small basement club, a pen in one hand, small knowing smile, dim coloured lamps'],
+  'night-priya': ['standing behind the counter of a small basement club, cutting a lemon, one eyebrow raised, amused, dim coloured lamps'],
+  'night-theo': ['standing on the dance floor of a small basement club, one hand held out as if inviting someone to dance, open warm smile, dim coloured lamps'],
+  'night-kit': ['leaning on an old arcade machine in a small basement club, a coin held up between two fingers, cheeky grin, dim coloured lamps'],
+  'night-margot': ['standing beside a microphone stand in a small basement club, dry amused smile, one hand on her hip, dim coloured lamps'],
 }
 
 const args = process.argv.slice(2)
@@ -59,8 +71,11 @@ const jobs = Object.entries(MOMENTS).flatMap(([slug, moments]) => moments.flatMa
 const wanted = jobs.filter(({ id, slug }) => !named.length || named.includes(slug) || named.includes(id))
 const taken = (id: string) => path.join(ROOT, '.art/people', `${id}.png`)
 
+/** The crowd from the club has the same face on both sides of the bridge. */
+const faceOf = (slug: string) => [slug, slug.replace('night-', '')].map((one) => path.join(ROOT, '.art/photos/spirits', one, 'teaser.webp')).find((file) => existsSync(file))
+
 async function take({ id, slug, moment }: (typeof jobs)[number]) {
-  const face = await sharp(path.join(ROOT, '.art/photos/spirits', slug, 'teaser.webp')).jpeg({ quality: 92 }).toBuffer()
+  const face = await sharp(faceOf(slug)).jpeg({ quality: 92 }).toBuffer()
   const prompt = samePerson(`Now they are ${moment}. ${id.endsWith('teaser') ? 'Seen from the waist up, the whole head in the frame, the face near the middle and in the upper third' : 'Seen from a few steps away'}`)
   for (let attempt = 1; attempt <= 6; attempt++) {
     try {

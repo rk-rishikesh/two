@@ -110,5 +110,47 @@
     "ms": 3250,
     "model": "Kokoro-82M",
     "voice": "am_eric"
+  },
+  "rio": {
+    "line": "Hey, I’m Rio. I play records. What are you listening to?",
+    "url": "/media/spirits/rio/voice.mp3",
+    "ms": 3475,
+    "model": "Kokoro-82M",
+    "voice": "am_liam"
+  },
+  "ivy": {
+    "line": "I’m Ivy. I draw on people. Only if they’re sure, though.",
+    "url": "/media/spirits/ivy/voice.mp3",
+    "ms": 3575,
+    "model": "Kokoro-82M",
+    "voice": "bf_alice"
+  },
+  "priya": {
+    "line": "Hi, I’m Priya. Ask me about octopuses. Please, somebody ask me.",
+    "url": "/media/spirits/priya/voice.mp3",
+    "ms": 4550,
+    "model": "Kokoro-82M",
+    "voice": "bf_lily"
+  },
+  "theo": {
+    "line": "Hi, I’m Theo. I dance. Sorry, I can’t really sit still.",
+    "url": "/media/spirits/theo/voice.mp3",
+    "ms": 4000,
+    "model": "Kokoro-82M",
+    "voice": "bm_daniel"
+  },
+  "kit": {
+    "line": "I’m Kit. I make weird little games. You’re already in one.",
+    "url": "/media/spirits/kit/voice.mp3",
+    "ms": 3500,
+    "model": "Kokoro-82M",
+    "voice": "af_river"
+  },
+  "margot": {
+    "line": "I’m Margot. I’m a comic. That’s not a joke, sadly.",
+    "url": "/media/spirits/margot/voice.mp3",
+    "ms": 3375,
+    "model": "Kokoro-82M",
+    "voice": "af_aoede"
   }
 }

@@ -3,6 +3,7 @@ import type { ChatFormat, District } from '../lib/generated/prisma/enums'
 import type { GenderId, IntentId, VibeId } from '../lib/taste'
 import type { Dna } from '../lib/dna'
 import type { Routine } from '../lib/town'
+import { crowdByDay } from './crowd'
 import { newcomers } from './newcomers'
 import { townsfolk } from './townsfolk'
 
@@ -54,4 +55,4 @@ export type SeedSpirit = {
   routine?: Routine
 }
 
-export const seedSpirits: SeedSpirit[] = [...townsfolk, ...newcomers]
+export const seedSpirits: SeedSpirit[] = [...townsfolk, ...newcomers, ...crowdByDay]

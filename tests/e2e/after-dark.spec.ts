@@ -57,6 +57,23 @@ test('an evening with somebody, and goodnight', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Find Marlowe' })).toHaveCount(0)
 })
 
+test('the club has more people than fit in one corner of it', async ({ page }) => {
+  await enter(page)
+  await page.goto('/after-dark')
+  await page.getByRole('button', { name: /^The Undertow/ }).click()
+  const here = page.getByRole('list', { name: 'At The Undertow' })
+  await expect(here.getByRole('listitem')).toHaveCount(2)
+  await expect(here.getByRole('button', { name: 'Spend the evening with Rio' })).toBeVisible()
+  const corner = page.getByRole('list', { name: 'Who’s here' }).getByRole('button', { name: 'Kit and Margot' })
+  await corner.click()
+  await expect(corner).toHaveAttribute('aria-pressed', 'true')
+  await here.getByRole('button', { name: 'Spend the evening with Margot' }).click()
+  await expect(page.getByText('With you at The Undertow')).toBeVisible()
+  // By day the same person is a friend, in a chat of their own.
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Find Margot' })).toBeAttached()
+})
+
 test('a hand of blackjack moves chips, and only chips', async ({ page }) => {
   await enter(page)
   await page.goto('/after-dark')

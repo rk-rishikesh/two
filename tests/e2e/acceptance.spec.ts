@@ -33,7 +33,7 @@ test.describe('renders as a mobile-first PWA', () => {
     test('has one of them on the screen, and everybody else a face away', async ({ page }) => {
       await enter(page)
       const faces = page.getByRole('list', { name: 'Everyone in town' })
-      await expect(faces.getByRole('listitem')).toHaveCount(17)
+      await expect(faces.getByRole('listitem')).toHaveCount(23)
       await faces.getByRole('button', { name: 'Omar' }).click()
       await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText('Omar')
       await page.keyboard.press('ArrowRight')

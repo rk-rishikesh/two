@@ -39,7 +39,7 @@ describe('who is there', () => {
   it('is its own cast, and only who they would like to meet', async () => {
     const user = await guest()
     const { people } = await getNight(user)
-    expect(people).toHaveLength(8)
+    expect(people).toHaveLength(14)
     for (const { origin, age, name } of people) {
       expect(origin, name).toBe('NIGHT')
       expect(age, name).toBeGreaterThanOrEqual(YOUNGEST)

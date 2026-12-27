@@ -30,7 +30,7 @@ describe('dependencies', () => {
 describe('the seed cast', () => {
   it('lives all over town', () => {
     const districts = Object.groupBy(seedSpirits, (spirit) => spirit.district)
-    expect(Object.fromEntries(Object.entries(districts).map(([id, list]) => [id, list!.length]))).toEqual({ CORNER: 10, OBSERVATORY: 6 })
+    expect(Object.fromEntries(Object.entries(districts).map(([id, list]) => [id, list!.length]))).toEqual({ CORNER: 16, OBSERVATORY: 6 })
   })
   it('is all adults, in the age, the persona and what the image model is told', () => {
     for (const { slug, age, systemPrompt, look } of seedSpirits) {

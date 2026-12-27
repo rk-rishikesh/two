@@ -32,4 +32,10 @@ export const VOICES: Record<string, string> = {
   amara: 'af_heart',
   tess: 'af_sarah',
   ash: 'am_eric',
+  rio: 'am_liam',
+  ivy: 'bf_alice',
+  priya: 'bf_lily',
+  theo: 'bm_daniel',
+  kit: 'af_river',
+  margot: 'af_aoede',
 }

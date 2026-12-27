@@ -48,7 +48,7 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **The town.** People meet, fall out, make plans and carry them out, whether or not anybody is watching. [How the town works](docs/town-guide.md) has the details.
 
-**After Dark (18+).** Across the bridge from the town is a small island where it is always night, with a bar, a rooftop, a pier and a casino. Eight people live there who are never seen in town. Go on a date with one of them: flirting and a kiss, nothing explicit, no pictures. Or play blackjack and roulette with free chips that cannot be bought or cashed out.
+**After Dark (18+).** Across the bridge from the town is a small island where it is always night, with a bar, a basement club, a rooftop, a pier and a casino. Eight people live there who are never seen in town. Six more, all between 25 and 29, are around town by day as friends and in the club at night. Go on a date with one of them: flirting and a kiss, nothing explicit, no pictures. Or play blackjack and roulette with free chips that cannot be bought or cashed out.
 
 ![After Dark: a street of pink lanterns under a full moon](docs/after-dark.webp)
 

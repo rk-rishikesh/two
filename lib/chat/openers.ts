@@ -52,6 +52,17 @@ export function openerFor(random: () => number, met = true): Opener {
   return { about: `${pick(SUBJECTS)}. Make up ordinary, believable details. The shape: ${pick(SHAPES)}`, here: false }
 }
 
+/** A late text from somebody in After Dark. */
+const LATE = [
+  'something is happening where you are that they would like. Tell them, and dare them to come',
+  'you have just seen or heard something there that made you think of them. Say what it was, and flirt a little',
+  'a teasing line about something they really said to you, and an invitation',
+  'something small and awkward that just happened to you there, and that it would be more fun with them',
+  'a bold little compliment about something they said or did, and then a question',
+  'somebody you know has just walked in and it is awkward. Say who, in a few words, and that you could use good company',
+] as const
+export const lateOpener = (random: () => number): Opener => ({ about: LATE[Math.min(LATE.length - 1, Math.floor(random() * LATE.length))], here: true })
+
 /** For when the subject is something else. Naming the place would pull them back to it. */
 export const timeOnly = (time: TownTime) => `It is ${spoken(time)} in town, ${weatherIn(time)}. Leave out where you are and what you are doing.`
 

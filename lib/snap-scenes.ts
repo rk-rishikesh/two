@@ -19,6 +19,54 @@ type Own = {
 }
 
 const OWN: Record<string, Own> = {
+  rio: {
+    place: 'at a small table covered in old records, warm lamp behind',
+    outside: 'on a seaside road at dusk with a record bag over one shoulder',
+    work: '{look}, leaning over two record players with one headphone against his ear, concentrating',
+    food: 'a plate of cheese toast and a cup of black coffee on top of a pile of old records',
+    view: 'wooden crates full of old vinyl records on the floor of a small room, one lamp',
+    captions: { work: 'warming up my ears', food: 'breakfast. it’s four', view: 'the family' },
+  },
+  ivy: {
+    place: 'at a desk full of ink drawings in a small tattoo studio, one bright lamp',
+    outside: 'outside a small studio door at dusk, drawings taped inside the window',
+    work: '{look}, drawing leaves on paper with a fine pen under a bright desk lamp',
+    food: 'a bowl of noodles and a cup of green tea among pencils and ink drawings on a desk',
+    view: 'a wall covered in taped-up ink drawings of plants and sea creatures, one desk lamp',
+    captions: { work: 'nobody’s arm, just paper', food: 'lunch. it’s dark out', view: 'they all have names' },
+  },
+  priya: {
+    place: 'in a small sea laboratory at night, softly lit water tanks behind',
+    outside: 'on a stony beach at dusk with a bucket in one hand',
+    work: '{look}, writing in a notebook beside a softly lit sea water tank',
+    food: 'buttered toast on an open notebook beside a mug of tea and a jar of sea water',
+    view: 'a softly lit sea water tank with rocks and one small orange octopus in a dark room',
+    captions: { work: 'he’s watching me write', food: 'dinner. again. toast', view: 'professor, being good for once' },
+  },
+  theo: {
+    place: 'in an old wooden gym with one long mirror, evening light behind',
+    outside: 'on an empty town square at dusk under a street lamp',
+    work: '{look}, stretching one arm over his head in an old wooden gym, evening light',
+    food: 'a big bowl of pasta and a glass of water on a wooden floor beside a pair of worn dance shoes',
+    view: 'an empty wooden floor in an old gym with one long mirror, evening light',
+    captions: { work: 'forty-first time', food: 'second dinner', view: 'all mine for an hour' },
+  },
+  kit: {
+    place: 'beside a half-repaired arcade machine in a small workshop, screen glow on one side',
+    outside: 'outside a bus depot at dusk with a cardboard box of old buttons under one arm',
+    work: '{look}, leaning into the open back of an old arcade machine with a screwdriver',
+    food: 'a bag of sour sweets and a can of lemonade on a workbench among screws and coloured arcade buttons',
+    view: 'an open arcade machine with wires and a glowing blank screen in a dark workshop',
+    captions: { work: 'it only bit me once', food: 'a balanced meal', view: 'she’s sleeping' },
+  },
+  margot: {
+    place: 'on a small empty stage with one lamp and a microphone stand behind',
+    outside: 'outside a small stage door at night under one lamp',
+    work: '{look}, reading from a crumpled receipt with a pen behind one ear, trying not to laugh',
+    food: 'a jar of olives with a fork in it and a glass of water on a table covered in scribbled receipts',
+    view: 'an empty small stage made of wooden crates with one lamp and a microphone stand',
+    captions: { work: 'this one’s about you', food: 'olives count', view: 'sold out. in my head' },
+  },
   jonah: {
     place: 'behind the counter of a small corner shop at night, shelves of snacks and warm strip light behind',
     outside: 'on the pavement outside a glowing corner shop at night',

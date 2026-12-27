@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { NIGHT_ISLAND, SHEET } from '@/components/map/sheet'
 import { seedSpirits } from '@/prisma/spirits'
+import { crowdByNight } from '@/prisma/crowd'
 import { nightfolk } from '@/prisma/nightfolk'
 import { SPEECH, speechLine } from '@/lib/speech'
 import { LIVES } from '@/lib/life/lives'
@@ -24,7 +25,8 @@ describe('the painted town', () => {
 describe('how residents sound', () => {
   it('is written for everybody, and differs', () => {
     expect(Object.keys(SPEECH).sort()).toEqual([...Object.keys(LIVES), ...nightfolk.map(({ slug }) => slug)].sort())
-    expect(new Set(Object.values(SPEECH).map(({ how }) => how)).size).toBe(24)
+    // Everybody has their own, and the crowd from the club has the same one by day and by night.
+    expect(new Set(Object.values(SPEECH).map(({ how }) => how)).size).toBe(seedSpirits.length + nightfolk.length - crowdByNight.length)
     expect(speechLine('walt', 'Walt')).toContain('Now then.')
     expect(speechLine('somebody-made', 'Ana')).toBe('')
     // How they type is only for what they type, and somebody made in the app always types the same way.

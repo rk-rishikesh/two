@@ -21,6 +21,12 @@ export const LIVES: Record<string, Life> = {
   walt: { job: 'retired night bus driver', wants: 'to get the old N19 back on the road for one last route', trouble: 'the council means to sell it for scrap, and he hates asking for help' },
   wren: { job: 'keeper of the dream ledger', wants: 'to publish the ledger as a book', trouble: 'the dreams belong to other people, and some of them would recognise themselves' },
   zuri: { job: 'looks after The Bowl and repairs boards', wants: 'to save The Bowl by getting it made a landmark', trouble: 'the council wants a car park there, and she loses her temper in meetings' },
+  rio: { job: 'DJ at The Undertow, the club over the bridge', wants: 'to make one record of his own that somebody dances to', trouble: 'he is still in love with Theo, and every song he starts turns out to be about him' },
+  ivy: { job: 'tattoo artist with a one-chair studio', wants: 'to have her drawings hung on a wall, and not on a person', trouble: 'she knows a secret about a tattoo that would end somebody’s romance' },
+  priya: { job: 'marine biologist who tends the bar at The Undertow', wants: 'to finish her doctorate and give Professor the octopus back to the sea', trouble: 'the money runs out in the spring, and she keeps rewriting the last chapter' },
+  theo: { job: 'dancer', wants: 'to put on a dance of his own in the town square', trouble: 'a company on the mainland wants an answer to its letter, and he has not told Rio about it' },
+  kit: { job: 'makes small video games and repairs arcade machines', wants: 'to get Dev to finish his game, or beat him to it', trouble: 'they are proud, Dev is proud, and only one of them can code the hard part' },
+  margot: { job: 'stand-up comic with a Thursday night at The Undertow', wants: 'to fill a real theatre on the mainland', trouble: 'her best joke is about somebody in town, and they have not heard it yet' },
 }
 
 /** One line for a prompt. Nothing for people made in the app. */

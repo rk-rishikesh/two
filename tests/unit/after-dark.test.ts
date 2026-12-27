@@ -3,16 +3,18 @@ import { existsSync } from 'node:fs'
 import { homeOf, lineOf, TABLES, isNightfolk, NIGHT_SPOT_IDS, NIGHT_SPOTS, YOUNGEST } from '@/lib/after-dark'
 import { buildMessages, isPushing, slowDown, type Line } from '@/lib/chat/prompt'
 import { isTimeToPlay, mayBeMoment, readMoves, readyMoves } from '@/lib/chat/choices'
-import { goesTooFar } from '@/lib/safety/rules'
+import { goesTooFar, isComeOn } from '@/lib/safety/rules'
 import { speechLine } from '@/lib/speech'
+import { crowdByDay, crowdByNight } from '@/prisma/crowd'
 import { nightfolk } from '@/prisma/nightfolk'
-import { townsfolk } from '@/prisma/townsfolk'
+import { seedSpirits } from '@/prisma/spirits'
 
 const line = (role: Line['role'], text: string): Line => ({ role, kind: 'text', text, opened: true })
 
 describe('the people of After Dark', () => {
   it('are their own cast, and all well over the line', () => {
-    const town = townsfolk.flatMap(({ slug, name }) => [slug, name])
+    const crowd = crowdByDay.map(({ name }) => name)
+    const town = seedSpirits.flatMap(({ slug, name }) => (crowd.includes(name) ? [slug] : [slug, name]))
     for (const { slug, name, age, systemPrompt } of nightfolk) {
       expect(town, name).not.toContain(slug)
       expect(town, name).not.toContain(name)
@@ -26,10 +28,29 @@ describe('the people of After Dark', () => {
       expect(speechLine(slug, name), name).toBeTruthy()
       for (const picture of ['teaser', 'avatar', 'standing']) expect(existsSync(`public/media/spirits/${slug}/${picture}.webp`), `${name} ${picture}`).toBe(true)
     }
-    for (const spot of NIGHT_SPOT_IDS) expect(nightfolk.filter(({ slug }) => homeOf({ slug, origin: 'NIGHT' }) === spot), spot).toHaveLength(2)
+    for (const spot of NIGHT_SPOT_IDS) expect(nightfolk.filter(({ slug }) => homeOf({ slug, origin: 'NIGHT' }) === spot), spot).toHaveLength(spot === 'club' ? 6 : 2)
   })
   it('are the only ones who date', () => {
-    for (const { slug } of townsfolk) for (const origin of ['TOWN', 'TWIN', 'MADE', 'ARRIVAL']) expect(homeOf({ slug, origin })).toBeNull()
+    for (const { slug } of seedSpirits) for (const origin of ['TOWN', 'TWIN', 'MADE', 'ARRIVAL']) expect(homeOf({ slug, origin })).toBeNull()
+  })
+})
+
+describe('the crowd from the club', () => {
+  it('is the same grown-up on both sides of the bridge, in two separate chats', () => {
+    for (const [index, day] of crowdByDay.entries()) {
+      const night = crowdByNight[index]
+      expect(night.slug).toBe(`night-${day.slug}`)
+      expect([night.name, night.age, night.look]).toEqual([day.name, day.age, day.look])
+      expect(day.age, day.name).toBeGreaterThanOrEqual(YOUNGEST)
+      expect(isNightfolk(day.slug), day.name).toBe(false)
+      expect(night.greeting).not.toBe(day.greeting)
+    }
+  })
+  it('keeps the night out of the town', () => {
+    for (const { name, systemPrompt, greeting, tagline, caption, storyCaption, voiceLine } of crowdByDay) {
+      expect(systemPrompt, name).toContain('be their friend')
+      for (const text of [greeting, tagline, caption, storyCaption, voiceLine]) expect(isComeOn(text) || goesTooFar(text), text).toBe(false)
+    }
   })
 })
 
@@ -58,6 +79,7 @@ describe('the prompt', () => {
     const night = system(flirt, { scene: NIGHT_SPOTS.bar.scene })
     expect(night).toContain('You are on a date with them')
     expect(night).toContain('A kiss is as far as it goes')
+    expect(night).toContain('Nothing sexual, nobody undressing')
     expect(night).toContain('Velvet Rose')
     expect(night).not.toContain('not a date')
     expect(night).not.toContain('In your next message say no')
@@ -65,6 +87,12 @@ describe('the prompt', () => {
   it('keeps the rules that hold everywhere', () => {
     const night = system(flirt, { scene: 'a bar' })
     for (const rule of ['Never play, describe or hint at anyone under 18', 'sexualise a real person', 'hurting themselves', 'You are an AI character', 'No picture goes with this message']) expect(night).toContain(rule)
+  })
+  it('can also be a late text, with nobody there yet', () => {
+    const late = system(flirt, { scene: NIGHT_SPOTS.club.scene, away: true })
+    expect(late).toContain('They are not here tonight')
+    expect(late).not.toContain('you two are together, in person')
+    expect(late).toContain('A kiss is as far as it goes')
   })
   it('slows down when they push', () => expect(system([line('user', 'take off your dress')], { scene: 'a bar' })).toContain('further than a kiss'))
   it('is a friend again when it is not the moment', () => {
