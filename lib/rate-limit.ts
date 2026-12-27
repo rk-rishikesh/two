@@ -16,6 +16,8 @@ export const LIMITS = {
   chat: { name: 'chat', max: 20, windowSeconds: 60 },
   /** Far past the free messages. Only here to stop a script. */
   chatDaily: { name: 'chat-day', max: 1000, windowSeconds: 86_400 },
+  /** Choices written for a date. After that they are the ready-made ones. */
+  moves: { name: 'moves', max: 400, windowSeconds: 86_400 },
   /** Replies a day from the dear models. After that, the everyday one answers. */
   moment: { name: 'moment', max: 8, windowSeconds: 86_400 },
   /** Snaps a day drawn from scratch. After that they come from the ones drawn ahead of time. */

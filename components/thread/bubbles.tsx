@@ -10,6 +10,8 @@ import { REACTIONS, type Reaction } from '@/lib/reactions'
 import type { ChatFormat, MessageDto, PublicSpirit } from '@/lib/types'
 
 type Role = MessageDto['role']
+/** NIGHT is a date: no bubbles, what they say stands large in the room. */
+export type Look = ChatFormat | 'NIGHT'
 
 /**
  * A run of messages from one side, in the chats that are kept. Texts get bubbles. The face is behind them. At
@@ -25,7 +27,7 @@ export function Turn({ role, spirit, children }: { role: Role; spirit: PublicSpi
   )
 }
 
-export function Bubble({ role, format, testId, children }: { role: Role; format: ChatFormat; testId?: string; children: ReactNode }) {
+export function Bubble({ role, format, testId, children }: { role: Role; format: Look; testId?: string; children: ReactNode }) {
   const look =
     format === 'CARDS'
       ? role === 'user'
@@ -34,6 +36,13 @@ export function Bubble({ role, format, testId, children }: { role: Role; format:
       : role === 'user'
         ? 'rounded-[20px] rounded-br-md bg-[#f3ead8] px-4 py-2.5 text-[#1c1812]'
         : 'rounded-[20px] rounded-bl-md bg-black/60 px-4 py-2.5 backdrop-blur-md'
+  if (format === 'NIGHT') {
+    return (
+      <p data-testid={testId} className={`said-line min-w-0 leading-snug break-words whitespace-pre-wrap [text-shadow:0_2px_14px_black] ${role === 'user' ? 'text-right text-[#ffc4de]' : ''}`}>
+        {children}
+      </p>
+    )
+  }
   return (
     <p data-testid={testId} className={`min-w-0 text-[1.0625rem] leading-snug break-words whitespace-pre-wrap ${look}`}>
       {children}
@@ -48,12 +57,12 @@ export function TextBubble({
   onReact,
 }: {
   message: MessageDto
-  format: ChatFormat
+  format: Look
   onSave: (saved: boolean) => void
   onReact: (reaction: Reaction | null) => void
 }) {
   const [picking, setPicking] = useState(false)
-  const canReact = format === 'MESSENGER' && message.role === 'spirit'
+  const canReact = format !== 'CARDS' && message.role === 'spirit'
   const press = useLongPress(() => (canReact ? setPicking(true) : onSave(!message.saved)))
   const save = <SaveButton saved={message.saved} onSave={onSave} />
   // Several texts in a row are one message underneath, so reacting and saving sit on the last.
@@ -75,7 +84,7 @@ export function TextBubble({
       {message.role === 'user' && save}
       <div className="relative min-w-0">
         <Bubble role={message.role} format={format}>
-          {message.role === 'spirit' ? acted(parts.at(-1)!) : parts.at(-1)}
+          {message.role === 'spirit' || format === 'NIGHT' ? acted(parts.at(-1)!) : parts.at(-1)}
         </Bubble>
         {message.reaction && (
           <button

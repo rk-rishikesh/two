@@ -5,11 +5,13 @@ import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { useOverlays } from '@/components/overlays'
+import { acted } from '@/components/thread/acted'
 import { Bubble, TextBubble, Turn } from '@/components/thread/bubbles'
 import { CardSpread } from '@/components/thread/cards'
 import { Composer } from '@/components/thread/composer'
 import { Quiet, VoiceLine } from '@/components/thread/message'
 import { GoAlong } from '@/components/thread/go-along'
+import { Moves, useMoves } from '@/components/thread/moves'
 import { MoreMessages, RunningLow } from '@/components/thread/allowance'
 import { Photo, PictureOffer } from '@/components/thread/photo'
 import { Reveal } from '@/components/thread/reveal'
@@ -59,7 +61,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
   const night = spot && NIGHT_SPOTS[spot]
   // Nobody lays cards on a date.
   const deck = night ? undefined : deckOf(spirit.deck)
-  const format = night ? 'MESSENGER' : spirit.format
+  const format = night ? 'NIGHT' : spirit.format
   const { mutate } = useSWRConfig()
   const { data: me } = useMe()
   const { open, toast } = useOverlays()
@@ -134,11 +136,18 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
   }, [])
   useLayoutEffect(stick, [tail, stick])
 
+  // ---- what they could say or do next, on a date
+  const coming = chat.final ?? (chat.busy ? null : latest)
+  const moves = useMoves(slug, night && coming?.role === 'spirit' ? coming.id : null)
+  const choosing = night !== null && !chat.busy && !chat.notice && latest?.role === 'spirit'
+  useLayoutEffect(stick, [choosing, moves, stick])
+
   // ---- one more text when the user is quiet
   const drafting = useRef(false)
   const plans = useRef(new Map<string, number | null>())
   const { more } = chat
-  const couldAdd = me?.ai === 'live' && format !== 'CARDS' && !chat.busy && !chat.notice && !thread?.introduction && latest?.role === 'spirit' && latest.kind === 'text' && !latest.go && !latest.scene && messages?.at(-2)?.role === 'user'
+  // On a date the choices are on the table by then.
+  const couldAdd = me?.ai === 'live' && format === 'MESSENGER' && !chat.busy && !chat.notice && !thread?.introduction && latest?.role === 'spirit' && latest.kind === 'text' && !latest.go && !latest.scene && messages?.at(-2)?.role === 'user'
   const following = couldAdd ? latest.id : null
   const followingAt = couldAdd ? latest.createdAt : null
   useEffect(() => {
@@ -257,8 +266,8 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
             {thread?.loreCount ? `Remembers ${thread.loreCount} ${thread.loreCount === 1 ? 'thing' : 'things'}` : 'AI character'}</p>
         </div>
         {night && (
-          <Link href="/after-dark" className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
-            <MoonStar aria-hidden className="size-5" /> Say goodnight
+          <Link href="/after-dark" aria-label="Say goodnight" className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
+            <MoonStar aria-hidden className="size-5" /> <span><span className="max-lg:hidden">Say goodnight</span><span className="lg:hidden">Goodnight</span></span>
           </Link>
         )}
         {thread && !night && (
@@ -278,14 +287,14 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         ref={list}
         role="log"
         aria-label={`Chat with ${name}`}
-        className="scroll-area flex-1 pb-4 [mask-image:linear-gradient(transparent,black_12%)] lg:[mask-image:linear-gradient(transparent,black_6rem)]"
+        className={`scroll-area flex-1 pb-4 ${night ? '[mask-image:linear-gradient(transparent_25%,black_62%)]' : '[mask-image:linear-gradient(transparent,black_12%)]'} lg:[mask-image:linear-gradient(transparent,black_6rem)]`}
         onScroll={(event) => {
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
           pinned.current = scrollHeight - scrollTop - clientHeight < 80
         }}
       >
         {/* What is said stands at the bottom, next to where it is answered. */}
-        <div className="flex min-h-full flex-col justify-end">
+        <div className={`${night ? 'date ' : ''}flex min-h-full flex-col justify-end`}>
         <p className="px-8 pt-24 text-center text-xs leading-relaxed text-balance text-white/60">
           {night && `${name} is an AI character. What’s said here stays in After Dark.`}
           {!night && format === 'MESSENGER' && `This chat stays. Save a message to Lore if you want ${name} to always remember it.`}
@@ -359,7 +368,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
               {chat.outgoing.map((line, index) => (
                 <div key={index} className="opacity-60">
                   <Bubble role="user" format={format}>
-                    {line.text}
+                    {night ? acted(line.text) : line.text}
                   </Bubble>
                 </div>
               ))}
@@ -401,9 +410,20 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         </div>
       </div>
 
-      {messages && !messages.some((message) => message.role === 'user') && !chat.busy && (
+      {choosing && (
+        <Moves
+          slug={slug}
+          name={name}
+          moves={moves}
+          onPick={(text) => {
+            pinned.current = true
+            void send({ text, kind: 'text' })
+          }}
+        />
+      )}
+      {!night && messages && !messages.some((message) => message.role === 'user') && !chat.busy && (
         <div className="flex flex-wrap justify-center gap-2 px-4 pb-3">
-          {(night?.starters ?? spirit.quickReplies).map((line) => (
+          {spirit.quickReplies.map((line) => (
             <button key={line} type="button" onClick={() => send({ text: line, kind: 'text' })} className="min-h-10 rounded-full border border-white/30 bg-black/45 px-4 py-1.5 text-sm font-semibold backdrop-blur-md transition-colors hover:border-lit hover:text-lit">
               {line}
             </button>
@@ -428,10 +448,10 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         </div>
       )}
       <RunningLow allowance={me?.allowance} />
-      <div className="px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-0">
+      <div className={`px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-0 ${night ? '[&_[type=submit]]:bg-[#ff6fb5]' : ''}`}>
       <Composer
         bare
-        hint={`Say something to ${name}`}
+        hint={night ? 'Or say or do something else' : `Say something to ${name}`}
         name={name}
         busy={false}
         focusSignal={focusSignal}

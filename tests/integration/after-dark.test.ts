@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { townFor } from '@/lib/activity'
 import { bond, getThread } from '@/lib/matches'
 import { getNight } from '@/lib/nights'
+import { movesFor } from '@/lib/moves'
 import { requestSnap } from '@/lib/snaps'
 import { getStories } from '@/lib/stories'
 import { bonded, guest, refusal, rowOf, say } from './helpers'
@@ -95,6 +96,21 @@ describe('an evening', () => {
     const { reply: message } = await say(user, 'Send me a selfie', { slug: 'night-ines' })
     expect(message?.offer).toBeNull()
     expect(await refusal(requestSnap(user, 'night-ines', 'right-now'))).toEqual({ status: 409, code: 'no_pictures_here' })
+  })
+  it('always leaves them something to do', async () => {
+    const user = await met()
+    reply = 'DO: Order a mojito and a lemonade\nSAY: Surprise me\nDO: Take off your shirt'
+    const moves = await movesFor(user, 'night-ines')
+    expect(moves.slice(0, 2)).toEqual([{ act: true, text: 'Order a mojito and a lemonade' }, { act: false, text: 'Surprise me' }])
+    expect(moves).toHaveLength(3)
+    expect(JSON.stringify(moves)).not.toContain('shirt')
+    reply = 'Good choice. Cheers.'
+    await say(user, '*I order a mojito and a lemonade*', { slug: 'night-ines' })
+    expect(asked.at(-1)!.at(-1)!.content).toContain('*I order a mojito')
+    expect(asked.at(-1)![0].content).toContain('something they just did')
+    // The model has nothing usable to say.
+    expect((await movesFor(user, 'night-ines')).length).toBe(3)
+    expect(await movesFor((await bonded('noor')).user, 'noor')).toEqual([])
   })
   it('is not for the people in town, who stay friends', async () => {
     const { user } = await bonded('noor')

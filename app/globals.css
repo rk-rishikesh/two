@@ -169,6 +169,15 @@
   .btn-neon { background: #ff6fb5; color: #2a0719; box-shadow: 0 0 26px rgb(255 80 160 / 0.45); }
   .btn-neon:hover { background: #ff92c8; }
   .neon { color: #ffe3f1; text-shadow: 0 0 6px rgb(255 120 185 / 0.75), 0 0 28px rgb(255 60 150 / 0.75), 0 2px 18px rgb(0 0 0 / 0.7); }
+  /* A date: the last thing said is large, and what came before steps back. */
+  .figure-near { mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to top, transparent, #000 42%); mask-composite: intersect; }
+  .date .said-line { font-size: 1.0625rem; }
+  .date > section { opacity: 0.55; transition: opacity 0.3s; }
+  .date > section:is(:hover, :focus-within) { opacity: 1; }
+  .date > section:last-of-type { opacity: 1; }
+  .date > section:last-of-type[data-role='spirit'] .said-line { font-size: clamp(1.375rem, 1rem + 1vw, 1.875rem); font-weight: 500; text-wrap: pretty; }
+  .move { border: 1px solid rgb(255 158 203 / 0.38); border-radius: 14px; background: rgb(24 6 20 / 0.62); backdrop-filter: blur(12px); transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, translate 0.2s; }
+  .move:is(:hover, :focus-visible) { border-color: #ff6fb5; background: rgb(92 18 62 / 0.72); box-shadow: 0 0 24px rgb(255 80 160 / 0.35); translate: 4px 0; outline: none; }
   .neon-on { animation: neon-on 0.9s steps(1) both; }
   .neon-off { color: rgb(255 196 222 / 0.72); text-shadow: 0 1px 8px #000; transition: color 0.2s, text-shadow 0.2s; }
   .neon-off:is(:hover, :focus-visible) { color: #ffe3f1; text-shadow: 0 0 6px rgb(255 120 185 / 0.75), 0 0 28px rgb(255 60 150 / 0.75); }
