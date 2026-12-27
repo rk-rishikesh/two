@@ -85,6 +85,9 @@ export type PostDto = {
   scene: string | null
   plot: string | null
   photo: string | null
+  /** Who it is about, and where that was. */
+  who: string[]
+  place: string | null
   /** The day of the challenge it announces. */
   day: string | null
   replies: number

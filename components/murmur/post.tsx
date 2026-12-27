@@ -13,7 +13,7 @@ import type { PostDto } from '@/lib/types'
 
 export type OnHeart = (post: PostDto, on: boolean) => Promise<unknown>
 
-export function HeartButton({ post, onHeart, small }: { post: PostDto; onHeart: OnHeart; small?: boolean }) {
+export function HeartButton({ post, onHeart, small, className }: { post: PostDto; onHeart: OnHeart; small?: boolean; className?: string }) {
   const { toast } = useOverlays()
   const { loved, hearts } = post
   return (
@@ -25,7 +25,7 @@ export function HeartButton({ post, onHeart, small }: { post: PostDto; onHeart: 
         if (!loved) navigator.vibrate?.(10)
         onHeart(post, !loved).catch((error) => toast(error instanceof ApiFailure ? error.message : 'That didn’t go through. Try again.'))
       }}
-      className={`-ml-2 flex min-h-11 min-w-11 items-center gap-1.5 rounded-full px-2 tabular-nums transition-colors hover:text-[#ff6b81] ${loved ? 'text-[#ff6b81]' : ''}`}
+      className={`${className ?? '-ml-2 flex min-h-11 min-w-11 items-center gap-1.5 rounded-full px-2'} tabular-nums transition-colors hover:text-[#ff6b81] ${loved ? 'text-[#ff6b81]' : ''}`}
     >
       <motion.span key={String(loved)} initial={loved ? { scale: 0.5 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 14 }}>
         <Heart aria-hidden className={small ? 'size-4' : 'size-[1.125rem]'} fill={loved ? 'currentColor' : 'none'} />

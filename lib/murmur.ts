@@ -32,7 +32,7 @@ type Row = Prisma.TownPostGetPayload<{ include: ReturnType<typeof withAll> }>
 /** What has been said by now, and may be seen. Somebody who was closed out takes their words along, except for themselves. */
 const visible = (user: Pick<User, 'id'>, at: number) => ({ ready: true, at: { lte: at }, OR: [{ userId: user.id }, { hidden: false, OR: [{ userId: null }, { user: { lockedAt: null } }] }] }) satisfies Prisma.TownPostWhereInput
 
-const base = (row: Row, user: Pick<User, 'id'>): PostDto => ({
+const base = (row: Row, user: Pick<User, 'id'>, scene?: { who: string[]; place: string }): PostDto => ({
   id: row.id,
   kind: row.kind as PostDto['kind'],
   slug: row.author,
@@ -47,6 +47,8 @@ const base = (row: Row, user: Pick<User, 'id'>): PostDto => ({
   scene: row.sceneId,
   plot: row.plotId,
   photo: row.storyId && Date.now() - row.createdAt.getTime() < PICTURE_MS ? `/api/stories/${row.storyId}/media` : null,
+  who: row.about.length ? row.about : (scene?.who ?? []),
+  place: scene?.place ?? null,
   day: row.kind === 'twist' ? row.key!.split(':')[1] : null,
   replies: 0,
   latest: [],
@@ -54,7 +56,10 @@ const base = (row: Row, user: Pick<User, 'id'>): PostDto => ({
 
 async function withReplies(roots: Row[], user: User, at: number): Promise<PostDto[]> {
   if (!roots.length) return []
-  const rows = await db.townPost.findMany({ where: { AND: [visible(user, at), { parentId: { in: roots.map(({ id }) => id) } }] }, orderBy: [{ at: 'asc' }, { createdAt: 'asc' }], include: withAll(user) })
+  const [rows, scenes] = await Promise.all([
+    db.townPost.findMany({ where: { AND: [visible(user, at), { parentId: { in: roots.map(({ id }) => id) } }] }, orderBy: [{ at: 'asc' }, { createdAt: 'asc' }], include: withAll(user) }),
+    db.townScene.findMany({ where: { id: { in: roots.flatMap(({ sceneId }) => sceneId ?? []) } }, select: { id: true, who: true, place: true } }),
+  ])
   return roots.map((root) => {
     const under = rows.filter(({ parentId }) => parentId === root.id)
     // What the user said and got back stays in sight.
@@ -64,7 +69,7 @@ async function withReplies(roots: Row[], user: User, at: number): Promise<PostDt
     const last = under.at(-1)
     const asked = last?.toId ? under.find(({ id }) => id === last.toId) : undefined
     const latest = answer ? [mine, answer] : mine ? [mine] : last && asked ? [asked, last] : under.slice(-LATEST)
-    return { ...base(root, user), replies: under.length, latest: latest.map((row) => base(row, user)) }
+    return { ...base(root, user, scenes.find(({ id }) => id === root.sceneId)), replies: under.length, latest: latest.map((row) => base(row, user)) }
   })
 }
 

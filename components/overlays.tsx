@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Dossier } from '@/components/murmur/dossier'
 import { Thread } from '@/components/murmur/thread'
+import { Watching } from '@/components/murmur/watching'
 import { BondModal } from '@/components/bond-modal'
 import { CheckoutSheet } from '@/components/checkout-sheet'
 import { Maker } from '@/components/maker/maker'
@@ -37,6 +38,7 @@ export type Overlay =
   | { kind: 'plot'; id: string }
   /** Something on Murmur, and all that was said to it. */
   | { kind: 'post'; id: string }
+  | { kind: 'watching' }
   /** Everything there is to know about one resident. */
   | { kind: 'dossier'; slug: string }
   /** The Weekly Case. */
@@ -147,6 +149,8 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
       return <Storyline id={overlay.id} onClose={onClose} />
     case 'post':
       return <Thread id={overlay.id} onClose={onClose} />
+    case 'watching':
+      return <Watching onClose={onClose} />
     case 'dossier':
       return <Dossier slug={overlay.slug} onClose={onClose} />
     case 'case':

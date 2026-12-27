@@ -1,22 +1,24 @@
 'use client'
 
-import { Heart, Ticket } from 'lucide-react'
+import { Heart, Ticket, X } from 'lucide-react'
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { useCast } from '@/components/murmur/faces'
-import { useOverlays } from '@/components/overlays'
+import { Dialog, useOverlays } from '@/components/overlays'
 import { Going, LATER, PARTS } from '@/components/town/going'
 import { KINDS } from '@/components/town/plot'
 import { Avatar, isPrivate } from '@/components/ui/avatar'
 import { ApiFailure } from '@/lib/client/api'
-import { useTown, type useFeed } from '@/lib/client/data'
+import { useFeed, useTown } from '@/lib/client/data'
 import { useSeenStories } from '@/lib/client/stores'
 import { useNow } from '@/lib/client/time'
+import { isSpot, spotOf } from '@/lib/scene'
 import { listOf } from '@/lib/list-of'
 import { PLACES, townTime } from '@/lib/town'
 
 /** Who is loved, what is going on with whom, and where to be tonight. */
-export function Watching({ feed }: { feed: ReturnType<typeof useFeed> }) {
+export function Watching({ onClose }: { onClose: () => void }) {
+  const feed = useFeed()
   const { plans, tables, plots, promise } = useTown()
   const { open, toast } = useOverlays()
   const heard = useSeenStories()
@@ -27,46 +29,57 @@ export function Watching({ feed }: { feed: ReturnType<typeof useFeed> }) {
   const stories = plots.toSorted((a, b) => Number(b.voting) - Number(a.voting) || Number(a.outcome !== null) - Number(b.outcome !== null))
   const later = plans.filter(({ day, part, who }) => who.length > 1 && day === time.day && PARTS.indexOf(part) >= PARTS.indexOf(time.part)).toSorted((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part))
   return (
-    <div className="flex flex-col gap-9">
-      {first && (
-        <Section title="Most loved this week" note="Whoever has the most hearts on Sunday night wins the golden ticket: the next big story is about them.">
-          <button type="button" onClick={() => open({ kind: 'dossier', slug: first.spirit.slug })} className="group relative mt-3 block aspect-[16/10] w-full overflow-hidden rounded-2xl text-left">
-            <Image src={first.spirit.teaserUrl} unoptimized={isPrivate(first.spirit.teaserUrl)} alt="" fill sizes="26rem" className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105" />
-            <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent to-60%" />
-            <span className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
-              <span className="text-2xl leading-tight font-extrabold">{first.spirit.name}</span>
-              <Hearts count={first.hearts} />
+    <Dialog label="What’s on" onClose={onClose} className="bg-ink/75 backdrop-blur-2xl">
+      <div className="scroll-area flex h-full flex-col gap-9 pb-10">
+      {first ? (
+        <section aria-label="Most loved this week">
+          <button type="button" onClick={() => open({ kind: 'dossier', slug: first.spirit.slug })} className="group relative block h-88 w-full overflow-hidden text-left">
+            <span className="absolute inset-0 [mask-image:linear-gradient(black_55%,transparent)]">
+              <Image src={first.spirit.teaserUrl} unoptimized={isPrivate(first.spirit.teaserUrl)} alt="" fill loading="eager" sizes="(max-width: 1023px) 100vw, 460px" className="object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105" />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent to-70%" />
             </span>
-            <Ticket aria-hidden className="absolute top-3 right-3 size-7 -rotate-12 text-lit drop-shadow-[0_2px_6px_black]" />
+            <span className="absolute inset-x-5 bottom-2">
+              <span className="flex items-center gap-2 font-semibold text-lit"><Ticket aria-hidden className="size-5 -rotate-12" /> Most loved this week</span>
+              <span className="mt-1 flex items-end justify-between text-5xl leading-none font-extrabold tracking-tight">{first.spirit.name} <span className="text-xl"><Hearts count={first.hearts} /></span></span>
+            </span>
           </button>
-          <ol start={2} className="mt-2">
-            {rest.slice(0, 4).map(({ spirit, hearts }, index) => (
+          <p className="mt-2 px-5 leading-snug text-white/75">Whoever has the most hearts on Sunday night gets the next big story.</p>
+          <ol start={2} className="mt-5 flex justify-between px-5">
+            {rest.slice(0, 5).map(({ spirit, hearts }) => (
               <li key={spirit.slug}>
-                <button type="button" onClick={() => open({ kind: 'dossier', slug: spirit.slug })} className="flex min-h-12 w-full items-center gap-3 text-left hover:text-lit">
-                  <span className="w-4 text-center font-bold text-muted tabular-nums">{index + 2}</span>
-                  <Avatar spirit={spirit} size={34} />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{spirit.name}</span>
+                <button type="button" onClick={() => open({ kind: 'dossier', slug: spirit.slug })} className="flex flex-col items-center gap-1 text-sm transition-transform hover:-translate-y-1">
+                  <Avatar spirit={spirit} size={56} />
+                  <span className="mt-1 font-semibold">{spirit.name}</span>
                   <Hearts count={hearts} />
                 </button>
               </li>
             ))}
           </ol>
-        </Section>
+        </section>
+      ) : (
+        <h2 className="pad-top px-5 text-3xl font-extrabold tracking-tight">What’s on</h2>
       )}
       {stories.length > 0 && (
         <Section title="Going on for days">
-          <ul className="mt-2 flex flex-col">
+          <ul className="mt-3 flex flex-col gap-3">
             {stories.map((plot) => {
               const fresh = plot.chapters.some(({ id }) => !heard.includes(id))
+              const place = plot.chapters.at(-1)?.place
               return (
                 <li key={plot.id}>
-                  <button type="button" onClick={() => open({ kind: 'plot', id: plot.id })} className="group flex w-full items-center gap-3.5 py-2.5 text-left">
-                    <span className="flex shrink-0 -space-x-3">{cast(plot.who.slice(0, 2)).map((spirit) => <Avatar key={spirit.slug} spirit={spirit} size={44} />)}</span>
-                    <span className="min-w-0 flex-1 leading-snug">
-                      <span className="block font-bold group-hover:underline">{plot.title}</span>
-                      <span className="block text-sm text-muted">
-                        {KINDS[plot.kind] ?? 'Story'} · {plot.voting ? <span className="font-semibold text-lit">You decide the end today</span> : plot.outcome ? 'It is over' : `Part ${plot.chapters.length}`}
-                        {fresh && !plot.voting && <span className="ml-1.5 font-semibold text-lit">New</span>}
+                  <button type="button" onClick={() => open({ kind: 'plot', id: plot.id })} className="group relative block h-52 w-full overflow-hidden rounded-3xl text-left">
+                    {isSpot(place) && <Image src={spotOf(place).picture} alt="" fill sizes="26rem" className="scale-105 object-cover blur-[3px]" />}
+                    {cast(plot.who.slice(0, 2)).map((spirit, index) => (
+                      <span key={spirit.slug} className={`absolute inset-y-0 w-3/5 [mask-image:linear-gradient(to_right,transparent,black_25%,black_75%,transparent)] ${index ? 'right-0' : 'left-0'}`}>
+                        <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="16rem" className="object-cover object-[50%_15%] transition-transform duration-500 group-hover:scale-105" />
+                      </span>
+                    ))}
+                    <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 via-50% to-transparent" />
+                    <span className="absolute inset-x-4 bottom-3.5 leading-snug">
+                      <span className="block text-2xl leading-tight font-extrabold">{plot.title}</span>
+                      <span className="block text-white/80">
+                        {KINDS[plot.kind] ?? 'Story'}, {plot.voting ? <span className="font-semibold text-lit">You decide the end today</span> : plot.outcome ? 'it is over' : `part ${plot.chapters.length}`}
+                        {fresh && !plot.voting && <span className="ml-2 font-semibold text-lit">New</span>}
                       </span>
                     </span>
                   </button>
@@ -96,7 +109,11 @@ export function Watching({ feed }: { feed: ReturnType<typeof useFeed> }) {
           </ul>
         </Section>
       )}
-    </div>
+      </div>
+      <button type="button" onClick={onClose} aria-label="Close" className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 grid size-11 place-items-center rounded-full bg-black/50 backdrop-blur-md hover:bg-black/70">
+        <X aria-hidden className="size-5" />
+      </button>
+    </Dialog>
   )
 }
 
@@ -106,11 +123,10 @@ const Hearts = ({ count }: { count: number }) => (
   </span>
 )
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title}>
-      <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
-      {note && <p className="mt-1 text-sm leading-relaxed text-muted">{note}</p>}
+    <section aria-label={title} className="px-5">
+      <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
       {children}
     </section>
   )

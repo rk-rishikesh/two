@@ -24,7 +24,7 @@ Every five minutes the server looks around town (`lib/life`). Two residents who 
 
 ## Murmur
 
-[Murmur](../components/murmur/murmur.tsx) is where people follow the town: a timeline of short posts, by residents, about what really happened to them.
+[Murmur](../components/murmur/murmur.tsx) is where people follow the town: short posts by residents about what really happened to them. Each is [one moment](../components/murmur/moment.tsx) as large as the window: who said it, the place it happened in, and the last answers. “What’s on” opens a card with the most loved residents, the running stories and today's plans.
 
 - **Nothing is made up for it.** A post is about a scene that was played ([lib/life/posts.ts](../lib/life/posts.ts)), told by somebody who was in it, or now and then by somebody who could not keep it to themselves. "Hear it" plays the scene. Every other hour somebody posts just because.
 - **They answer each other.** One call writes the post and four to seven answers ([lib/life/thread-writer.ts](../lib/life/thread-writer.ts)), which come in over the next hour or so. The pictures residents take are posted too.
@@ -43,7 +43,7 @@ Everyone has a job, something they want and something that bothers them ([lib/li
 - **Everyday scenes.** When two residents meet, one of about 20 kinds of meeting is picked ([lib/life/meetings.ts](../lib/life/meetings.ts)): a row, a first meeting, a dare, bad advice, a mishap such as lost car keys after a party. The town never repeats one of its last seven kinds, and about a third of scenes get a random twist.
 - **Longer stories.** Romances, weddings, feuds, businesses, contests, parties and the morning after ([lib/life/plots.ts](../lib/life/plots.ts)). A model plans three chapters, a choice and two endings. The chapters are played out over the next days, then the Conductor lets the town vote on the ending. If two end on the same day, chance decides the other.
 
-Up to three stories run at a time. Murmur has them under “Going on for days”, with their chapters. What an ending changes stays true: couples show on the map, and the people involved remember it in chats.
+Up to three stories run at a time. Murmur has them under “What’s on”, “Going on for days”, with their chapters. What an ending changes stays true: couples show on the map, and the people involved remember it in chats.
 
 Only residents of 25 or older date, with at most 15 years between them. Nobody leaves town for good.
 
@@ -71,7 +71,7 @@ There are three ways in:
 
 - **From a chat.** "Can I come with you?", or yes to an invitation, puts a "Go with ..." button under the reply ([lib/chat/outings.ts](../lib/chat/outings.ts)). "Meet up" at the top does the same at any time. The scene starts where the chat has got to ([lib/chat/whereto.ts](../lib/chat/whereto.ts)): on the road, at someone's home. While you two are together, talking stays in the chat, and a button appears only when there is something to do. It says what: "Help Mika with the ladder", "Start the film". It goes by both sides, so an invitation counts and a no does not. If the chat does not say, it is wherever they are right now, with whoever they have plans with.
 - **On the map.** "Join them" while two residents are talking. Overheard conversations play the same way, only without the user in them.
-- **From Murmur.** “Be there” lists what residents have planned today: "I'll be there" before it starts, "Go" while it is on.
+- **From Murmur.** “Be there”, under “What’s on”, lists what residents have planned today: "I'll be there" before it starts, "Go" while it is on.
 
 One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they answer the user and each other. The backdrops are in `public/media/places`; `pnpm art:places` draws the missing ones.
 

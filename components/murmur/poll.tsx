@@ -13,7 +13,7 @@ import { sinceSix, townTime } from '@/lib/town'
 import type { TwistDto } from '@/lib/types'
 
 /** The town votes, and at seven it has to be done. */
-export function Poll({ twist }: { twist: TwistDto }) {
+export function Poll({ twist, wide }: { twist: TwistDto; /** Next to each other, where there is room. */ wide?: boolean }) {
   const { vote } = useTown()
   const { open, toast } = useOverlays()
   const [busy, setBusy] = useState(false)
@@ -34,7 +34,7 @@ export function Poll({ twist }: { twist: TwistDto }) {
   return (
     <section aria-label="You decide" className="mt-4">
       <p className="font-semibold">{ask}</p>
-      <div className="mt-2.5 flex flex-col gap-2">
+      <div className={`mt-2.5 flex flex-col gap-2 ${wide ? 'lg:flex-row' : ''}`}>
         {choices.map((choice, index) => {
           const isMine = mine === index
           return (
@@ -44,7 +44,7 @@ export function Poll({ twist }: { twist: TwistDto }) {
               disabled={busy || !twist.open}
               aria-pressed={isMine}
               onClick={() => void cast(index)}
-              className={`relative flex min-h-12 items-center gap-3 overflow-hidden rounded-xl border px-4 py-2.5 text-left leading-snug font-semibold transition-colors ${isMine || decided === index ? 'border-lit' : 'border-white/25 enabled:hover:border-lit enabled:hover:bg-lit/10'}`}
+              className={`relative flex min-h-13 items-center gap-3 overflow-hidden rounded-2xl border px-4 py-2.5 backdrop-blur-md ${wide ? 'lg:min-h-20 lg:flex-1 lg:px-5 lg:text-lg' : ''} text-left leading-snug font-semibold transition-colors ${isMine || decided === index ? 'border-lit' : 'border-transparent bg-white/14 enabled:hover:border-lit enabled:hover:bg-lit/20'}`}
             >
               {shares && <motion.span aria-hidden className={`absolute inset-y-0 left-0 ${isMine || decided === index ? 'bg-lit/35' : 'bg-white/12'}`} initial={{ width: 0 }} animate={{ width: `${shares[index]}%` }} transition={{ duration: 0.7, ease: 'easeOut' }} />}
               <span className="relative min-w-0 flex-1">{choice}</span>
@@ -54,7 +54,7 @@ export function Poll({ twist }: { twist: TwistDto }) {
           )
         })}
       </div>
-      <p role="status" className="mt-2.5 text-[0.9375rem] leading-snug text-muted">
+      <p role="status" className="mt-2.5 text-[0.9375rem] leading-snug text-white/70">
         {decided !== null
           ? `The town has decided: “${choices[decided]}”.`
           : !twist.open

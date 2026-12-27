@@ -1,21 +1,24 @@
 'use client'
 
-import { ArrowUp } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { Post } from '@/components/murmur/post'
-import { Watching } from '@/components/murmur/watching'
+import { ArrowDown, ArrowUp, Flame, Heart, Ticket } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCast } from '@/components/murmur/faces'
+import { Moment } from '@/components/murmur/moment'
+import { useOverlayOpen, useOverlays } from '@/components/overlays'
 import { editionOf } from '@/components/town/now-card'
+import { Avatar } from '@/components/ui/avatar'
 import { useFeed, useTown } from '@/lib/client/data'
 import { readStore, twistStore } from '@/lib/client/stores'
 
-const TABS = ['Everyone', 'Following', 'The cast'] as const
-type Tab = (typeof TABS)[number]
+const TABS = ['Everyone', 'Following'] as const
 
-/** The town's own social network. What the residents are up to, in their own words, and a say in it for whoever reads along. */
+/** The town's own social network, one moment after the other, each as large as the window. */
 export function Murmur() {
-  const { town, scenes } = useTown()
-  const [tab, setTab] = useState<Tab>('Everyone')
-  const everyone = useFeed()
+  const { town, plots } = useTown()
+  const { open } = useOverlays()
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Everyone')
+  const { loved } = useFeed()
+  const cast = useCast()
   const news = town?.news
   const twist = town?.twist
   useEffect(() => {
@@ -24,36 +27,37 @@ export function Murmur() {
   useEffect(() => {
     if (twist) twistStore.set(editionOf(twist))
   }, [twist])
-  // Where something happened last.
-  const place = scenes[0]?.place ?? 'cafe'
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      <div aria-hidden className="absolute -inset-10 transition-[background-image] duration-1000" style={{ background: `url(/media/places/${place}.webp) center / cover`, filter: 'blur(9px) brightness(0.38)' }} />
-    <div className="relative mx-auto grid h-full max-w-[72rem] lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-10 lg:px-8">
-      <div className="flex min-h-0 flex-col max-lg:bg-ink/65 lg:border-x lg:border-line lg:bg-ink/70">
-        <header className="pad-top shrink-0 border-b border-line bg-ink/70 backdrop-blur-xl lg:bg-transparent">
-          <h1 className="px-4 text-3xl font-extrabold tracking-tight lg:px-6 lg:pt-3 lg:text-4xl">Murmur</h1>
-          <div role="tablist" aria-label="Whose posts" className="mt-1 flex">
-            {TABS.map((name) => (
-              <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`relative min-h-12 flex-1 font-semibold transition-colors ${name === 'The cast' ? 'lg:hidden' : ''} ${tab === name ? '' : 'text-muted hover:text-fg'}`}>
-                {name}
-                {tab === name && <span aria-hidden className="absolute bottom-0 left-1/2 h-1 w-14 -translate-x-1/2 rounded-full bg-lit" />}
-              </button>
-            ))}
-          </div>
-        </header>
-        {tab === 'The cast' ? (
-          <div className="scroll-area min-h-0 flex-1 px-4 pt-5 pb-28 lg:hidden">
-            <Watching feed={everyone} />
-          </div>
-        ) : (
-          <Timeline key={tab} following={tab === 'Following'} />
-        )}
-      </div>
-      <aside aria-label="The cast" className="scroll-area hidden min-h-0 pt-8 pb-28 lg:block">
-        <Watching feed={everyone} />
-      </aside>
-    </div>
+    <div className="absolute inset-0 overflow-hidden bg-black">
+      <h1 className="sr-only">Murmur</h1>
+      <Timeline key={tab} following={tab === 'Following'} />
+      <header className="pad-top pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 px-5 *:pointer-events-auto lg:px-[7vw] lg:pt-6">
+        <div role="tablist" aria-label="Whose posts" className="flex gap-5 lg:gap-7">
+          {TABS.map((name) => (
+            <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`min-h-11 text-lg font-bold transition-colors [text-shadow:0_1px_8px_black] lg:text-xl ${tab === name ? '' : 'text-white/55 hover:text-white'}`}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-5">
+          <ol aria-label="Most loved this week" className="hidden items-center gap-3 lg:flex">
+            {loved.slice(0, 5).flatMap(({ slug, hearts }, index) =>
+              cast([slug]).map((spirit) => (
+                <li key={slug}>
+                  <button type="button" aria-label={`${spirit.name}, ${hearts} hearts this week`} onClick={() => open({ kind: 'dossier', slug })} className="relative block rounded-full transition-transform hover:-translate-y-0.5">
+                    <Avatar spirit={spirit} size={46} ring={index ? undefined : 'var(--color-lit)'} />
+                    {index === 0 && <Ticket aria-hidden className="absolute -top-1.5 -right-1.5 size-5 -rotate-12 fill-ink text-lit" />}
+                    <span className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/80 px-1.5 text-xs font-bold tabular-nums"><Heart aria-hidden className="size-2.5 fill-[#ff6b81] text-[#ff6b81]" />{hearts}</span>
+                  </button>
+                </li>
+              )),
+            )}
+          </ol>
+          <button type="button" onClick={() => open({ kind: 'watching' })} className="flex min-h-11 items-center gap-2 rounded-full bg-black/45 px-4 font-semibold backdrop-blur-md transition-colors hover:bg-black/65">
+            <Flame aria-hidden className={`size-5 ${plots.some(({ voting }) => voting) ? 'text-lit' : ''}`} /> What’s on
+          </button>
+        </div>
+      </header>
     </div>
   )
 }
@@ -61,14 +65,15 @@ export function Murmur() {
 function Timeline({ following }: { following: boolean }) {
   const feed = useFeed({ following })
   const { town } = useTown()
+  const covered = useOverlayOpen()
   const area = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
   /** The newest one they have had on the screen. */
   const [top, setTop] = useState<string | null>(null)
-  const [scrolled, setScrolled] = useState(false)
+  const [index, setIndex] = useState(0)
   const { posts, more } = feed
   const newest = posts[0]?.id
-  if (newest && !scrolled && top !== newest) setTop(newest)
+  if (newest && !index && top !== newest) setTop(newest)
   const unseen = top ? posts.findIndex(({ id }) => id === top) : 0
 
   const next = useRef(more)
@@ -77,48 +82,65 @@ function Timeline({ following }: { following: boolean }) {
   })
   useEffect(() => {
     if (!end.current) return
-    const watcher = new IntersectionObserver(([entry]) => entry.isIntersecting && next.current?.(), { root: area.current, rootMargin: '600px' })
+    const watcher = new IntersectionObserver(([entry]) => entry.isIntersecting && next.current?.(), { root: area.current, rootMargin: '300%' })
     watcher.observe(end.current)
     return () => watcher.disconnect()
   }, [posts.length])
 
+  const step = (by: 1 | -1) => area.current?.scrollBy({ top: by * area.current.clientHeight, behavior: 'smooth' })
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (covered || event.metaKey || event.ctrlKey || event.altKey) return
+    const by = event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : event.key === 'ArrowUp' || event.key === 'PageUp' ? -1 : 0
+    if (!by) return
+    event.preventDefault()
+    step(by)
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey(event)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
   // A challenge waiting for their vote stays on top, wherever it was in the day.
-  const open = following ? undefined : posts.find(({ kind, day }) => kind === 'twist' && day === town?.twist?.day && town?.twist?.open)
-  const inOrder = open ? [open, ...posts.filter((post) => post !== open)] : posts
+  const vote = following ? undefined : posts.find(({ kind, day }) => kind === 'twist' && day === town?.twist?.day && town?.twist?.open)
+  const inOrder = vote ? [vote, ...posts.filter((post) => post !== vote)] : posts
+  const quiet = feed.pages ? !posts.length : true
   return (
-    <div className="relative min-h-0 flex-1">
-      <div ref={area} data-testid="timeline" className="scroll-area h-full pb-28" onScroll={({ currentTarget }) => setScrolled(currentTarget.scrollTop > 300)}>
-        {inOrder.map((post) => (
-          <Post key={post.id} post={post} at={feed.at} onHeart={({ id }, on) => feed.heart(id, on)} />
+    <div className="absolute inset-0">
+      <div ref={area} data-testid="timeline" className="scroll-area h-full snap-y snap-mandatory [container-type:size] lg:[scrollbar-width:none]" onScroll={({ currentTarget }) => setIndex(Math.round(currentTarget.scrollTop / currentTarget.clientHeight))}>
+        {inOrder.map((post, place) => (
+          <Moment key={post.id} post={post} at={feed.at} first={place === 0} again={post.slug !== null && inOrder.slice(0, place).filter(({ slug }) => slug === post.slug).length % 2 === 1} onHeart={({ id }, on) => feed.heart(id, on)} />
         ))}
-        {!feed.pages && !feed.error && (
-          <ul aria-hidden className="animate-breathe">
-            {[0, 1, 2, 3].map((key) => (
-              <li key={key} className="flex gap-3.5 border-b border-line px-4 py-5 lg:px-6">
-                <span className="size-12 rounded-full bg-raised" />
-                <span className="flex-1 space-y-2.5 pt-1"><span className="block h-4 w-28 rounded bg-raised" /><span className="block h-4 rounded bg-raised" /><span className="block h-4 w-2/3 rounded bg-raised" /></span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {feed.error && !feed.pages && (
-          <div className="px-8 pt-16 text-center">
-            <p className="text-muted">Murmur didn’t load.</p>
-            <button type="button" onClick={feed.retry} className="btn btn-quiet mt-4">Try again</button>
-          </div>
-        )}
-        {feed.pages && !posts.length && (
-          <p className="mx-auto max-w-xs px-6 pt-16 text-center text-lg leading-relaxed text-balance text-muted">
-            {following ? 'Follow somebody, and what they say and get up to is here. Tap a face to start.' : town?.lives === false ? 'Nobody is posting. The town needs a connected AI model to live by itself.' : 'It’s quiet for now. Somebody is about to say something they shouldn’t.'}
-          </p>
-        )}
         <div ref={end} />
       </div>
-      {scrolled && unseen > 0 && (
-        <button type="button" onClick={() => area.current?.scrollTo({ top: 0, behavior: 'smooth' })} className="btn btn-lit absolute top-3 left-1/2 -translate-x-1/2 rounded-full shadow-xl">
+      {quiet && (
+        <div className="absolute inset-0 flex flex-col justify-end">
+          <div aria-hidden className="absolute inset-0 scale-105 bg-[url(/media/story/lights-wide.webp)] bg-cover bg-center blur-[5px] brightness-50" />
+          <div className="relative px-5 pb-28 lg:ml-[7vw] lg:max-w-2xl lg:px-0 lg:pb-32">
+            {feed.pages ? (
+              <p className="text-3xl leading-tight font-bold text-balance lg:text-5xl">
+                {following ? 'Follow somebody, and what they say and get up to is here. Tap a name to start.' : town?.lives === false ? 'Nobody is posting. The town needs a connected AI model to live by itself.' : 'It’s quiet for now. Somebody is about to say something they shouldn’t.'}
+              </p>
+            ) : feed.error ? (
+              <>
+                <p className="text-3xl font-bold">Murmur didn’t load.</p>
+                <button type="button" onClick={feed.retry} className="btn btn-lit mt-5 rounded-full">Try again</button>
+              </>
+            ) : (
+              <p className="animate-breathe text-3xl font-bold lg:text-5xl">Listening in…</p>
+            )}
+          </div>
+        </div>
+      )}
+      {index > 0 && unseen > 0 && (
+        <button type="button" onClick={() => area.current?.scrollTo({ top: 0, behavior: 'smooth' })} className="btn btn-lit absolute top-[calc(env(safe-area-inset-top)+4.25rem)] left-1/2 z-10 -translate-x-1/2 rounded-full shadow-xl lg:top-6">
           <ArrowUp aria-hidden className="size-4" /> {unseen} new {unseen === 1 ? 'post' : 'posts'}
         </button>
       )}
+      <div className="absolute right-6 bottom-6 z-10 hidden gap-2 lg:flex">
+        <button type="button" aria-label="Back to the one before" disabled={!index} onClick={() => step(-1)} className="grid size-13 place-items-center rounded-full bg-black/45 backdrop-blur-md transition enabled:hover:bg-black/70 disabled:opacity-35"><ArrowUp aria-hidden className="size-6" /></button>
+        <button type="button" aria-label="Next one" disabled={index >= inOrder.length - 1} onClick={() => step(1)} className="grid size-13 place-items-center rounded-full bg-lit text-ink transition enabled:hover:brightness-110 disabled:opacity-35"><ArrowDown aria-hidden className="size-6" /></button>
+      </div>
     </div>
   )
 }

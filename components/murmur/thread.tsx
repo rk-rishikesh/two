@@ -3,10 +3,11 @@
 import { ArrowUp, Flag, Trash2, Volume2, X } from 'lucide-react'
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { Face, useNameOf } from '@/components/murmur/faces'
+import { Face, useCast, useNameOf } from '@/components/murmur/faces'
 import { Poll } from '@/components/murmur/poll'
 import { ByLine, HeartButton, type OnHeart } from '@/components/murmur/post'
 import { Dialog, useOverlays } from '@/components/overlays'
+import { isPrivate } from '@/components/ui/avatar'
 import { SupportCard } from '@/components/ui/support-card'
 import { ApiFailure } from '@/lib/client/api'
 import { ME, useRefresh, useThreadPage, useTown } from '@/lib/client/data'
@@ -63,15 +64,10 @@ export function Thread({ id, onClose }: { id: string; onClose: () => void }) {
     }
   }
   const post = page?.post
+  const [face] = useCast()(post?.slug ? [post.slug] : [])
   const twist = post?.kind === 'twist' && town?.twist?.day === post.day ? town.twist : null
   return (
-    <Dialog label={post ? `Post by ${nameOf(post)}` : 'Post'} onClose={onClose} className="flex flex-col bg-ink">
-      <header className="pad-top flex shrink-0 items-center justify-between border-b border-line px-4 pb-2">
-        <h2 className="text-lg font-bold">Post</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid size-11 place-items-center rounded-full hover:bg-white/8">
-          <X aria-hidden className="size-6" />
-        </button>
-      </header>
+    <Dialog label={post ? `Post by ${nameOf(post)}` : 'Post'} onClose={onClose} className="flex flex-col bg-ink/75 backdrop-blur-2xl">
       <div ref={area} className="scroll-area min-h-0 flex-1">
         {!page || !post ? (
           <div className="px-8 pt-16 text-center text-muted">
@@ -86,13 +82,19 @@ export function Thread({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         ) : (
           <>
-            <article className={`border-b border-line px-4 pt-4 pb-1.5 ${post.slug || post.handle ? '' : 'post-aloud'}`}>
+            <article className={`relative px-5 ${face ? 'pt-44' : 'post-aloud pt-6'} pb-1.5`}>
+              {face && (
+                <span aria-hidden className="absolute inset-x-0 top-0 h-80 [mask-image:linear-gradient(black_30%,transparent)]">
+                  <Image src={face.teaserUrl} unoptimized={isPrivate(face.teaserUrl)} alt="" fill loading="eager" sizes="(max-width: 1023px) 100vw, 460px" className="object-cover object-[50%_18%] brightness-75" />
+                </span>
+              )}
+              <div className="relative">
               <div className="flex items-center gap-3">
-                <Face post={post} size={48} />
+                {!face && <Face post={post} size={48} />}
                 <ByLine post={post} at={page.at} />
               </div>
               {twist && <h3 className="mt-3 text-2xl leading-tight font-extrabold text-balance">{twist.title}</h3>}
-              <p className="mt-3 text-xl leading-normal text-pretty">{post.text}</p>
+              <p className="mt-2 text-[1.375rem] leading-snug font-semibold text-pretty [text-shadow:0_1px_10px_black]">{post.text}</p>
               {post.photo && (
                 <span className="relative mt-3 block aspect-[4/5] overflow-hidden rounded-2xl bg-raised">
                   <Image src={post.photo} unoptimized alt="" fill sizes="28rem" className="object-cover" />
@@ -107,18 +109,21 @@ export function Thread({ id, onClose }: { id: string; onClose: () => void }) {
                   </button>
                 )}
               </div>
+              </div>
             </article>
             <ol aria-label="Answers">
               {page.replies.map((reply) => {
                 const target = page.replies.find((other) => other.id === reply.to && (other.slug !== reply.slug || other.handle !== reply.handle))
                 return (
-                  <li key={reply.id} className={`flex gap-3 px-4 pt-3 ${reply.mine ? 'bg-you/8' : ''}`}>
+                  <li key={reply.id} className={`flex gap-2.5 px-4 pt-2 ${reply.mine ? 'flex-row-reverse' : ''}`}>
                     <Face post={reply} size={38} />
-                    <div className="min-w-0 flex-1 border-b border-line pb-1">
+                    <div className={`flex min-w-0 flex-col ${reply.mine ? 'items-end' : 'items-start'}`}>
+                      <div className={`max-w-full rounded-[1.25rem] px-4 py-2.5 ${reply.mine ? 'rounded-tr-md bg-you/30' : 'rounded-tl-md bg-white/10'}`}>
                       <ByLine post={reply} at={page.at} />
                       {target && <p className="text-sm text-muted">to {target.mine ? 'you' : nameOf(target)}</p>}
                       <p className="mt-0.5 leading-normal text-pretty">{reply.text}</p>
-                      <div className="flex items-center gap-4 text-sm text-muted">
+                      </div>
+                      <div className="flex items-center gap-4 px-3 text-sm text-muted">
                         <HeartButton post={reply} onHeart={onHeart} small />
                         {reply.mine ? (
                           <button type="button" onClick={() => void takeBack(reply.id).catch(() => toast(FAILED))} className="flex min-h-11 items-center gap-1.5 hover:text-fg">
@@ -137,7 +142,7 @@ export function Thread({ id, onClose }: { id: string; onClose: () => void }) {
                           </button>
                         )}
                         {reply.handle && !reply.mine && (
-                          <button type="button" aria-label="Report this" onClick={() => void report(reply.id).then(() => toast('Thanks. We’ll look at that one.')).catch(() => toast(FAILED))} className="ml-auto grid size-11 place-items-center hover:text-fg">
+                          <button type="button" aria-label="Report this" onClick={() => void report(reply.id).then(() => toast('Thanks. We’ll look at that one.')).catch(() => toast(FAILED))} className="grid size-11 place-items-center hover:text-fg">
                             <Flag aria-hidden className="size-4" />
                           </button>
                         )}
@@ -158,7 +163,7 @@ export function Thread({ id, onClose }: { id: string; onClose: () => void }) {
         )}
       </div>
       {post && (
-        <div className="shrink-0 border-t border-line bg-ink px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)]">
+        <div className="shrink-0 px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.625rem)]">
           {notice?.support ? <SupportCard message={notice.message} /> : notice && <p role="alert" className="mb-2 px-1 text-[0.9375rem] leading-snug text-[#ff9c8f]">{notice.message}</p>}
           {to && (
             <p className="mb-1.5 flex items-center justify-between pl-1 text-sm text-muted">
@@ -170,6 +175,9 @@ export function Thread({ id, onClose }: { id: string; onClose: () => void }) {
           <p className="mt-1.5 px-1 text-xs text-muted">Everybody can read this. Here you are {page.me}.</p>
         </div>
       )}
+      <button type="button" onClick={onClose} aria-label="Close" className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 grid size-11 place-items-center rounded-full bg-black/50 backdrop-blur-md hover:bg-black/70">
+        <X aria-hidden className="size-5" />
+      </button>
     </Dialog>
   )
 }
@@ -209,7 +217,7 @@ function Say({ field, hint, onSay }: { field: React.RefObject<HTMLTextAreaElemen
         aria-label="Say something"
         placeholder={hint}
         enterKeyHint="send"
-        className="scroll-area field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-card px-4 py-2.5 text-base leading-snug outline-none placeholder:text-muted focus-visible:ring-1 focus-visible:ring-white/40"
+        className="scroll-area field-sizing-content max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-white/12 px-4 py-2.5 text-base leading-snug outline-none placeholder:text-muted focus-visible:ring-1 focus-visible:ring-white/40"
       />
       <button type="submit" disabled={!text.trim() || busy} aria-label="Post it" className="grid size-11 shrink-0 place-items-center rounded-full bg-lit text-ink transition-opacity disabled:opacity-30">
         <ArrowUp aria-hidden className={`size-6 ${busy ? 'animate-breathe' : ''}`} strokeWidth={2.6} />

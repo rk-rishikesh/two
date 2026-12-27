@@ -3,8 +3,6 @@ import type { Page } from '@playwright/test'
 import type { FeedDto, PostDto, ThreadPageDto, TownDto } from '@/lib/types'
 import { enter, expect, tab, test } from './fixtures'
 
-/** Where the cast has a tab of its own. */
-const isPhone = (page: Page) => page.viewportSize()!.width < 1024
 const SCENE = '00000000-0000-4000-8000-000000000001'
 
 /** Friday evening. Walt and Juno have been sent to the park, and are talking. */
@@ -54,7 +52,7 @@ test('two residents talk on the map, and you can ask about it', async ({ page })
 
 /** Murmur on that evening: the Conductor's challenge, and Juno explaining herself. */
 async function murmur(page: Page) {
-  const row = (id: string, extra: Partial<PostDto>): PostDto => ({ id: `00000000-0000-4000-8000-0000000000${id}`, kind: 'say', slug: null, handle: null, mine: false, text: '', at: 90, hearts: 0, loved: false, lovedBy: [], to: null, scene: null, plot: null, photo: null, day: null, replies: 0, latest: [], ...extra })
+  const row = (id: string, extra: Partial<PostDto>): PostDto => ({ id: `00000000-0000-4000-8000-0000000000${id}`, kind: 'say', slug: null, handle: null, mine: false, text: '', at: 90, hearts: 0, loved: false, lovedBy: [], to: null, scene: null, plot: null, photo: null, who: [], place: null, day: null, replies: 0, latest: [], ...extra })
   const walt = row('a2', { slug: 'walt', text: 'You lost it, Juno. It was a good torch.', at: 95 })
   const juno = row('a1', { slug: 'juno', text: 'I did not lose the torch. The torch left.', hearts: 2, scene: SCENE, replies: 1, latest: [walt] })
   const feed: FeedDto = { at: 100, me: 'sleepy_gull_42', next: null, follows: [], loved: [{ slug: 'juno', hearts: 7 }, { slug: 'walt', hearts: 3 }], posts: [juno, row('a0', { kind: 'twist', text: 'Juno. You lost Walt’s good torch. Tonight at seven you make it right.', day: '2026-12-25', at: 20 })] }
@@ -213,7 +211,7 @@ test.describe('joining in', () => {
     await murmur(page)
     await enter(page, '/')
     await page.goto('/murmur')
-    if (isPhone(page)) await page.getByRole('tab', { name: 'The cast' }).click()
+    await page.getByRole('button', { name: 'What’s on' }).click()
     const later = page.getByRole('region', { name: 'Be there' }).filter({ visible: true })
     await expect(later.getByRole('button', { name: 'Go', exact: true })).toBeVisible()
     const there = later.getByRole('button', { name: 'I’ll be there' })
@@ -240,7 +238,7 @@ test('a storyline can be followed for days, and its end voted on', async ({ page
   await murmur(page)
   await enter(page, '/')
   await page.goto('/murmur')
-  if (isPhone(page)) await page.getByRole('tab', { name: 'The cast' }).click()
+  await page.getByRole('button', { name: 'What’s on' }).click()
   const stories = page.getByRole('region', { name: 'Going on for days' }).filter({ visible: true })
   await expect(stories).toContainText('You decide the end today')
   await stories.getByRole('button', { name: /Two Yeses/ }).click()
@@ -253,7 +251,8 @@ test('a storyline can be followed for days, and its end voted on', async ({ page
   await expect(page.getByRole('dialog', { name: /^Overheard/ })).toContainText('Part 1')
   // From a chapter back to its story: the same one, not a second one on top.
   await page.getByRole('button', { name: /The Good Torch.*Part 1/ }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(page.getByRole('dialog')).toHaveCount(2)
+  await expect(torch).toHaveCount(1)
   await torch.getByRole('button', { name: 'Decide how it ends' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page).toHaveURL(/murmur/)
