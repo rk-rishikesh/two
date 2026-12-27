@@ -1,110 +1,94 @@
 'use client'
 
-import { Camera, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { useOverlays } from '@/components/overlays'
-import { Avatar } from '@/components/ui/avatar'
+import { Backdrop, Foot, GOLD, OUTLINED } from '@/components/ui/cinema'
 import { post } from '@/lib/client/api'
 import { threadKey, useEveryone, VAULT } from '@/lib/client/data'
-import type { PublicSpirit, VaultDto, VaultLore, VaultSnap } from '@/lib/types'
+import type { VaultDto, VaultLore, VaultSnap } from '@/lib/types'
 
-/** Nothing on a line hangs quite straight. */
-const TILTS = [-2.2, 1.4, -0.8, 2, -1.6, 0.9]
-
-/** Pictures and lines you saved, pegged up across the room. The newest is first. */
-export function Keepsakes({ vault }: { vault?: VaultDto }) {
+/** Pictures and lines you saved, one at a time and as large as the window. The newest is first. */
+export function Keepsakes({ vault, onRetry }: { vault?: VaultDto; /** Set when it did not load. */ onRetry?: () => void }) {
   const everyone = useEveryone()
-  const who = (slug: string) => everyone.find((spirit) => spirit.slug === slug)
-  const kept = [...(vault?.snaps ?? []).map((snap) => ({ at: snap.savedAt, snap })), ...(vault?.lore ?? []).map((line) => ({ at: line.savedAt, line }))].sort((a, b) => b.at.localeCompare(a.at))
-
-  return (
-    <section aria-labelledby="kept-title">
-      <h2 id="kept-title" className="sr-only">
-        Saved
-      </h2>
-      <div className="scroll-area overflow-x-auto lg:scroll-pr-[30rem]">
-        <div className="relative w-max min-w-full px-6 pb-6 lg:pr-[30rem] lg:pl-10">
-          <span aria-hidden className="absolute inset-x-0 top-3 h-[3px] bg-[#6d4a35]" />
-          {vault && !kept.length ? (
-            <ul className="flex gap-6">
-              <Pegged tilt={-2}>
-                <div className="snapshot flex w-44 flex-col [@media(min-width:1024px)_and_(min-height:780px)]:w-52">
-                  <span className="grid aspect-[4/5] w-full place-items-center bg-[#c9d3b8] text-[#6f8468]">
-                    <Camera aria-hidden className="size-14" strokeWidth={1.75} />
-                  </span>
-                  <p className="pt-2 font-hand text-xl leading-tight">Pictures people send you go here</p>
-                </div>
-              </Pegged>
-              <Pegged tilt={1.6}>
-                <div className="paper w-52 px-4 pt-5 pb-4 text-2xl leading-7 shadow-[0_5px_0_rgb(60_40_20/0.18)]">
-                  <p>Save a line in a chat and they’ll remember it.</p>
-                  <Link href="/inbox" className="mt-2 inline-flex min-h-11 items-center font-bold underline">
-                    Go to your chats
-                  </Link>
-                </div>
-              </Pegged>
-            </ul>
-          ) : (
-            <ul aria-label="What you saved" className="flex min-h-64 gap-6">
-              {kept.map((item, index) => {
-                const tilt = TILTS[index % TILTS.length]
-                if ('snap' in item) return <Pegged key={item.snap.id} tilt={tilt}><Picture snap={item.snap} name={who(item.snap.slug)?.name ?? ''} /></Pegged>
-                const spirit = who(item.line.slug)
-                return spirit && <Pegged key={item.line.id} tilt={tilt}><Line spirit={spirit} line={item.line} /></Pegged>
-              })}
-            </ul>
-          )}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-const Pegged = ({ tilt, children }: { tilt: number; children: ReactNode }) => (
-  <li className="relative shrink-0 pt-5">
-    <span aria-hidden className="absolute top-0 left-1/2 z-10 h-8 w-2.5 -translate-x-1/2 rounded-sm bg-[#d9a066] shadow-[2px_0_0_#a9713f]" />
-    <div className="origin-top" style={{ rotate: `${tilt}deg` }}>
-      {children}
-    </div>
-  </li>
-)
-
-function Picture({ snap, name }: { snap: VaultSnap; name: string }) {
   const { open } = useOverlays()
-  const view = () =>
-    open({
-      kind: 'snaps',
-      snaps: [
-        {
-          messageId: snap.id,
-          snapId: snap.id,
-          slug: snap.slug,
-          caption: snap.caption,
-          durationMs: 10_000,
-          status: 'ready',
-          mediaUrl: snap.mediaUrl,
-          blurredUrl: null,
-          opened: true,
-          saved: true,
-        },
-      ],
+  const forget = useForget()
+  const [index, setIndex] = useState(0)
+  const kept = [...(vault?.snaps ?? []).map((snap) => ({ ...snap, line: null, snap })), ...(vault?.lore ?? []).map((line) => ({ ...line, line, snap: null }))]
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    .flatMap((item) => {
+      const spirit = everyone.find(({ slug }) => slug === item.slug)
+      return spirit ? [{ ...item, spirit }] : []
     })
+  // The last one may just have been taken away.
+  const at = Math.min(index, kept.length - 1)
+  const item = kept[at]
+
+  if (!item) {
+    return (
+      <>
+        <Backdrop src="/media/places/home.webp" />
+        <Foot>
+          {onRetry ? (
+            <>
+              <h2 className="text-3xl font-bold lg:text-5xl">What you saved didn’t load.</h2>
+              <button type="button" onClick={onRetry} className={`${GOLD} mt-7`}>Try again</button>
+            </>
+          ) : vault && (
+            <>
+              <h2 className="text-[2.6rem] leading-[1.05] font-bold tracking-tight lg:text-7xl">Nothing saved yet</h2>
+              <p className="mt-5 text-lg text-balance lg:text-2xl">Pictures people send you and lines you save in a chat end up here.</p>
+              <Link href="/inbox" className={`${GOLD} mt-7`}>Go to your chats</Link>
+            </>
+          )}
+        </Foot>
+      </>
+    )
+  }
+
+  const { spirit, snap, line } = item
+  const text = snap ? snap.caption : line!.text
   return (
-    <button type="button" onClick={view} className="snapshot block w-44 text-left [@media(min-width:1024px)_and_(min-height:780px)]:w-52" aria-label={`${name}: ${snap.caption}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- private, so it cannot go through the shared image cache */}
-      <img src={snap.mediaUrl} alt="" loading="lazy" className="aspect-[4/5] w-full bg-[#d9ceb3] object-cover" />
-      <span className="block truncate pt-1.5 text-center font-hand text-2xl leading-tight font-bold">{name}</span>
-    </button>
+    <>
+      <AnimatePresence initial={false}>
+        <Backdrop key={item.id} src={snap ? snap.mediaUrl : spirit.teaserUrl} person />
+      </AnimatePresence>
+      <Foot>
+        {kept.length > 1 && <Steps at={at} of={kept.length} onStep={(step) => setIndex((at + step + kept.length) % kept.length)} />}
+        <motion.div key={item.id} data-testid="kept" className="flex w-full flex-col items-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          <h2 className="font-semibold text-lit">{snap ? `${spirit.name} sent you this` : line!.role === 'user' ? `You told ${spirit.name}` : `${spirit.name} said`}</h2>
+          <p tabIndex={text.length > 300 ? 0 : undefined} className={`scroll-area mt-2 max-h-[38dvh] leading-snug font-semibold text-balance break-words ${text.length > 170 ? 'text-lg lg:text-2xl' : 'text-xl lg:text-3xl'}`}>
+            {text}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            {snap ? <button type="button" onClick={() => open({ kind: 'snaps', snaps: [asSnap(snap)] })} className={GOLD}>See the picture</button> : <Link href={`/inbox/${spirit.slug}`} className={GOLD}>Open chat</Link>}
+            {line && <button type="button" onClick={() => void forget(line)} aria-label={`Forget: ${text.slice(0, 60)}`} className={OUTLINED}>Forget it</button>}
+          </div>
+        </motion.div>
+      </Foot>
+    </>
   )
 }
 
-function Line({ spirit, line }: { spirit: PublicSpirit; line: VaultLore }) {
+/** Through what was kept, one by one. */
+const Steps = ({ at, of, onStep }: { at: number; of: number; onStep: (step: number) => void }) => (
+  <div className="mb-3 flex items-center gap-2">
+    <button type="button" onClick={() => onStep(-1)} aria-label="Newer" className={STEP}><ChevronLeft aria-hidden className="size-5" /></button>
+    <span className="min-w-14 text-sm font-semibold text-white/85 tabular-nums">{at + 1} of {of}</span>
+    <button type="button" onClick={() => onStep(1)} aria-label="Older" className={STEP}><ChevronRight aria-hidden className="size-5" /></button>
+  </div>
+)
+const STEP = 'grid size-11 place-items-center rounded-full bg-black/50 backdrop-blur-md hover:text-lit'
+
+const asSnap = (snap: VaultSnap) => ({ messageId: snap.id, snapId: snap.id, slug: snap.slug, caption: snap.caption, durationMs: 10_000, status: 'ready' as const, mediaUrl: snap.mediaUrl, blurredUrl: null, opened: true, saved: true })
+
+function useForget() {
   const { mutate } = useSWRConfig()
   const { toast } = useOverlays()
-
-  const forget = async () => {
+  return async (line: VaultLore) => {
     const without = (vault?: VaultDto) => vault && { ...vault, lore: vault.lore.filter((item) => item.id !== line.id) }
     try {
       await mutate<VaultDto>(
@@ -115,24 +99,9 @@ function Line({ spirit, line }: { spirit: PublicSpirit; line: VaultLore }) {
         },
         { optimisticData: (vault) => without(vault)!, rollbackOnError: true, revalidate: false },
       )
-      await mutate(threadKey(spirit.slug))
+      await mutate(threadKey(line.slug))
     } catch {
       toast('That didn’t go through. Try again.')
     }
   }
-
-  return (
-    <div className="paper relative w-56 [@media(min-width:1024px)_and_(min-height:780px)]:w-64 px-4 pt-4 pb-3 shadow-[0_5px_0_rgb(60_40_20/0.18)]">
-      <div className="flex items-center gap-2">
-        <Avatar spirit={spirit} size={32} />
-        <p className="min-w-0 flex-1 truncate font-sans text-sm font-bold">{line.role === 'user' ? `You told ${spirit.name}` : spirit.name}</p>
-        <button type="button" onClick={forget} aria-label={`Forget: ${line.text.slice(0, 60)}`} className="-my-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-full opacity-60 hover:opacity-100">
-          <X aria-hidden className="size-4" />
-        </button>
-      </div>
-      <p tabIndex={line.text.length > 110 ? 0 : undefined} className="scroll-area mt-2 max-h-42 text-2xl leading-7 break-words">
-        {line.text}
-      </p>
-    </div>
-  )
 }

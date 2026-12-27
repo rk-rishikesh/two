@@ -1,130 +1,114 @@
 'use client'
 
-import Image from 'next/image'
+import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Avatar, isPrivate } from '@/components/ui/avatar'
-import { HomelyCard, HomelyRoom, InTheRoom, Signboard } from '@/components/ui/homely'
-import { Closeness, StatusLine, StreakBadge } from '@/components/ui/status'
-import { useInbox, useSpirit } from '@/lib/client/data'
-import { shortAge, useNow } from '@/lib/client/time'
+import { useState } from 'react'
+import { useOverlays } from '@/components/overlays'
+import { useWhereabouts } from '@/components/thread/setting'
+import { Avatar } from '@/components/ui/avatar'
+import { Backdrop, Foot, GOLD, OUTLINED, SideButton } from '@/components/ui/cinema'
+import { StatusLine, StreakBadge } from '@/components/ui/status'
 import { NIGHT_SPOTS } from '@/lib/after-dark'
+import { useEveryone, useInbox, useSpirit } from '@/lib/client/data'
+import { shortAge, useNow } from '@/lib/client/time'
 import { LEVELS } from '@/lib/friendship'
-import type { InboxRow } from '@/lib/types'
+import { PLACES } from '@/lib/town'
+import type { InboxRow, PublicSpirit } from '@/lib/types'
 
-/** How many have a table. Everybody else is on the card. */
-const TABLES = 3
 const isFresh = (row: InboxRow) => row.status.startsWith('new-')
 
-/** The café. Whoever wrote to you is sitting at the front, with what they said. */
+/** Whoever you are about to talk to, as large as the window, and the others down the side. Those who wrote come first. */
 export function Inbox() {
   const { rows, error, mutate } = useInbox()
-  const seated = rows?.toSorted((a, b) => Number(isFresh(b)) - Number(isFresh(a)))
-  const others = seated?.slice(TABLES)
-  const wrote = rows?.filter(isFresh).length ?? 0
-  return (
-    <HomelyRoom place="cafe" look="22% 50%">
-      <InTheRoom>
-        <Signboard title="Chats">{rows && rows.length > 0 && (wrote ? `${wrote} ${wrote === 1 ? 'person' : 'people'} waiting to hear from you` : 'Nothing new. Go first?')}</Signboard>
-        {seated ? (
-          <ul aria-label="At the front" className="scroll-area flex items-end gap-5 overflow-x-auto px-5 pt-8 pb-3 empty:hidden max-lg:snap-x max-lg:scroll-px-5 lg:mr-[28.5rem] lg:gap-6 lg:px-8">
-            {seated.slice(0, TABLES).map((row, index) => (
-              <Seated key={row.slug} row={row} tilt={[-1.6, 1.2, -0.8][index]} />
-            ))}
-          </ul>
-        ) : error ? (
-          <div className="slip mx-5 w-fit rounded-md px-5 py-4 lg:mx-8">
-            <p>Your chats didn’t load.</p>
-            <button type="button" onClick={() => mutate()} className="btn btn-quiet mt-3">
-              Try again
-            </button>
-          </div>
-        ) : (
-          <div aria-hidden className="snapshot mx-5 aspect-[3/4] w-52 animate-breathe lg:mx-8" />
-        )}
-      </InTheRoom>
+  const everyone = useEveryone()
+  const [picked, setPicked] = useState<string | null>(null)
+  const people = (rows ?? [])
+    .toSorted((a, b) => Number(isFresh(b)) - Number(isFresh(a)))
+    .flatMap((row) => {
+      const spirit = everyone.find(({ slug }) => slug === row.slug)
+      return spirit ? [{ row, spirit }] : []
+    })
+  const shown = people.find(({ row }) => row.slug === picked) ?? people[0]
 
-      {others && (
-        <HomelyCard small={others.length === 0}>
-          {others.length > 0 ? (
-            <>
-              <h2 className="px-5 pt-5 pb-2 text-2xl font-extrabold tracking-tight lg:px-6">Everyone else</h2>
-              <ul className="scroll-area space-y-2.5 px-5 pt-1 pb-6 lg:min-h-0 lg:flex-1 lg:px-6">
-                {others.map((row) => (
-                  <Other key={row.slug} row={row} />
-                ))}
-              </ul>
-            </>
-          ) : (
-            <div className="flex flex-col items-start px-5 py-6 lg:px-6">
-              <h2 className="text-2xl font-extrabold tracking-tight">{rows?.length ? 'There’s room for more' : 'Nobody to text yet'}</h2>
-              <p className="mt-1.5 text-muted">{rows?.length ? 'You haven’t met everybody in town.' : 'Say hi to somebody, and they’ll be sitting here next time.'}</p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Link href="/discover" className="btn btn-plain">
-                  Meet somebody
-                </Link>
-                <Link href="/" className="btn btn-quiet">
-                  Go into town
-                </Link>
-              </div>
-            </div>
-          )}
-        </HomelyCard>
+  return (
+    <div className="absolute inset-0 overflow-clip bg-black text-white">
+      <h1 className="sr-only">Chats</h1>
+      {shown ? (
+        <>
+          <AnimatePresence initial={false}>
+            <Backdrop key={shown.row.slug} src={shown.spirit.teaserUrl} person />
+          </AnimatePresence>
+          <nav aria-label="Your chats" className="scroll-area pad-top absolute inset-x-0 top-0 overflow-x-auto lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:overflow-x-hidden lg:pt-0">
+            <ul className="flex w-max gap-3 px-4 pb-2 lg:min-h-full lg:w-60 lg:flex-col lg:justify-center lg:gap-5 lg:py-8 lg:pr-2 lg:pl-8">
+              {people.map(({ row, spirit }) => (
+                <li key={row.slug}>
+                  <SideButton
+                    aria-pressed={row === shown.row}
+                    on={row === shown.row}
+                    onClick={() => setPicked(row.slug)}
+                    name={spirit.name}
+                    line={isFresh(row) ? <span className="font-bold text-lit">Wrote to you</span> : row.night ? 'After Dark' : LEVELS[row.level].name}
+                    picture={
+                      <span className="relative block">
+                        <Avatar spirit={spirit} size={50} />
+                        {isFresh(row) && <span aria-hidden className="absolute top-0 right-0 size-3.5 rounded-full border-2 border-black bg-lit" />}
+                      </span>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <Waiting key={shown.row.slug} {...shown} />
+        </>
+      ) : (
+        <>
+          <Backdrop src="/media/places/cafe.webp" />
+          <Foot>
+            {rows?.length === 0 ? (
+              <>
+                <h2 className="text-[2.6rem] leading-[1.05] font-bold tracking-tight lg:text-7xl">Nobody to text yet</h2>
+                <p className="mt-5 text-lg text-balance lg:text-2xl">Say hi to somebody, and they’ll be here next time.</p>
+                <div className="mt-7 flex flex-wrap justify-center gap-2.5">
+                  <Link href="/discover" className={GOLD}>Meet somebody</Link>
+                  <Link href="/" className={OUTLINED}>Go into town</Link>
+                </div>
+              </>
+            ) : error && !rows ? (
+              <>
+                <h2 className="text-3xl font-bold lg:text-5xl">Your chats didn’t load.</h2>
+                <button type="button" onClick={() => mutate()} className={`${GOLD} mt-7`}>Try again</button>
+              </>
+            ) : null}
+          </Foot>
+        </>
       )}
-    </HomelyRoom>
+    </div>
   )
 }
 
-/** Where they stand with you. */
-const Standing = ({ row }: { row: InboxRow }) =>
-  row.night ? <span className="block truncate text-sm font-semibold text-[#8d3f52]">After Dark, {NIGHT_SPOTS[row.night].name}</span> : <span className="flex items-center gap-2 text-sm text-muted"><Closeness level={row.level} /> {LEVELS[row.level].name}</span>
-
-function Seated({ row, tilt }: { row: InboxRow; tilt: number }) {
-  const spirit = useSpirit(row.slug)
+/** What they said last, or what they are doing while you say nothing. */
+function Waiting({ row, spirit }: { row: InboxRow; spirit: PublicSpirit }) {
+  const { open } = useOverlays()
   const now = useNow()
-  if (!spirit) return null
+  const here = useWhereabouts(spirit)
+  const line = row.preview ?? (row.night ? `${spirit.name} is at ${NIGHT_SPOTS[row.night].name}` : here ? `${PLACES[here.place].name}, ${here.doing}` : '')
   return (
-    <li className="w-56 shrink-0 max-lg:snap-start lg:w-auto lg:max-w-64 lg:min-w-52 lg:flex-1">
-      <Link href={`/inbox/${row.slug}`} className="group relative block transition-transform hover:-translate-y-1.5" style={{ rotate: `${tilt}deg` }}>
-        {row.preview && (
-          <span className="paper relative z-10 mx-3 -mb-6 block px-3.5 pt-1 pb-1.5 text-[1.375rem] leading-7 shadow-[0_4px_0_rgb(60_40_20/0.22)]">
-            <span className="line-clamp-3">{row.preview}</span>
-          </span>
-        )}
-        <span className="snapshot block">
-          <span className="relative block aspect-[4/5] overflow-hidden bg-[#d9ceb3] lg:max-h-[42vh] lg:w-full">
-            <Image src={spirit.teaserUrl} unoptimized={isPrivate(spirit.teaserUrl)} alt="" fill sizes="16rem" className="object-cover object-top" />
-          </span>
-          <span className="mt-2 block truncate font-hand text-3xl leading-none font-bold">{spirit.name}</span>
-          <span className="mt-1.5 block">
-            <Standing row={row} />
-          </span>
-          <span className="mt-1 flex items-center justify-between gap-2">
-            <StatusLine status={row.status} age={now ? shortAge(row.at, now) : ''} />
-            <StreakBadge streak={row.streak} />
-          </span>
-        </span>
-      </Link>
-    </li>
-  )
-}
-
-function Other({ row }: { row: InboxRow }) {
-  const spirit = useSpirit(row.slug)
-  const now = useNow()
-  if (!spirit) return null
-  return (
-    <li>
-      <Link href={`/inbox/${row.slug}`} className="flex items-center gap-3.5 rounded-2xl bg-card p-2.5 pr-4 shadow-[0_3px_0_#cfc3a5] transition-transform hover:-translate-y-0.5">
-        <Avatar spirit={spirit} size={60} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-lg leading-tight font-bold">{spirit.name}</span>
-          <Standing row={row} />
+    <Foot>
+      <motion.section aria-label={spirit.name} className="flex w-full flex-col items-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+        <div className="flex flex-wrap items-center justify-center gap-x-3">
+          <h2 className="font-semibold text-lit">{spirit.name}, {row.night ? 'After Dark' : LEVELS[row.level].name.toLowerCase()}</h2>
           <StatusLine status={row.status} age={now ? shortAge(row.at, now) : ''} />
-        </span>
-        <StreakBadge streak={row.streak} />
-      </Link>
-    </li>
+          <StreakBadge streak={row.streak} />
+        </div>
+        <p className="mt-2 line-clamp-4 text-xl leading-snug font-semibold text-balance break-words lg:text-3xl">{line}</p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <Link href={`/inbox/${row.slug}`} aria-label={`Open chat with ${spirit.name}`} className={GOLD}>{isFresh(row) ? 'Answer' : 'Open chat'}</Link>
+          {!row.night && <button type="button" onClick={() => open({ kind: 'table', seat: { with: row.slug } })} className={OUTLINED}>Meet up</button>}
+        </div>
+      </motion.section>
+    </Foot>
   )
 }
 

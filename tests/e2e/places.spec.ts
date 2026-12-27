@@ -215,18 +215,19 @@ test.describe('your profile', () => {
     await expect(texts).not.toBeChecked()
   })
 
-  test('hangs up what you saved, and who you know, until you take it down', async ({ page }) => {
+  test('shows what you saved until you forget it', async ({ page }) => {
     await enterBonded(page, '/vault')
-    await expect(page.getByText('Pictures people send you go here')).toBeVisible()
+    await expect(page.getByText('Nothing saved yet')).toBeVisible()
     const { body } = await api(page, '/api/matches/walt')
     const line = body.messages.find(({ kind, text }: { kind: string; text: string | null }) => kind === 'text' && text)
     expect((await api(page, `/api/messages/${line.id}/lore`, { saved: true })).status).toBe(200)
     await page.reload()
-    const saved = page.getByRole('list', { name: 'What you saved' })
+    const saved = page.getByTestId('kept')
+    await expect(saved).toContainText('Walt said')
     await expect(saved).toContainText(line.text)
-    await expect(page.getByRole('link', { name: 'Walt, Just met' })).toHaveAttribute('href', '/inbox/walt')
+    await expect(saved.getByRole('link', { name: 'Open chat' })).toHaveAttribute('href', '/inbox/walt')
     await saved.getByRole('button', { name: /^Forget:/ }).click()
-    await expect(page.getByText('Pictures people send you go here')).toBeVisible()
+    await expect(page.getByText('Nothing saved yet')).toBeVisible()
   })
 
   test('tops up in test mode', async ({ page }) => {

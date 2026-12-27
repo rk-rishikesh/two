@@ -13,8 +13,8 @@ export function TasteSettings() {
   const { toast } = useOverlays()
   const change = (next: Taste) => void save(next).catch(() => toast('That didn’t save. Try again.'))
   return (
-    <section aria-labelledby="taste-title" className="[&_.btn]:px-3.5">
-      <h2 id="taste-title" className="sr-only">
+    <section aria-labelledby="taste-title" className="text-center [&_[role=group]]:justify-center">
+      <h2 id="taste-title" className="mb-5 text-center text-4xl font-bold tracking-tight lg:text-6xl">
         About you
       </h2>
       <p className="mb-2 font-bold">You’re here for</p>

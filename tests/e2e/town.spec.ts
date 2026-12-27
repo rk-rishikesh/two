@@ -34,7 +34,7 @@ test('texting has bubbles and reactions, and the chat is still there tomorrow', 
 test('a card reader has one waiting, turns it over, and talks about it', async ({ page }) => {
   await meet(page, 'omar')
   await page.goto('/inbox')
-  await expect(page.getByRole('listitem').filter({ hasText: 'Omar' })).toContainText('New Card')
+  await expect(page.getByRole('region', { name: 'Omar' })).toContainText('New Card')
   await page.getByRole('link', { name: /Omar/ }).click()
   await expect(page.getByRole('button', { name: 'Ask Omar what it means' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Turn over the card' }).click()
@@ -183,7 +183,7 @@ test('Discover starts with whoever a friend told you about', async ({ page }) =>
     await route.fulfill({ response, json: { rows: rows.map((row: object) => ({ ...row, level: 2 })), introductions: [{ by: 'bee', slug: 'walt' }] } })
   })
   await page.goto('/inbox')
-  await expect(page.getByRole('link', { name: /Bee\s*Friend/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bee, friend' })).toBeVisible()
   await page.goto('/discover')
   await expect(page.getByRole('article').getByText('Bee thinks you’d get on')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Say hi to Walt', exact: true })).toBeVisible()
@@ -252,21 +252,21 @@ test('you can keep writing while they answer', async ({ page }) => {
   await expect(page.locator('[data-role]').last()).toHaveAttribute('data-role', 'spirit')
 })
 
-test('whoever wrote sits at the front of the café, and the others are on the card', async ({ page }) => {
-  await enterBonded(page, '/inbox', ['walt', 'omar', 'juno', 'mika'])
+test('whoever wrote is on the screen first, and the others are a face away', async ({ page }) => {
+  await enterBonded(page, '/inbox', ['walt', 'omar', 'juno'])
   await page.route('**/api/inbox', async (route) => {
     const response = await route.fetch()
     const inbox = await response.json()
-    // Mika was met last, so by date alone Walt would not have a table.
+    // Walt was met first, so by date alone he would be last.
     await route.fulfill({ response, json: { ...inbox, rows: inbox.rows.map((row: { slug: string }) => (row.slug === 'walt' ? { ...row, status: 'new-chat', preview: 'Kettle is on.' } : { ...row, status: 'opened', preview: null })) } })
   })
   await page.reload()
-  const front = page.getByRole('list', { name: 'At the front' })
-  await expect(page.getByText('1 person waiting to hear from you')).toBeVisible()
-  await expect(front.getByRole('link').first()).toContainText('Kettle is on.')
-  await expect(front.getByRole('link')).toHaveCount(3)
-  await expect(page.getByRole('heading', { name: 'Everyone else' })).toBeVisible()
-  await expect(page.getByRole('main').getByRole('link')).toHaveCount(4)
-  await front.getByRole('link', { name: /Walt/ }).click()
-  await expect(page).toHaveURL('/inbox/walt')
+  await expect(page.getByRole('region', { name: 'Walt' })).toContainText('Kettle is on.')
+  const faces = page.getByRole('navigation', { name: 'Your chats' }).getByRole('button')
+  await expect(faces).toHaveCount(3)
+  await expect(faces.first()).toContainText('Wrote to you')
+  await faces.filter({ hasText: 'Omar' }).click()
+  await expect(page.getByRole('region', { name: 'Walt' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Open chat with Omar' }).click()
+  await expect(page).toHaveURL('/inbox/omar')
 })

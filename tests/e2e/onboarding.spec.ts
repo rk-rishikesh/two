@@ -53,6 +53,7 @@ test.describe('the film goes on by itself', () => {
 test('changing it in your Profile follows the account', async ({ page }) => {
   await enter(page)
   await tab(page, 'Profile').click()
+  await page.getByRole('tab', { name: 'About you' }).click()
   const saved = page.waitForResponse('**/api/taste')
   await page.getByRole('group', { name: 'You want to hang out with' }).getByRole('button', { name: 'Men', exact: true }).click()
   await saved

@@ -17,10 +17,10 @@ export function YourPeople() {
   if (!data) return null
   return (
     <section aria-labelledby="people-title">
-      <h2 id="people-title" className="sr-only">
+      <h2 id="people-title" className="mb-5 text-center text-4xl font-bold tracking-tight lg:text-6xl">
         Made by you
       </h2>
-      <p className="text-[0.9375rem] text-muted">Only you can see them. {data.people.length ? '' : 'Bring a friend, or a twin of yourself.'}</p>
+      <p className="text-center text-white/80">Only you can see them. {data.people.length ? '' : 'Bring a friend, or a twin of yourself.'}</p>
       <ul className="mt-3 space-y-2">
         {data.making.filter(({ slug }) => !data.people.some((person) => person.slug === slug)).map(({ slug, name, state }) => (
           <li key={slug}>
@@ -34,7 +34,7 @@ export function YourPeople() {
           <Person key={person.slug} person={person} />
         ))}
       </ul>
-      <button type="button" onClick={() => open({ kind: 'maker' })} className="btn btn-plain mt-4 w-full">
+      <button type="button" onClick={() => open({ kind: 'maker' })} className="btn btn-lit mx-auto mt-6 flex min-h-13 rounded-full px-8 text-lg">
         <UserRoundPlus aria-hidden className="size-5" /> Imagine someone
       </button>
     </section>

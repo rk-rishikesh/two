@@ -10,6 +10,7 @@ import { Composer } from '@/components/thread/composer'
 import { caseSeen } from '@/components/town/case-card'
 import { ThoughtLine } from '@/components/town/thinking'
 import { Avatar, isPrivate } from '@/components/ui/avatar'
+import { Backdrop, SideButton } from '@/components/ui/cinema'
 import { SupportCard } from '@/components/ui/support-card'
 import { ApiFailure, post } from '@/lib/client/api'
 import { CASE, ME, useCase, useRefresh, useSpirits } from '@/lib/client/data'
@@ -119,13 +120,17 @@ function Investigation({ found, last, onClose }: { found: CaseDto; last: CasePag
               const spirit = person(slug)
               const isCleared = found.guesses.some((guess) => guess.who === slug && !guess.right)
               return (
-                <button key={slug} type="button" aria-pressed={slug === who} disabled={asking !== null} onClick={() => { setWho(slug); setNotice(null) }} className={`flex flex-1 flex-col items-center gap-1.5 text-center transition-opacity [text-shadow:0_1px_6px_black] lg:flex-none lg:flex-row lg:gap-3 lg:text-left ${slug === who ? '' : 'opacity-65 hover:opacity-100'}`}>
-                  {spirit && <span className={`rounded-full border-2 p-0.5 ${slug === who ? 'border-lit' : 'border-transparent'}`}><Avatar spirit={spirit} size={50} className={isCleared ? 'opacity-40' : ''} /></span>}
-                  <span className="leading-tight">
-                    <span className="block font-bold">{spirit?.name ?? slug}</span>
-                    <span className="text-xs text-white/75">{isCleared ? 'Not them' : left ? `${left} more to say` : 'Has told you all'}</span>
-                  </span>
-                </button>
+                <SideButton
+                  key={slug}
+                  aria-pressed={slug === who}
+                  on={slug === who}
+                  disabled={asking !== null}
+                  onClick={() => { setWho(slug); setNotice(null) }}
+                  picture={spirit && <Avatar spirit={spirit} size={50} className={isCleared ? 'opacity-40' : ''} />}
+                  name={spirit?.name ?? slug}
+                  line={isCleared ? 'Not them' : left ? `${left} more to say` : 'Has told you all'}
+                  className="flex-1"
+                />
               )
             })}
           </div>
@@ -199,20 +204,6 @@ function Top({ onClose, children }: { onClose: () => void; children?: ReactNode 
         <X aria-hidden className="size-6" />
       </button>
     </div>
-  )
-}
-
-/** An upright picture as a whole screen. On a wide one it stands in the middle and melts into itself, out of focus. */
-function Backdrop({ src }: { src?: string }) {
-  if (!src) return null
-  return (
-    <motion.div aria-hidden className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }}>
-      <Image src={src} unoptimized={isPrivate(src)} alt="" fill sizes="50vw" className="hidden scale-110 object-cover opacity-75 blur-2xl lg:block" />
-      <div className="absolute inset-0 overflow-hidden lg:mx-auto lg:w-[max(46vw,34rem)] lg:[mask-image:linear-gradient(to_right,transparent,black_22%,black_78%,transparent)]">
-        <Image src={src} unoptimized={isPrivate(src)} alt="" fill preload sizes="(max-width: 1023px) 100vw, 60vw" className="camera-in object-cover object-top" />
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 via-35% to-black/15" />
-    </motion.div>
   )
 }
 
