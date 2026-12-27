@@ -4,13 +4,14 @@ import { AnimatePresence, motion } from 'motion/react'
 import { BookOpen, Bus, BusFront, Clock, Cloud, CloudDrizzle, CloudFog, CloudRain, Coffee, CupSoda, Dumbbell, Minus, Moon, MoonStar, Play, Plus, Spade, SprayCan, Sprout, Store, Sun, Telescope, Trees, UserRoundPlus, Wind, X, type LucideIcon } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Chatter } from '@/components/town/chatter'
 import { CaseCard, CaseMark, CaseZone } from '@/components/town/case-card'
 import { ThinkingButton } from '@/components/town/thinking'
 import { NowCard, usePlansNow } from '@/components/town/now-card'
 import { NIGHT_ISLAND, SHEET } from '@/components/map/sheet'
 import { Sky } from '@/components/map/sky'
+import { START, useMap } from '@/components/map/use-map'
 import { useOverlays } from '@/components/overlays'
 import { Avatar } from '@/components/ui/avatar'
 import { StatusLine, StreakBadge } from '@/components/ui/status'
@@ -32,16 +33,13 @@ const SKY: Record<Weather, LucideIcon> = { clear: Sun, cloudy: Cloud, 'light rai
 const at = ({ x, y }: { x: number; y: number }): CSSProperties => ({ left: `${(x / SHEET.width) * 100}%`, top: `${(y / SHEET.height) * 100}%` })
 /** How far from a place a tap still means that place, as a share of the sheet's width. */
 const NEAR = 0.052
-/** How many pixels wide the whole town is on a phone, from all of it to one street. On a desktop: everything, a full window, and closer (see .town-sheet). */
-const ZOOMS = [1294, 1840, 2588]
-const START = 1
 const PIP: Partial<Record<InboxRow['status'], string>> = {
   'new-cards': 'var(--color-deck)',
   'new-voice': 'var(--color-voice)',
   'new-chat': 'var(--color-chat)',
 }
 
-/** Home. The town is bigger than the screen, and scrolls like any page: by finger, wheel or mouse. */
+/** Home. The town is bigger than the screen, and moves like any map: see useMap. */
 export function SpiritMap({ children }: { children: ReactNode }) {
   const taste = tasteStore.use()
   const spirits = useSpirits()
@@ -53,29 +51,15 @@ export function SpiritMap({ children }: { children: ReactNode }) {
   const now = useNow()
   const time = now ? townTime(new Date(now)) : null
   const [picked, setPicked] = useState<string | null>(null)
-  const [zoom, setZoom] = useState(START)
-  const frame = useRef<HTMLDivElement>(null)
-  /** What the middle of the screen is looking at, as a share of the sheet. */
-  const middle = useRef({ x: 500 / SHEET.width, y: 485 / SHEET.height })
-  const started = useRef(false)
-  const drag = useMouseDrag(frame)
+  // A desktop has room for the town and the island across the bridge.
+  const { frame, sheet, ...map } = useMap((view) => (view.clientWidth >= 1024 ? { x: 0.51, y: 0.52, scale: 1.35 } : { x: 500 / SHEET.width, y: 485 / SHEET.height, scale: START }))
+  const [isWide] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024)
+  /** From far away on a phone there is only room for faces. */
+  const small = !isWide && map.scale < 1.1
   const scene = useCase().data?.case?.place
   const spirit = spirits.find((item) => item.slug === picked)
 
-  useLayoutEffect(() => {
-    const view = frame.current
-    if (!view) return
-    // A desktop has room for the town and the island across the bridge.
-    if (!started.current && view.clientWidth >= 1024) middle.current.x = 0.5
-    started.current = true
-    view.scrollLeft = middle.current.x * view.scrollWidth - view.clientWidth / 2
-    view.scrollTop = middle.current.y * view.scrollHeight - view.clientHeight / 2
-  }, [zoom])
-
-  const lookAt = ({ x, y }: { x: number; y: number }) => {
-    const view = frame.current
-    view?.scrollTo({ left: (x / SHEET.width) * view.scrollWidth - view.clientWidth / 2, top: (y / SHEET.width) * view.scrollWidth - view.clientHeight * 0.4, behavior: 'smooth' })
-  }
+  const lookAt = ({ x, y }: { x: number; y: number }) => map.lookAt(x / SHEET.width, y / SHEET.height)
   const goTo = (slug: string) => {
     const person = spirits.find((item) => item.slug === slug)
     const place = time && person && whereIs(person, time, plans)?.place
@@ -105,15 +89,15 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       <div
         ref={frame}
         data-testid="town-map"
-        className="scroll-area absolute inset-0 isolate overflow-auto [container-type:size]"
-        onScroll={({ currentTarget: view }) => {
-          middle.current = { x: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth, y: (view.scrollTop + view.clientHeight / 2) / view.scrollHeight }
-        }}
-        {...drag}
+        tabIndex={0}
+        role="group"
+        aria-label="Map of the town"
+        className="town-frame absolute inset-0 isolate overflow-hidden [container-type:size]"
+        {...map.handlers}
       >
         <div
+          ref={sheet}
           data-part={time?.part}
-          data-zoom={zoom}
           onClick={({ currentTarget, clientX, clientY }) => {
             if (picked) return setPicked(null)
             const sheet = currentTarget.getBoundingClientRect()
@@ -121,8 +105,8 @@ export function SpiritMap({ children }: { children: ReactNode }) {
             const nearest = PLACE_IDS.toSorted((a, b) => away(a) - away(b))[0]
             if (away(nearest) < sheet.width * NEAR) overlays.open({ kind: 'place', place: nearest })
           }}
-          className="town town-sheet relative mb-40 lg:mb-0"
-          style={{ '--zoom': `${ZOOMS[zoom]}px`, '--shape': SHEET.width / SHEET.height, aspectRatio: `${SHEET.width} / ${SHEET.height}` } as React.CSSProperties}
+          className="town town-sheet relative overflow-clip mb-40 lg:mb-0"
+          style={{ '--scale': START, '--shape': SHEET.width / SHEET.height, aspectRatio: `${SHEET.width} / ${SHEET.height}` } as React.CSSProperties}
         >
           {children}
           {time && <Sky weather={weatherIn(time)} part={time.part} />}
@@ -131,14 +115,14 @@ export function SpiritMap({ children }: { children: ReactNode }) {
               <CaseZone />
             </div>
           )}
-          <NightIsland small={zoom === 0} />
+          <NightIsland small={small} />
           {PLACE_IDS.map((id) => (
             <PlaceMark
               key={id}
               id={id}
               busy={people.filter((person) => person.now?.place === id).length}
               posts={posts.filter((frame) => frame.place === PLACES[id].name)}
-              small={zoom === 0}
+              small={small}
               onOpen={() => overlays.open({ kind: 'place', place: id })}
             />
           ))}
@@ -153,12 +137,12 @@ export function SpiritMap({ children }: { children: ReactNode }) {
               <CaseMark />
             </div>
           )}
-          {zoom > 0 && talking.map((scene) => <Chatter key={scene.id} scene={scene} style={at(PLACES[scene.place])} onOpen={() => overlays.open({ kind: 'scene', id: scene.id })} />)}
+          {!small && talking.map((scene) => <Chatter key={scene.id} scene={scene} style={at(PLACES[scene.place])} onOpen={() => overlays.open({ kind: 'scene', id: scene.id })} />)}
           {PLACE_IDS.map((id) => {
             const here = people.filter((person) => person.now?.place === id)
             if (!here.length) return null
             return (
-              <div key={id} className={`absolute flex -translate-x-1/2 -translate-y-full justify-center ${here.length > 1 ? '-space-x-2' : ''}`} style={at({ x: PLACES[id].x, y: PLACES[id].y - (zoom === 0 ? 16 : 13) })}>
+              <div key={id} className={`absolute flex -translate-x-1/2 -translate-y-full justify-center ${here.length > 1 ? '-space-x-2' : ''}`} style={at({ x: PLACES[id].x, y: PLACES[id].y - (small ? 16 : 13) })}>
                 {here.map(({ spirit: item }) => (
                   <Pin
                     key={item.slug}
@@ -166,7 +150,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
                     bonded={bonds.has(item.slug)}
                     row={rows?.find((row) => row.slug === item.slug)}
                     picked={item.slug === picked}
-                    small={zoom === 0}
+                    small={small}
                     onPick={() => setPicked(item.slug)}
                   />
                 ))}
@@ -194,10 +178,10 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         </button>
       </div>
       <div className="glass absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 flex flex-col rounded-full lg:top-5 lg:right-5">
-        <button type="button" aria-label="Zoom in" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)} className="grid size-11 place-items-center disabled:opacity-35">
+        <button type="button" aria-label="Zoom in" disabled={map.closest} onClick={() => map.zoomBy(1.4)} className="grid size-11 place-items-center disabled:opacity-35">
           <Plus aria-hidden className="size-5" />
         </button>
-        <button type="button" aria-label="Zoom out" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)} className="grid size-11 place-items-center disabled:opacity-35">
+        <button type="button" aria-label="Zoom out" disabled={map.furthest} onClick={() => map.zoomBy(1 / 1.4)} className="grid size-11 place-items-center disabled:opacity-35">
           <Minus aria-hidden className="size-5" />
         </button>
       </div>
@@ -256,29 +240,6 @@ function NightIsland({ small }: { small: boolean }) {
 function SkyIcon({ weather, night }: { weather: Weather; night: boolean }) {
   const Icon = SKY[weather]
   return night && weather === 'clear' ? <MoonStar aria-hidden className="size-4" /> : <Icon aria-hidden className="size-4" />
-}
-
-/** Fingers scroll by themselves. A mouse has to be taught, without its drags counting as clicks. */
-function useMouseDrag(frame: RefObject<HTMLDivElement | null>) {
-  const from = useRef<{ x: number; y: number; moved: boolean } | null>(null)
-  return {
-    onPointerDown: (event: React.PointerEvent) => {
-      if (event.pointerType === 'mouse' && event.button === 0) from.current = { x: event.clientX, y: event.clientY, moved: false }
-    },
-    onPointerMove: (event: React.PointerEvent) => {
-      const start = from.current
-      if (!start || !frame.current) return
-      if (!(event.buttons & 1)) return void (from.current = null)
-      const [dx, dy] = [event.clientX - start.x, event.clientY - start.y]
-      if (!start.moved && Math.hypot(dx, dy) < 5) return
-      frame.current.scrollBy(-dx, -dy)
-      from.current = { x: event.clientX, y: event.clientY, moved: true }
-    },
-    onClickCapture: (event: React.MouseEvent) => {
-      if (from.current?.moved) event.stopPropagation()
-      from.current = null
-    },
-  }
 }
 
 /** A place, with a glow that grows with how many people are there. Its picture is the last thing posted there that they have not seen. */

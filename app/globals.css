@@ -75,14 +75,11 @@
     isolation: isolate;
   }
 
-  /* The map is never smaller than the space it is in, except from far away on a desktop, where the island melts into the sea. */
-  .town-sheet { width: max(100%, 100cqh * var(--shape), var(--zoom)); }
-  @media (min-width: 1024px) {
-    .town-sheet { width: max(100cqw, 100cqh * var(--shape)); }
-    .town-sheet[data-zoom="2"] { width: calc(max(100cqw, 100cqh * var(--shape)) * 1.5); }
-    .town-sheet[data-zoom="0"] { width: min(100cqw, 100cqh * var(--shape)); margin: max(0px, (100cqh - 100cqw / var(--shape)) / 2) auto 0; }
-    .town-sheet[data-zoom="0"] :is(.island, .island-lights, [data-testid="sky"]) { mask-image: linear-gradient(to right, transparent, black 5%, black 96%, transparent), linear-gradient(transparent, black 6%, black 94%, transparent); mask-composite: intersect; }
-  }
+  /* The map always fills the window, and is up to a few times larger. See useMap. */
+  .town-sheet { width: calc(max(100cqw, 100cqh * var(--shape)) * var(--scale)); }
+  .town-frame { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .town-frame:focus-visible { outline-offset: -3px; }
+  .town-frame[data-held], .town-frame[data-held] * { cursor: grabbing; }
 
   /* All of the screen on a phone. On a desktop, a panel down the right side, with the town still in view next to it. */
   .dialog { position: absolute; inset: 0; }

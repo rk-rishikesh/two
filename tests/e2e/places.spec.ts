@@ -20,14 +20,59 @@ test('the map zooms, drags, and finds people from the row', async ({ page }) => 
   const width = () => map.evaluate((view) => view.scrollWidth)
   const before = await width()
   await page.getByRole('button', { name: 'Zoom in' }).click()
-  expect(await width()).toBeGreaterThan(before)
+  await expect.poll(width).toBeGreaterThan(before * 1.3)
   await page.getByRole('button', { name: 'Zoom out' }).click()
+  await expect.poll(width).toBeLessThan(before * 1.02)
   const left = await map.evaluate((view) => view.scrollLeft)
   await drag(page, -120, 0, { x: 300, y: 330 })
   expect(await map.evaluate((view) => view.scrollLeft)).toBeGreaterThan(left + 60)
   await page.getByRole('button', { name: 'Find Juno' }).click()
   await expect(page.getByTestId('peek-card')).toContainText('Juno')
   await expect(page.getByTestId('pin-juno')).toBeInViewport()
+})
+
+test.describe('the map with a mouse', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('is dragged by anything on it, and glides on', async ({ page }) => {
+    await enter(page, '/')
+    const left = () => page.getByTestId('town-map').evaluate((view) => view.scrollLeft)
+    const box = (await page.getByRole('link', { name: 'After Dark' }).boundingBox())!
+    // Held by a link, and still only the map moves.
+    let from = { x: box.x + box.width * 0.35, y: box.y + box.height / 2 }
+    // A hand that rests before it lets go does not throw the map, and a busy computer can look like one.
+    await expect(async () => {
+      const start = await left()
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      await page.mouse.move(from.x - 60, from.y, { steps: 3 })
+      await page.mouse.up()
+      from = { x: from.x - 60, y: from.y }
+      await page.waitForTimeout(700)
+      const moved = (await left()) - start
+      expect(moved).toBeGreaterThan(62)
+    }).toPass()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('zooms to whatever the pointer is on', async ({ page }) => {
+    await enter(page, '/')
+    const clock = page.getByTestId('place-clock')
+    const spot = async () => {
+      const { x, y, width } = (await clock.boundingBox())!
+      return { x: x + width / 2, y }
+    }
+    const width = () => page.getByTestId('town-map').evaluate((view) => view.scrollWidth)
+    const [before, wide] = [await spot(), await width()]
+    await page.mouse.move(before.x, before.y + 12)
+    await page.mouse.wheel(0, -200)
+    await expect.poll(width).toBeGreaterThan(wide * 1.45)
+    const after = await spot()
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(6)
+    await clock.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
 })
 
 test.describe('stories', () => {
