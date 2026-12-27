@@ -93,9 +93,9 @@ export function Overheard({ id, onClose }: { id: string; onClose: () => void }) 
       }
     >
       <ThoughtLine about={{ scene: scene.id }} onOpen={() => open({ kind: 'thinking' })} />
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-3 lg:gap-4">
         {cast.map((spirit) => (
-          <button key={spirit.slug} type="button" onClick={() => ask(spirit.slug)} className="btn btn-plain min-w-[40%] flex-1">
+          <button key={spirit.slug} type="button" onClick={() => ask(spirit.slug)} className="btn btn-plain min-h-12 min-w-[40%] flex-1 rounded-full lg:min-h-14 lg:min-w-0 lg:text-lg">
             Ask {spirit.name}
           </button>
         ))}

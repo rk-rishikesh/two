@@ -99,14 +99,14 @@ export function Stage({ label, place, cast, subtitle, beats, at, onNext, onClose
               })}
             </ul>
 
-            <section className="pointer-events-auto relative z-10 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.875rem)] lg:pb-7">
+            <section className="pointer-events-auto relative z-10 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] lg:pb-10">
               <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-28 bottom-0 bg-gradient-to-t from-black via-black/80 via-60% to-transparent" />
               <div className="relative mx-auto max-w-3xl">
-              <div role="log" aria-live="polite" aria-label="What is happening" className="min-h-24 text-center [text-shadow:0_2px_12px_black] lg:min-h-32" onClick={next}>
+              <div role="log" aria-live="polite" aria-label="What is happening" className="flex min-h-24 flex-col justify-end text-center [text-shadow:0_2px_12px_black] lg:min-h-32" onClick={next}>
                 {beat && (
                   <motion.div key={`${at}:${beat.text}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
                     {beat.who !== NARRATOR && (
-                      <p className="mb-1 font-bold lg:text-xl" style={{ color: beat.who === null ? 'var(--color-you)' : speaker?.accent }}>
+                      <p className="mb-2 font-bold lg:mb-3 lg:text-xl" style={{ color: beat.who === null ? 'var(--color-you)' : speaker?.accent }}>
                         {beat.who === null ? 'You' : speaker?.name}
                       </p>
                     )}
@@ -126,7 +126,7 @@ export function Stage({ label, place, cast, subtitle, beats, at, onNext, onClose
                   Tap to go on <ChevronDown aria-hidden className="size-4 animate-bounce" />
                 </button>
               ) : (
-                !waiting && children
+                !waiting && children && <div className="mt-6 lg:mt-10">{children}</div>
               )}
               </div>
             </section>

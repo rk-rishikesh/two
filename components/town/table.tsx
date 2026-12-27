@@ -163,23 +163,25 @@ export function Table({ seat, onClose }: { seat: Seat; onClose: () => void }) {
               <Composer bare hint="What do you say?" name={listOf(names)} busy={saying !== null} focusSignal={1} onSend={(text) => void say(text)} />
             </div>
           ) : (
-            <ul aria-label="What do you do?" className="flex flex-col gap-2">
+            <>
+            <ul aria-label="What do you do?" className="flex flex-col gap-3 lg:flex-row lg:gap-4">
               {choices.map((choice) => (
-                <li key={choice}>
-                  <button type="button" onClick={() => void say(choice)} className="min-h-12 w-full rounded-2xl border border-white/25 bg-black/45 px-4 py-2.5 text-center leading-snug font-semibold backdrop-blur-md transition-colors hover:border-lit hover:text-lit active:bg-white/20">
+                <li key={choice} className="flex lg:flex-1">
+                  <button type="button" onClick={() => void say(choice)} className="min-h-14 w-full rounded-[1.75rem] border border-white/25 bg-white/10 px-6 py-3.5 text-center leading-snug font-semibold text-balance lg:min-h-16 lg:px-8 lg:text-lg backdrop-blur-md transition-colors hover:border-lit hover:text-lit active:bg-white/20">
                     {choice}
                   </button>
                 </li>
               ))}
-              <li className="flex">
-                <button type="button" onClick={() => setWriting(true)} className="flex min-h-11 flex-1 items-center gap-2 text-sm text-muted">
+            </ul>
+            <div className="mt-4 flex justify-center gap-3 lg:mt-6">
+                <button type="button" onClick={() => setWriting(true)} className="flex min-h-11 items-center gap-2 rounded-full px-5 text-white/75 transition-colors hover:bg-white/10 hover:text-white">
                   <PencilLine aria-hidden className="size-4" /> Something else
                 </button>
-                <button type="button" onClick={() => (lines.some(({ who }) => who === null) ? setLeaving(true) : onClose())} className="min-h-11 px-2 text-sm text-muted">
+                <button type="button" onClick={() => (lines.some(({ who }) => who === null) ? setLeaving(true) : onClose())} className="min-h-11 rounded-full px-5 text-white/75 transition-colors hover:bg-white/10 hover:text-white">
                   Leave
                 </button>
-              </li>
-            </ul>
+            </div>
+            </>
           )}
         </>
       )}
