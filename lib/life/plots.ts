@@ -50,7 +50,7 @@ const MARRY_AFTER = 2
  * What the next one is about, and who it happens to. Leads are not
  * in another story, and whoever has had the fewest goes first.
  */
-export function castPlot({ people, busy, recent, couples, ended, active, random }: {
+export function castPlot({ people, busy, recent, couples, ended, active, first = null, random }: {
   people: readonly Player[]
   /** In a story now. */
   busy: readonly string[]
@@ -60,13 +60,15 @@ export function castPlot({ people, busy, recent, couples, ended, active, random 
   /** How many stories ended since each couple got together. */
   ended: (couple: Couple) => number
   active: readonly string[]
+  /** Won the golden ticket, so it is about them if it can be. */
+  first?: string | null
   random: () => number
 }): { kind: PlotKind; leads: [string, string]; extras: string[] } | null {
   const free = people.filter((person) => !busy.includes(person.slug))
   const isFree = (slug: string) => free.some((person) => person.slug === slug)
   const pairs = couples.filter(({ who }) => who.every(isFree))
   const taken = couples.flatMap(({ who }) => who)
-  const turnOf = (slug: string) => recent.filter((other) => other === slug).length * 2 + random() * 3
+  const turnOf = (slug: string) => (slug === first ? -100 : 0) + recent.filter((other) => other === slug).length * 2 + random() * 3
   const singles = free.filter(({ slug }) => !taken.includes(slug)).map((person) => ({ person, turn: turnOf(person.slug) })).sort((a, b) => a.turn - b.turn).map(({ person }) => person)
   const everyone = free.map((person) => ({ person, turn: turnOf(person.slug) })).sort((a, b) => a.turn - b.turn).map(({ person }) => person)
 
@@ -80,11 +82,13 @@ export function castPlot({ people, busy, recent, couples, ended, active, random 
     }
     return null
   }
-  const options = PLOT_KINDS.filter((kind) => !active.includes(kind))
+  const all = PLOT_KINDS.filter((kind) => !active.includes(kind))
     .flatMap((kind) => {
       const leads = leadsFor(kind)
       return leads ? [{ kind, leads }] : []
     })
+  const theirs = all.filter(({ leads }) => first !== null && leads.includes(first))
+  const options = theirs.length ? theirs : all
   let at = random() * options.reduce((sum, { kind }) => sum + SHAPES[kind].weight, 0)
   const chosen = options.find(({ kind }) => (at -= SHAPES[kind].weight) < 0) ?? options[0]
   if (!chosen) return null

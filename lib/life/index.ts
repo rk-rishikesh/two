@@ -8,13 +8,16 @@ import { plansOn } from '@/lib/life/plans'
 import { pickMeeting, TWISTS, type Meeting } from '@/lib/life/meetings'
 import { canDate, couplesFrom } from '@/lib/life/plots'
 import { conclude, forkFor, startPlot, tellNext, type Play } from '@/lib/life/storylines'
-import { writeDays, writePaper, writeScene, type Person, type Present } from '@/lib/life/writer'
+import { announce, announceResult, gossip } from '@/lib/life/posts'
+import { castTwist, writeTwist } from '@/lib/life/twists'
+import { writeDays, writeScene, type Person, type Present } from '@/lib/life/writer'
 import { sinceSix, townTime, whereIs, type PlaceId, type TownTime } from '@/lib/town'
 
 /**
  * The town living its own life. A few storylines run at a time (lib/life/storylines.ts). Between
  * their chapters residents run into each other where they happen to be, talk, fall out, make up and
- * make plans. What comes of it is remembered: by them, by the map, and by the paper. Nobody has to be watching, but somebody has to have been here lately.
+ * make plans. What comes of it is remembered: by them and by the map, and they post about it
+ * (lib/life/posts.ts). Nobody has to be watching, but somebody has to have been here lately.
  *
  * Everyone sees the town by their own clock, so it is written for whoever's day is furthest along,
  * and reaches the others when their clock gets there.
@@ -83,9 +86,7 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
   const clock = await clockOf(now)
   if (!clock) return 0
   await db.townScene.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
-  await db.townPaper.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
-
-
+  await db.townTwist.deleteMany({ where: { ready: false, createdAt: { lt: new Date(now.getTime() - STALE_MS) } } })
   // By the real clock, because that is what these are stamped with.
   await db.llmCall.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - BOOKS_KEPT_MS) } } })
   await arrange(clock, random)
@@ -93,7 +94,7 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
   if (await discover(clock, now)) happened++
   if (await settle(clock, now, random)) happened++
   const everyone = await residents()
-  const open = await db.townPaper.findFirst({ where: { day: clock.day, ready: true, decided: null, plotId: { not: null } }, select: { plotId: true } })
+  const open = await db.townTwist.findFirst({ where: { day: clock.day, ready: true, decided: null, plotId: { not: null } }, select: { plotId: true } })
   if (await tellNext(clock, now, random, everyone, chapters(clock, now), open?.plotId ?? null)) happened++
   await startPlot(clock, now, random, everyone)
 
@@ -108,7 +109,8 @@ export async function live(now = new Date(), random: Random = Math.random): Prom
   const missing = wanted.filter(({ hour, seat }) => !isDone(hour, seat)).slice(0, PER_LOOK).sort((a, b) => sinceSix(a.hour) - sinceSix(b.hour) || a.seat - b.seat)
   for (const { hour, seat } of missing) if (await meet({ ...clock, hour, part: partOf(hour) }, seat, now, random)) happened++
 
-  await print(clock, now)
+  if (await challenge(clock, now, random, everyone)) happened++
+  happened += await gossip(clock, now, random, everyone)
   // Last, because a whole mystery takes a while, and it only has to be done once a week.
   await openCase(weekOf(clock.day), now, random)
   return happened
@@ -144,7 +146,7 @@ async function meet(time: TownTime, seat: number, now: Date, random: Random): Pr
   return (await play(cast, pair.one.place, time, seat, now, turnOf(meeting, random))) !== null
 }
 
-/** The week's case begins with somebody finding out, where anyone can overhear it. From there it gets into the paper. */
+/** The week's case begins with somebody finding out, where anyone can overhear it. From there everybody posts about it. */
 async function discover(clock: Clock, now: Date): Promise<boolean> {
   const engaged = (await plansOn(clock.day)).filter(({ part, who }) => part === clock.part && who.length > 1).flatMap(({ who }) => who)
   const found = await caseToFind(clock.day, engaged)
@@ -225,60 +227,79 @@ async function isFree(plan: { day: string; part: string }, slugs: string[], time
   return that.length < 4 && !that.some((other) => other.part === plan.part && other.who.some((slug) => slugs.includes(slug)))
 }
 
-/** The morning paper, about whatever has happened since the last one. */
-async function print(clock: Clock, now: Date) {
-  if (await db.townPaper.findUnique({ where: { day: clock.day }, select: { day: true } })) return
-  const scenes = await db.townScene.findMany({ where: { ready: true, createdAt: { gte: new Date(now.getTime() - 30 * HOUR) } }, orderBy: { createdAt: 'desc' }, take: 14 })
-  if (scenes.length < 3) return
+/** The Conductor's challenge of the day. A story at its turning point always goes first: that is what everybody wants a say in. */
+async function challenge(clock: Clock, now: Date, random: Random, everyone: Person[]): Promise<boolean> {
+  if (await db.townTwist.findUnique({ where: { day: clock.day }, select: { day: true } })) return false
+  const { day } = clock
   try {
-    await db.townPaper.create({ data: { day: clock.day, choices: [], about: [], createdAt: now } })
+    await db.townTwist.create({ data: { day, choices: [], about: [], createdAt: now } })
   } catch (error) {
-    if (isUniqueViolation(error)) return
+    if (isUniqueViolation(error)) return false
     throw error
   }
   try {
-    const [people, plans, fork, plots] = await Promise.all([residents(), plansOn(clock.day), forkFor(clock.day), db.townPlot.findMany({ where: { id: { in: scenes.flatMap(({ plotId }) => plotId ?? []) } }, select: { id: true, title: true } })])
-    const paper = await thinkingAbout(`paper:${clock.day}`, () => writePaper({ scenes: scenes.reverse(), people, plans, time: clock, titles: new Map(plots.map(({ id, title }) => [id, title])) }))
-    if (!paper) throw new Error('nobody wrote the paper')
-    // Whatever else is going on, a story at its turning point is what everybody wants a say in.
-    const question = fork && { question: fork.question, choices: fork.choices, about: fork.who.slice(0, 2), plotId: fork.id }
-    await db.townPaper.update({ where: { day: clock.day }, data: { ...paper, ...question, items: paper.items as Prisma.InputJsonValue, ready: true } })
+    const twist = (await turningPoint(day)) ?? (await freshTwist(day, random, everyone))
+    if (!twist) throw new Error('nobody wrote the challenge')
+    const row = await db.townTwist.update({ where: { day }, data: { ...twist, ready: true } })
+    await announce(row, clock, now, random, everyone)
+    return true
   } catch (error) {
-    console.warn('[town] paper', error instanceof Error ? error.message : error)
-    await db.townPaper.deleteMany({ where: { day: clock.day, ready: false } })
+    console.warn('[town] challenge', error instanceof Error ? error.message : error)
+    await db.townTwist.deleteMany({ where: { day, ready: false } })
+    return false
   }
+}
+
+async function turningPoint(day: string) {
+  const fork = await forkFor(day)
+  return fork && { kind: 'story', title: fork.title, brief: `“${fork.title}” ends tonight, and you decide how. ${fork.question}`, question: fork.question, choices: fork.choices, about: fork.who.slice(0, 2), plotId: fork.id }
+}
+
+async function freshTwist(day: string, random: Random, everyone: Person[]) {
+  const [ties, plots, earlier] = await Promise.all([db.townTie.findMany(), db.townPlot.findMany({ where: { endedAt: null }, select: { who: true } }), db.townTwist.findMany({ where: { ready: true }, orderBy: { day: 'desc' }, take: 10 })])
+  const cast = castTwist({ people: everyone, ties, busy: plots.flatMap(({ who }) => who), lately: earlier, random })
+  if (!cast) return null
+  const { twist, about } = cast
+  const [one, other] = about.map((slug) => everyone.find((person) => person.slug === slug)!)
+  const [tie, scenes] = await Promise.all([db.townTie.findUnique({ where: { a_b: pairOf(one.slug, other.slug) } }), db.townScene.findMany({ where: { ready: true, who: { hasSome: about } }, orderBy: { createdAt: 'desc' }, take: 5, select: { happened: true } })])
+  const written = await thinkingAbout(`twist:${day}`, () => writeTwist({ twist, about: [one, other], tie: tie?.note ?? null, happened: scenes.map(({ happened }) => happened), titles: earlier.map(({ title }) => title) }))
+  return written && { kind: twist.kind, about, ...written }
 }
 
 /** Counts the votes, and has it happen. */
 async function settle(clock: Clock, now: Date, random: Random): Promise<boolean> {
-  const paper = await db.townPaper.findFirst({ where: { ready: true, decided: null, question: { not: '' } }, orderBy: { day: 'desc' }, include: { votes: { select: { choice: true } } } })
-  if (!paper || (paper.day === clock.day && (sinceSix(clock.hour) < VOTE_HOUR || now.getTime() - paper.createdAt.getTime() < VOTE_MS))) return false
+  const twist = await db.townTwist.findFirst({ where: { ready: true, decided: null, question: { not: '' } }, orderBy: { day: 'desc' }, include: { votes: { select: { choice: true } } } })
+  if (!twist || (twist.day === clock.day && (sinceSix(clock.hour) < VOTE_HOUR || now.getTime() - twist.createdAt.getTime() < VOTE_MS))) return false
   const everyone = await residents()
   const plans = await plansOn(clock.day)
-  const [one, other] = paper.about.map((slug) => everyone.find((person) => person.slug === slug))
+  const [one, other] = twist.about.map((slug) => everyone.find((person) => person.slug === slug))
   if (!one || !other) return false
-  const lead = paper.votes.reduce((sum, { choice }) => sum + (choice === 0 ? 1 : -1), 0)
+  const { day } = twist
+  const lead = twist.votes.reduce((sum, { choice }) => sum + (choice === 0 ? 1 : -1), 0)
   const decided = lead > 0 ? 0 : lead < 0 ? 1 : random() < 0.5 ? 0 : 1
-  if (paper.plotId) {
-    const sceneId = await conclude(paper.plotId, decided, clock, now, random, everyone, chapters(clock, now))
+  const tell = (sceneId: string) => announceResult({ day, choice: twist.choices[decided], about: [one.name, other.name], sceneId }, clock, now)
+  if (twist.plotId) {
+    const sceneId = await conclude(twist.plotId, decided, clock, now, random, everyone, chapters(clock, now))
     if (sceneId) {
-      await db.townPaper.update({ where: { day: paper.day }, data: { decided, sceneId } })
+      await db.townTwist.update({ where: { day }, data: { decided, sceneId } })
+      await tell(sceneId)
       return true
     }
     // Nobody could write it just now. It is tried again, unless the story ended some other way.
-    if (await db.townPlot.findFirst({ where: { id: paper.plotId, endedAt: null }, select: { id: true } })) return false
+    if (await db.townPlot.findFirst({ where: { id: twist.plotId, endedAt: null }, select: { id: true } })) return false
   }
   const here = whereIs(one, clock, plans)
   if (!here) return false
   const theirs = whereIs(other, clock, plans)
-  const turn = `${one.name} had something to decide: "${paper.question}" and has decided: "${paper.choices[decided]}". ${one.name} acts on it now, to ${other.name}'s face, and it has a real consequence. Do not reopen the decision. How it ends is up to them, but it costs one of them something.`
-  const sceneId = await play([{ person: one, doing: here.doing }, { person: other, doing: theirs?.place === here.place ? theirs.doing : 'just come in' }], here.place, clock, 2, now, { kind: 'vote', text: turn, romance: false })
+  const turn = `The Conductor, whom nobody has ever seen and everybody obeys, set these two a challenge this morning: "${twist.brief}" The whole town voted. ${twist.question} The answer is: "${twist.choices[decided]}". This scene is the challenge itself, done right now, in front of people, from the start to the end. They do it, and it goes that way, with one surprise nobody voted for. One of them wins something or loses something by it. Do not reopen the vote.`
+  const sceneId = await play([{ person: one, doing: here.doing }, { person: other, doing: theirs?.place === here.place ? theirs.doing : 'just come in' }], here.place, clock, 2, now, { kind: 'challenge', text: turn, romance: false })
   if (!sceneId) return false
   await db.$transaction([
-    db.townPaper.update({ where: { day: paper.day }, data: { decided, sceneId } }),
+    db.townTwist.update({ where: { day }, data: { decided, sceneId } }),
     // They really are in the same place now, so the map has to say so.
-    db.townPlan.create({ data: { day: clock.day, part: clock.part, place: here.place, who: [one.slug, other.slug], what: 'settling something face to face' } }),
+    db.townPlan.create({ data: { day: clock.day, part: clock.part, place: here.place, who: [one.slug, other.slug], what: 'doing what the Conductor told them to' } }),
   ])
+  await tell(sceneId)
   return true
 }
 

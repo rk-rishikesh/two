@@ -39,7 +39,7 @@ export function AgeQuestion() {
           </div>
           {isMinor ? (
             <>
-              <p className="mt-2 leading-relaxed text-muted">They’re for adults. The town, the paper and The Weekly Case are still yours.</p>
+              <p className="mt-2 leading-relaxed text-muted">They’re for adults. The town and The Weekly Case are still yours, and you can read Murmur.</p>
               <button type="button" onClick={leave} className="btn btn-quiet mt-5 w-full">
                 Back to town
               </button>

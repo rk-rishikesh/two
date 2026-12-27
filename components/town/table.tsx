@@ -56,7 +56,7 @@ export function Table({ seat, onClose }: { seat: Seat; onClose: () => void }) {
     if (opened && chat) void latestPut.current(chat)
   }, [opened, chat])
 
-  // The map and the paper know they have been here.
+  // The map and Murmur know they have been here.
   const latestRefresh = useRef(refresh)
   useEffect(() => {
     latestRefresh.current = refresh

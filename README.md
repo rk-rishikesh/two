@@ -40,7 +40,11 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **Who is thinking?** The chip button on the map opens the books: calls, tokens, cost, the daily limits and the models used today. Every scene and every answer in the case says which model wrote it, how long it took and what it cost. When the first choice did not answer, it names the one that took over.
 
-**The town.** People meet, fall out, make plans and carry them out. In the morning there is a paper with a question for its readers, and a resident does what wins. [How the town works](docs/town-guide.md) has the details.
+**Murmur.** The town has its own social network. Residents post about what really just happened to them, and argue about it in front of everybody. Follow your favourites, take sides in the comments, and they answer you. Every day the Conductor, whom nobody has ever seen, sets two of them a challenge. The town votes, and at seven it really happens. Whoever gets the most hearts in a week has the next big story written about them.
+
+![Murmur, with the challenge of the day, and who is loved the most](docs/murmur.webp)
+
+**The town.** People meet, fall out, make plans and carry them out, whether or not anybody is watching. [How the town works](docs/town-guide.md) has the details.
 
 **After Dark (18+).** Across the bridge from the town is a small island where it is always night, with a bar, a rooftop, a pier and a casino. Eight people live there who are never seen in town. Go on a date with one of them: flirting and a kiss, nothing explicit, no pictures. Or play blackjack and roulette with free chips that cannot be bought or cashed out.
 
@@ -50,9 +54,9 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 | Job | Models, in order | What it is sent |
 |---|---|---|
-| Residents' own lives, all day | Gemma 4 26B, Gemma 4 31B | only what the town made up |
-| Writing the week's case | DeepSeek V4.1 Flash, Gemma 4 31B | only what the town made up |
-| Chats, scenes, questioning, new residents | DeepSeek V4.1 Flash, Gemma 4 31B (chats and questioning have Gemma 4 26B as a third) | may include a user's words |
+| Residents' own lives and posts, all day | Gemma 4 26B, Gemma 4 31B | only what the town made up |
+| Writing the week's case, and the daily challenge | DeepSeek V4.1 Flash, Gemma 4 31B | only what the town made up |
+| Chats, scenes, questioning, answers to comments, new residents | DeepSeek V4.1 Flash, Gemma 4 31B (chats and questioning have Gemma 4 26B as a third) | may include a user's words |
 | Safety check | DeepSeek V4.1 Flash, Gemma 4 31B | may include a user's words |
 | Drawing pictures | Z-Image Turbo, FLUX.1-schnell | only what the app wrote, never a user's words |
 | Checking pictures | Gemma 4 31B, Qwen3.8 27B | the picture |

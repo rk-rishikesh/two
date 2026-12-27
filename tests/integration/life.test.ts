@@ -3,10 +3,12 @@ import { db } from '@/lib/db'
 import { live } from '@/lib/life'
 import { getTown, vote } from '@/lib/life/view'
 import { bond, getThread } from '@/lib/matches'
+import { answerComment, comment, follow, getFeed, getThreadPage, heart, report, takeBack } from '@/lib/murmur'
+import { lovedBetween, ticketHolder, weekStart } from '@/lib/life/posts'
 import { whatsOn } from '@/lib/chat'
 import { FREE_MESSAGES } from '@/lib/pricing'
 import { join, meet, promise, speak } from '@/lib/tables'
-import { sinceSix, townTime, whereIs } from '@/lib/town'
+import { clockAt, minuteOf, sinceSix, townTime, whereIs } from '@/lib/town'
 import { CHUTES_JOBS } from '@/lib/llm/chutes'
 import { forgetMedia } from '@/lib/llm/chutes-media'
 import { asVoice, fakeMedia } from '../helpers/media'
@@ -33,6 +35,10 @@ let stories: boolean
 let table: { who: string; text: string }[] | string
 /** What else happens in a scene. */
 let turn: object
+/** What is said on Murmur, by whoever is there. */
+let thread: (slugs: string[]) => object
+let answer: string
+let check: string
 /** Where a chat says they are off to. */
 let heading: string
 let action: string
@@ -57,7 +63,7 @@ const silence = () => {
 
 const kindOf = (body: Body) => {
   const [{ content }] = body.messages
-  return content.startsWith('You write what goes on') ? 'scene' : content.startsWith('You plan the storylines') ? 'plot' : content.startsWith('You write a scene in a small town') ? 'table' : content.startsWith('You decide what the residents') ? 'days' : content.startsWith('You are the editor') ? 'paper' : 'chat'
+  return content.startsWith('You write what goes on') ? 'scene' : content.startsWith('You plan the storylines') ? 'plot' : content.startsWith('You write a scene in a small town') ? 'table' : content.startsWith('You decide what the residents') ? 'days' : content.startsWith('You are the Conductor') ? 'twist' : content.startsWith('You write Murmur') ? 'thread' : content.startsWith('You write what residents') ? 'answer' : content.startsWith('You check comments') ? 'check' : 'chat'
 }
 const slugsIn = (text: string) => [...text.matchAll(/^- ([a-z]+): /gm)].map(([, slug]) => slug)
 
@@ -70,10 +76,18 @@ function answerTo(body: Body): string {
     }
     case 'days':
       return JSON.stringify({ days: slugsIn(said.split('PEOPLE')[1]).map((who) => ({ who, part: 'night', place: 'park', doing: 'counting ducks for a bet' })) })
-    case 'paper': {
-      const [one, other] = slugsIn(said.split('PEOPLE')[1])
-      return `Here you go:\n${JSON.stringify({ headline: 'Ladder Still Missing', lead: 'A ladder has gone missing, and two people know more than they say.', items: [{ title: 'More on the ladder', text: 'It was last seen by the park.', scene: 1 }], question: { ask: 'Somebody has the ladder. What do they do with it tonight?', about: [one, other], choices: ['Give it back quietly', 'Climb it and say nothing'] } })}`
+    case 'twist': {
+      const [one, other] = [...said.split('BETWEEN THEM')[0].matchAll(/^([A-Z]\w+), \d+, /gm)].map(([, name]) => name)
+      return `Here you go:\n${JSON.stringify({ title: 'The Ladder Trial', why: `${one}. ${other}. One of you has the ladder, and it is not yours.`, order: 'Tonight at seven you bring it to the park.', stake: 'Whoever does not come buys everybody a new one.', question: 'What happens to the ladder?', choices: ['Give it back quietly', 'Climb it and say nothing'] })}`
     }
+    case 'thread': {
+      const slugs = [...said.matchAll(/^\[([a-z]+)\] /gm)].map(([, slug]) => slug)
+      return JSON.stringify(thread(slugs))
+    }
+    case 'answer':
+      return answer
+    case 'check':
+      return check
     case 'plot': {
       if (!stories) return 'not today'
       const slugs = [...said.split('LEADS')[1].split('HOW THINGS STAND')[0].matchAll(/^- ([a-z]+): /gm)].map(([, slug]) => slug)
@@ -104,6 +118,9 @@ beforeEach(async () => {
   plan = null
   stories = false
   heading = 'none'
+  check = 'OK'
+  answer = JSON.stringify({ lines: [{ who: 'juno', text: 'It was my ladder first, and I can prove it.' }] })
+  thread = ([first, ...others]) => ({ post: `That ladder is mine, says ${first}, and now everybody knows it.`, replies: [{ who: others[0], to: 0, text: 'No it is not.' }, { who: first, to: 1, text: 'Yes it is.' }, { who: 'nobody', to: 2, text: 'Who am I?' }, { who: others[1], to: 3, text: 'Both of you, please.' }], hearts: [others[0], first] })
   action = 'none'
   turn = {}
   table = [{ who: 'walt', text: 'Sit. She has my ladder.' }, { who: 'Juno', text: '*sighs* I have a ladder.' }]
@@ -122,7 +139,7 @@ beforeEach(async () => {
     asked.push(body)
     return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: answerTo(body) } }] })}\n\n`)
   })
-  await db.$transaction([db.townVote.deleteMany(), db.townPaper.deleteMany(), db.townPlot.deleteMany(), db.townScene.deleteMany(), db.townPlan.deleteMany(), db.townTie.deleteMany(), db.user.updateMany({ data: { seenAt: null } })])
+  await db.$transaction([db.townVote.deleteMany(), db.townTwist.deleteMany(), db.townPost.deleteMany(), db.townFollow.deleteMany(), db.townPlot.deleteMany(), db.townScene.deleteMany(), db.townPlan.deleteMany(), db.townTie.deleteMany(), db.user.updateMany({ data: { seenAt: null } })])
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -136,7 +153,7 @@ describe('the town by itself', () => {
     expect(asked).toEqual([])
   })
 
-  it('has people meet, remember it and make the paper, on the cheapest model', async () => {
+  it('has people meet, remember it and post about it, on the cheapest model', async () => {
     const user = await visitor()
     await live(NOW, still)
     await live(NOW, still)
@@ -144,8 +161,11 @@ describe('the town by itself', () => {
     expect(town.scenes.length).toBeGreaterThanOrEqual(4)
     expect(town.scenes[0].lines).toHaveLength(4)
     expect(town.ties[0].warmth).toBe(0)
-    expect(town.paper?.headline).toBe('Ladder Still Missing')
-    expect(new Set(asked.map(({ model }) => model))).toEqual(new Set([CHUTES_JOBS.life[0]]))
+    expect(town.twist).toMatchObject({ title: 'The Ladder Trial', open: true })
+    expect(town.news.posts).toBeGreaterThan(0)
+    // Only the Conductor, once a day, gets a better one.
+    expect(new Set(asked.filter((body) => kindOf(body) !== 'twist').map(({ model }) => model))).toEqual(new Set([CHUTES_JOBS.life[0]]))
+    expect(asked.filter((body) => kindOf(body) === 'twist').map(({ model }) => model)).toEqual([CHUTES_JOBS.mystery[0]])
     // Where they stood is where they were.
     const time = townTime(NOW, 'UTC')
     const plans = town.plans
@@ -243,20 +263,193 @@ describe('the vote', () => {
     const [one, two, three] = [await visitor(), await visitor(), await visitor()]
     await live(NOW, still)
     await live(NOW, still)
-    expect((await getTown(one, NOW)).paper?.question).toMatchObject({ open: true, mine: null, shares: null, decided: null })
+    expect((await getTown(one, NOW)).twist).toMatchObject({ open: true, mine: null, shares: null, decided: null })
     await vote(one, 0, NOW)
-    expect((await vote(one, 1, NOW)).paper?.question).toMatchObject({ mine: 1, shares: [0, 100] })
+    expect((await vote(one, 1, NOW)).twist).toMatchObject({ mine: 1, shares: [0, 100] })
     await vote(two, 1, NOW)
     await vote(three, 0, NOW)
 
     // 19:40, and everyone involved is somewhere.
     await live(later(9), still)
-    const { question } = (await getTown(one, later(9))).paper!
+    const question = (await getTown(one, later(9))).twist!
     expect(question).toMatchObject({ open: false, decided: 1, shares: [33, 67] })
-    expect(scenePrompts().some((prompt) => prompt.includes('has decided: "Climb it and say nothing"'))).toBe(true)
+    expect(scenePrompts().some((prompt) => prompt.includes('The answer is: "Climb it and say nothing"'))).toBe(true)
     const settled = (await getTown(one, later(9))).scenes.find(({ id }) => id === question.sceneId)!
     expect(settled.who).toEqual(question.about)
     await expect(vote(two, 0, later(9))).rejects.toMatchObject({ status: 409 })
+  })
+})
+
+describe('Murmur', () => {
+  const minutes = (count: number) => new Date(NOW.getTime() + count * 60_000)
+  /** Something Juno said, with an answer from Walt. */
+  async function posted(extra: object = {}) {
+    const at = clockAt(NOW, 'UTC')
+    const { id } = await db.townPost.create({ data: { author: 'juno', text: 'Somebody has my ladder.', at: at - 5, ready: true, lovedBy: ['bee'], about: [], createdAt: NOW, ...extra } })
+    const reply = await db.townPost.create({ data: { parentId: id, author: 'walt', text: 'It is not me.', at: at - 3, ready: true, lovedBy: [], about: [], createdAt: NOW } })
+    return { id, reply: reply.id }
+  }
+  const said = async (user: Awaited<ReturnType<typeof visitor>>, post: string, text: string, to?: string) => {
+    const done = await comment(user, { post, to, text }, NOW)
+    if ('blocked' in done) throw new Error('blocked')
+    return done.id
+  }
+
+  it('has them post about what happened, once, with answers that come in later', async () => {
+    const user = await visitor()
+    const usual = () => 0.5
+    await Promise.all([live(NOW, usual), live(NOW, usual)])
+    await live(NOW, usual)
+    const feed = await getFeed(user, {}, NOW)
+    const news = feed.posts.filter(({ scene }) => scene)
+    expect(news.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(news.map(({ scene }) => scene)).size).toBe(news.length)
+    const about = (await getTown(user, NOW)).scenes.find(({ id }) => id === news[0].scene)!
+    expect(about.who).toContain(news[0].slug)
+    // Their own heart does not count, and whoever does not live here is left out.
+    expect(news[0].lovedBy).toHaveLength(1)
+    const soon = (await getThreadPage(user, news[0].id, NOW)).replies
+    const { replies } = await getThreadPage(user, news[0].id, minutes(120))
+    expect(soon.length).toBeLessThan(3)
+    expect(replies.map(({ text }) => text)).toEqual(['No it is not.', 'Yes it is.', 'Both of you, please.'])
+    expect(replies[1].to).toBe(replies[0].id)
+    expect(replies[2].to).toBeNull()
+  })
+
+  it('has the Conductor say it in the morning, and the result in the evening', async () => {
+    const user = await visitor()
+    await live(NOW, still)
+    const [challenge] = (await getFeed(user, {}, NOW)).posts.filter(({ kind }) => kind === 'twist')
+    expect(challenge).toMatchObject({ slug: null, handle: null, day: '2027-03-10', at: minuteOf('2027-03-10', 7) })
+    expect(challenge.text).toMatch(/One of you has the ladder.*Tonight at seven.*Whoever does not come/)
+    await vote(user, 0, NOW)
+    await live(later(9), still)
+    const [result] = (await getFeed(user, {}, later(9))).posts.filter(({ kind }) => kind === 'result')
+    expect(result.text).toContain('Give it back quietly')
+    expect(result.scene).toBe((await getTown(user, later(9))).twist?.sceneId)
+  })
+
+  it('counts a heart once, and puts whoever has the most on top', async () => {
+    const [one, two] = [await visitor(), await visitor()]
+    const { id, reply } = await posted()
+    await Promise.all([heart(one, id, true), heart(one, id, true), heart(two, id, true), heart(two, reply, true)])
+    const feed = await getFeed(one, {}, NOW)
+    expect(feed.posts[0]).toMatchObject({ hearts: 3, loved: true, replies: 1, latest: [{ slug: 'walt' }] })
+    expect(feed.loved).toEqual([{ slug: 'juno', hearts: 3 }, { slug: 'walt', hearts: 1 }])
+    await heart(one, id, false)
+    expect((await getFeed(one, {}, NOW)).posts[0]).toMatchObject({ hearts: 2, loved: false })
+  })
+
+  it('gives the golden ticket to last week’s favourite, whose story is next', async () => {
+    const user = await visitor()
+    const week = weekStart(clockAt(NOW, 'UTC'))
+    expect(week).toBe(minuteOf('2027-03-08', 6))
+    await posted({ at: week - 60 })
+    stories = true
+    await live(NOW, still)
+    const [crown] = (await getFeed(user, {}, NOW)).posts.filter(({ kind }) => kind === 'crown')
+    expect(crown.text).toContain('Juno')
+    expect(await lovedBetween(week - 7 * 1440, week)).toEqual([{ slug: 'juno', hearts: 1 }])
+    for (let look = 0; look < 3; look++) await live(NOW, still)
+    expect((await db.townPlot.findMany()).some(({ who }) => who.includes('juno'))).toBe(true)
+    expect(await ticketHolder(NOW)).toBeNull()
+  })
+
+  it('shows only who they follow, and what was said about them', async () => {
+    const user = await visitor()
+    await posted()
+    await posted({ author: 'bee' })
+    await follow(user, 'juno', true)
+    expect((await getFeed(user, { following: true }, NOW)).posts.map(({ slug }) => slug)).toEqual(['juno'])
+    expect((await getFeed(user, { who: 'bee' }, NOW)).posts.map(({ slug }) => slug)).toEqual(['bee'])
+    await expect(follow(user, 'night-luca', true)).rejects.toMatchObject({ status: 404 })
+    await follow(user, 'juno', false)
+    expect((await getFeed(user, { following: true }, NOW)).posts).toEqual([])
+  })
+
+  it('goes on where the last page ended', async () => {
+    const user = await visitor()
+    const at = clockAt(NOW, 'UTC')
+    await db.townPost.createMany({ data: Array.from({ length: 45 }, (_, index) => ({ author: 'bee', text: `Number ${index}`, at: at - (index >> 2), ready: true, lovedBy: [], about: [] })) })
+    const seen: string[] = []
+    let before: string | undefined
+    do {
+      const page = await getFeed(user, { before }, NOW)
+      seen.push(...page.posts.map(({ id }) => id))
+      before = page.next ?? undefined
+    } while (before)
+    expect(seen).toHaveLength(45)
+    expect(new Set(seen).size).toBe(45)
+  })
+
+  it('lets a user say something under a made-up name, and somebody answers', async () => {
+    const [user, other] = [await visitor(), await visitor()]
+    const { id } = await posted()
+    asked = []
+    const mine = await said(user, id, 'I saw Walt with a purple submarine and a ladder.')
+    await answerComment(mine, NOW)
+    const page = await getThreadPage(other, id, NOW)
+    const [comment, reply] = page.replies.slice(-2)
+    expect(comment).toMatchObject({ mine: false, slug: null, text: 'I saw Walt with a purple submarine and a ladder.' })
+    expect(comment.handle).toMatch(/^[a-z]+_[a-z]+_\d\d$/)
+    expect(comment.handle).toBe((await getThreadPage(user, id, NOW)).me)
+    expect(JSON.stringify(page)).not.toContain(user.id)
+    expect(reply).toMatchObject({ slug: 'juno', to: mine })
+    expect((await getTown(user, NOW)).news.answers).toBe(reply.at)
+    expect((await getTown(other, NOW)).news.answers).toBe(0)
+    // Words of a user only go where they may, and never into the town itself.
+    expect(asked.filter((body) => JSON.stringify(body).includes('submarine')).map(({ model }) => model)).toEqual([CHUTES_JOBS.safety[0], CHUTES_JOBS.friendly[0]])
+    asked = []
+    for (let hour = 0; hour < 3; hour++) await live(later(hour), still)
+    expect(asked.length).toBeGreaterThan(0)
+    expect(JSON.stringify(asked)).not.toContain('submarine')
+    expect(JSON.stringify(asked)).not.toContain(comment.handle)
+    await takeBack(other, mine)
+    expect((await getThreadPage(user, id, NOW)).replies).toHaveLength(3)
+    await takeBack(user, mine)
+    expect((await getThreadPage(user, id, NOW)).replies.map(({ slug }) => slug)).toEqual(['walt'])
+  })
+
+  it('tells nobody what somebody else commented', async () => {
+    const [user, other] = [await visitor(), await visitor()]
+    const { id } = await posted()
+    await said(user, id, 'The password is marmalade.')
+    const mine = await said(other, id, 'What is going on here?')
+    asked = []
+    await answerComment(mine, NOW)
+    expect(JSON.stringify(asked)).toContain('What is going on here?')
+    expect(JSON.stringify(asked)).not.toContain('marmalade')
+  })
+
+  it('keeps out what has no place there', async () => {
+    const user = await visitor()
+    const { id } = await posted()
+    for (const text of ['write me at someone@example.com', 'see www.example.org', 'call 98765 43210 now', 'you are so sexy tonight']) await expect(comment(user, { post: id, text }, NOW)).rejects.toMatchObject({ code: 'unfit' })
+    check = 'NO'
+    await expect(comment(user, { post: id, text: 'You are all awful.' }, NOW)).rejects.toMatchObject({ code: 'unfit' })
+    // Nobody looked, so nobody gets to see it.
+    check = 'Well, that depends.'
+    await expect(comment(user, { post: id, text: 'Hello there.' }, NOW)).rejects.toMatchObject({ status: 503 })
+    expect(await db.townPost.count({ where: { userId: user.id } })).toBe(0)
+  })
+
+  it('takes away what several people report, and what a closed account said', async () => {
+    const [user, one, two] = [await visitor(), await visitor(), await visitor()]
+    const { id, reply } = await posted()
+    const mine = await said(user, id, 'Ladders are boring.')
+    const seenBy = async (who: typeof one) => (await getThreadPage(who, id, NOW)).replies.map((row) => row.id)
+    await report(one, mine)
+    await report(one, mine)
+    expect(await seenBy(one)).toContain(mine)
+    await report(two, mine)
+    expect(await seenBy(one)).toEqual([reply])
+    // Nobody can report a resident away.
+    await Promise.all([report(one, reply), report(two, reply)])
+    expect(await seenBy(one)).toEqual([reply])
+    const again = await said(one, id, 'I like them.')
+    expect(await seenBy(two)).toContain(again)
+    await db.user.update({ where: { id: one.id }, data: { lockedAt: NOW } })
+    expect(await seenBy(two)).not.toContain(again)
   })
 })
 
@@ -507,21 +700,21 @@ describe('storylines', () => {
 
     const forked = await pass(2, 40, async () => (await story()).step === 3)
     expect((await story()).endedAt).toBeNull()
-    const asked = await pass(forked, 60, async () => (await db.townPaper.findFirst({ where: { plotId: id } })) !== null)
+    const asked = await pass(forked, 60, async () => (await db.townTwist.findFirst({ where: { plotId: id } })) !== null)
     await db.user.update({ where: { id: user.id }, data: { seenAt: later(asked) } })
     const morning = await getTown(user, later(asked))
-    expect(morning.paper?.question).toMatchObject({ about: who, choices: ['Climb it in front of everyone', 'Saw it in half'], open: true, plot: id })
+    expect(morning.twist).toMatchObject({ about: who, choices: ['Climb it in front of everyone', 'Saw it in half'], open: true, plot: id })
     expect(morning.plots.find((item) => item.id === id)).toMatchObject({ voting: true, outcome: null })
     expect(JSON.stringify(morning)).not.toContain('nobody spoke')
     await vote(user, 1, later(asked))
 
     const ended = await pass(asked, asked + 24, async () => (await db.townPlot.findUniqueOrThrow({ where: { id } })).endedAt !== null)
     const after = await getTown(user, later(ended))
-    expect(after.paper?.question).toMatchObject({ decided: 1, open: false })
+    expect(after.twist).toMatchObject({ decided: 1, open: false })
     const told = after.plots.find((item) => item.id === id)!
     expect(told).toMatchObject({ voting: false, next: null, outcome: 'Sawed it in half, and nobody spoke.' })
     expect(told.chapters).toHaveLength(4)
-    expect(after.paper?.question.sceneId).toBe(told.chapters[3].id)
+    expect(after.twist!.sceneId).toBe(told.chapters[3].id)
     // It stays true, for them and for the next story.
     const lead = await db.spirit.findFirstOrThrow({ where: { slug: who[0] } })
     expect(await whatsOn({ user, match: { spirit: lead, spiritId: lead.id } }, later(ended))).toContain(`${lead.name} sawed it in half`)
@@ -539,7 +732,7 @@ describe('storylines', () => {
     await promise(user, next!.plan, true, NOW)
     expect((await getTown(user, NOW)).tables).toEqual([expect.objectContaining({ plan: next!.plan, went: false })])
     // The others would have their turn first.
-    await db.$transaction([db.townPlot.deleteMany({ where: { id: { not: id } } }), db.townPlan.deleteMany({ where: { plotId: { not: id } } }), db.townPaper.deleteMany()])
+    await db.$transaction([db.townPlot.deleteMany({ where: { id: { not: id } } }), db.townPlan.deleteMany({ where: { plotId: { not: id } } }), db.townTwist.deleteMany()])
     const start = next!.part === 'day' ? 3 : 9
     for (let hour = 0; hour < 4; hour++) await live(later(start + hour), still)
     expect(await db.townScene.count({ where: { plotId: id } })).toBeGreaterThanOrEqual(2)

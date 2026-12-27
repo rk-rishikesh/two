@@ -238,7 +238,7 @@ test.describe('your profile', () => {
 test('the dock takes you everywhere without reloading', async ({ page }) => {
   await enter(page)
   await page.evaluate(() => Object.assign(window, { sameDocument: true }))
-  for (const [name, path] of [['People', '/discover'], ['Chats', '/inbox'], ['Profile', '/vault'], ['Town', '/']]) {
+  for (const [name, path] of [['Murmur', '/murmur'], ['People', '/discover'], ['Chats', '/inbox'], ['Profile', '/vault'], ['Town', '/']]) {
     await tab(page, name).click()
     await expect(page).toHaveURL(path)
     await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')

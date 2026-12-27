@@ -9,7 +9,7 @@ const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
 /** The notebook in The Weekly Case. */
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat', preload: false })
 
-/** The town's newspaper: its headlines, and its columns. */
+/** Printed things: a story on a sheet, the books. */
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', preload: false })
 const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', preload: false })
 

@@ -29,6 +29,18 @@ export function townTime(at: Date, timeZone?: string | null): TownTime {
 /** How far into the town's day an hour is, from 0 at six in the morning. */
 export const sinceSix = (hour: number) => (hour + 18) % 24
 
+/** Minutes on the town's clock, for putting things in order: what one person's clock has not got to yet has not happened for them. */
+export const minuteOf = (day: string, hour: number, minute = 0) => Date.parse(`${day}T00:00:00Z`) / 60_000 + sinceSix(hour) * 60 + minute
+export function clockAt(at: Date, timeZone?: string | null): number {
+  const { day, hour } = townTime(at, timeZone)
+  const minuteIn = (zone?: string) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, minute: 'numeric' }).format(at))
+  try {
+    return minuteOf(day, hour, minuteIn(timeZone ?? undefined))
+  } catch {
+    return minuteOf(day, hour, minuteIn('UTC'))
+  }
+}
+
 /** Positions are on the painting, public/media/town/island.webp, taken as 1725 by 960 (components/map/sheet.ts). The town is on the left 1200 of it, and After Dark is across the bridge. `look` is what an image model is told. */
 type Place = { name: string; district: DistrictId; x: number; y: number; look: string }
 export const PLACES = {

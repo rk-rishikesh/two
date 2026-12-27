@@ -4,13 +4,14 @@ import type { Prisma, TownPlot, TownScene } from '@/lib/generated/prisma/client'
 import { castPlot, couplesFrom, SHAPES, type Couple, type PlotKind } from '@/lib/life/plots'
 import { writePlot, type PlotEnding, type PlotStep } from '@/lib/life/plot-writer'
 import { plansOn } from '@/lib/life/plans'
+import { ticketHolder } from '@/lib/life/posts'
 import type { Person } from '@/lib/life/writer'
 import { PLACES, sinceSix, type Part, type PlaceId, type TownTime } from '@/lib/town'
 import type { PlotDto, SceneLine, TownSceneDto } from '@/lib/types'
 
 /**
  * The stories that run through town for a few days at a time. Each has three chapters, a turning
- * point the readers of the paper vote on, and an ending that stays true: a couple stays a couple.
+ * point the whole town votes on, and an ending that stays true: a couple stays a couple.
  * Chapters are plans like any other, so people can see where one is about to happen and turn up.
  */
 export const RUNNING = 3
@@ -96,7 +97,7 @@ async function tell(plot: TownPlot, clock: TownTime, now: Date, random: Random, 
   const told = await db.townPlot.update({ where: { id: plot.id }, data: isEnd ? { decided, endedAt: now, nextDay: null, nextPart: null, claimedAt: null } : { step: { increment: 1 } } })
   await db.townPlan.updateMany({ where: { plotId: plot.id }, data: { plotId: null } })
   if (isEnd) return sceneId
-  // The turning point waits for tomorrow's paper, so that people get to vote on it.
+  // The turning point waits for tomorrow's challenge, so that people get to vote on it.
   const soon = following(clock)
   await schedule(told, isAtFork(told) ? { day: dayAfter(clock.day), part: 'evening' } : random() < 0.4 ? following(soon) : soon)
   return sceneId
@@ -128,7 +129,7 @@ export async function conclude(plotId: string, choice: 0 | 1, clock: TownTime, n
   return plot && !plot.endedAt && isAtFork(plot) ? tell(plot, clock, now, random, everyone, play, choice) : null
 }
 
-/** What the paper should ask today: a story that has got to its turning point. */
+/** What the Conductor should ask today: a story that has got to its turning point. */
 export async function forkFor(day: string): Promise<TownPlot | null> {
   const plots = (await activePlots()).filter((plot) => isAtFork(plot) && plot.nextDay === day)
   return plots.sort((a, b) => SHAPES[b.kind as PlotKind].weight - SHAPES[a.kind as PlotKind].weight)[0] ?? null
@@ -143,7 +144,7 @@ export async function startPlot(clock: TownTime, now: Date, random: Random, ever
   if (all.length >= RUNNING) return false
   const couples = couplesFrom(ended)
   const since = ({ who }: Couple) => ended.length - 1 - ended.findLastIndex((plot) => who.every((slug) => plot.who.includes(slug)))
-  const cast = castPlot({ people: everyone, busy: all.flatMap((plot) => plot.who), recent: ended.slice(-14).reverse().flatMap((plot) => plot.who), couples, ended: since, active: [...all, ...ended.slice(-2)].map(({ kind }) => kind), random })
+  const cast = castPlot({ people: everyone, busy: all.flatMap((plot) => plot.who), recent: ended.slice(-14).reverse().flatMap((plot) => plot.who), couples, ended: since, active: [...all, ...ended.slice(-2)].map(({ kind }) => kind), first: await ticketHolder(now), random })
   if (!cast) return false
 
   const { kind, leads, extras } = cast

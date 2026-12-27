@@ -10,7 +10,7 @@ test.describe('renders as a mobile-first PWA', () => {
       await page.goto(path)
       expect(await page.locator(frame).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-      await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveCount(4)
+      await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveCount(5)
     }
   })
 

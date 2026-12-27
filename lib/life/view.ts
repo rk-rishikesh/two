@@ -8,8 +8,9 @@ import { townLives, wakeTown } from '@/lib/life'
 import { lifeLine } from '@/lib/life/lives'
 import { plansOn } from '@/lib/life/plans'
 import { plotsFor, plotsOf, toScene } from '@/lib/life/storylines'
+import { newsFor } from '@/lib/murmur'
 import { tablesOn } from '@/lib/tables'
-import { sinceSix, townTime, type TownTime } from '@/lib/town'
+import { clockAt, sinceSix, townTime, type TownTime } from '@/lib/town'
 import type { SceneLine, TownDto } from '@/lib/types'
 
 /** The town as one person sees it, up to their own clock. */
@@ -33,42 +34,41 @@ export async function getTown(user: User, now = new Date()): Promise<TownDto> {
     await db.user.update({ where: { id: user.id }, data: { seenAt: now } })
     wakeTown()
   }
-  const [scenes, plans, paper, ties, tables] = await Promise.all([
+  const [scenes, plans, twist, ties, tables, news] = await Promise.all([
     scenesFor(user, time),
     plansOn(time.day),
-    db.townPaper.findFirst({ where: { day: time.day, ready: true }, include: { votes: { select: { userId: true, choice: true } } } }),
+    db.townTwist.findFirst({ where: { day: time.day, ready: true }, include: { votes: { select: { userId: true, choice: true } } } }),
     db.townTie.findMany({ orderBy: { updatedAt: 'desc' }, take: 60 }),
     tablesOn(user, time.day, now),
+    newsFor(user, clockAt(now, user.timezone)),
   ])
-  const mine = paper?.votes.find(({ userId }) => userId === user.id)?.choice ?? null
+  const mine = twist?.votes.find(({ userId }) => userId === user.id)?.choice ?? null
   // Someone whose clock is behind hears about it when it is evening there too.
-  const outcome = paper?.sceneId ? scenes.find(({ id }) => id === paper.sceneId) : undefined
+  const outcome = twist?.sceneId ? scenes.find(({ id }) => id === twist.sceneId) : undefined
   const isKnown = Boolean(outcome)
-  const { plots, couples } = await plotsFor(time, paper?.plotId && !isKnown ? paper.plotId : null)
-  const total = paper?.votes.length ?? 0
-  const first = total ? Math.round((paper!.votes.filter(({ choice }) => choice === 0).length / total) * 100) : 0
+  const { plots, couples } = await plotsFor(time, twist?.plotId && !isKnown ? twist.plotId : null)
+  const total = twist?.votes.length ?? 0
+  const first = total ? Math.round((twist!.votes.filter(({ choice }) => choice === 0).length / total) * 100) : 0
   return {
     lives: townLives(),
     day: time.day,
     plans: plans.map(({ id, day, part, place, who, what }) => ({ id, day, part, place, who, what })),
     scenes: scenes.slice(0, SHOWN).map(toScene),
-    paper: paper && {
-      day: paper.day,
-      headline: paper.headline,
-      lead: paper.lead,
-      items: paper.items as NonNullable<TownDto['paper']>['items'],
-      question: {
-        ask: paper.question,
-        choices: paper.choices,
-        about: paper.about,
-        open: paper.decided === null,
-        mine,
-        shares: total && (mine !== null || isKnown) ? [first, 100 - first] : null,
-        decided: isKnown ? paper.decided : null,
-        sceneId: isKnown ? paper.sceneId : null,
-        plot: plots.some(({ id }) => id === paper.plotId) ? paper.plotId : null,
-      },
+    twist: twist && {
+      day: twist.day,
+      title: twist.title,
+      brief: twist.brief,
+      ask: twist.question,
+      choices: twist.choices,
+      about: twist.about,
+      open: twist.decided === null,
+      mine,
+      shares: total && (mine !== null || isKnown) ? [first, 100 - first] : null,
+      decided: isKnown ? twist.decided : null,
+      sceneId: isKnown ? twist.sceneId : null,
+      plot: plots.some(({ id }) => id === twist.plotId) ? twist.plotId : null,
     },
+    news,
     ties: ties.map(({ a, b, warmth, note }) => ({ who: [a, b], warmth, note })),
     tables,
     plots,
@@ -78,10 +78,10 @@ export async function getTown(user: User, now = new Date()): Promise<TownDto> {
 
 export async function vote(user: User, choice: number, now = new Date()): Promise<TownDto> {
   const { day } = townTime(now, user.timezone)
-  const paper = await db.townPaper.findFirst({ where: { day, ready: true, decided: null }, select: { day: true, about: true } })
-  if (!paper) throw new ApiError(409, 'closed', 'That’s been settled already.')
+  const twist = await db.townTwist.findFirst({ where: { day, ready: true, decided: null }, select: { day: true, about: true } })
+  if (!twist) throw new ApiError(409, 'closed', 'That’s been settled already.')
   await db.townVote.upsert({ where: { day_userId: { day, userId: user.id } }, create: { day, userId: user.id, choice }, update: { choice } })
-  await growWith(user, paper.about, 'vote', now)
+  await growWith(user, twist.about, 'vote', now)
   return getTown(user, now)
 }
 

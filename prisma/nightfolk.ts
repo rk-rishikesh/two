@@ -1,8 +1,8 @@
 import type { SeedSpirit } from './spirits'
 
 /**
- * The people of After Dark. They live across the bridge and are only ever met there: never on the map, in the
- * paper, in the residents' stories or on the People page. All fictional, single, and well over 25. Where each
+ * The people of After Dark. They live across the bridge and are only ever met there: never on the map, on
+ * Murmur, in the residents' stories or on the People page. All fictional, single, and well over 25. Where each
  * of them is found is in lib/after-dark.ts, and how they sound in lib/speech.ts.
  */
 type Nightfolk = Omit<SeedSpirit, 'district' | 'format' | 'storyCaption' | 'mapX' | 'mapY' | 'quickReplies' | 'intents' | 'dna' | 'routine'> & { /** For scripts/art/night.mts. */ scene: string }

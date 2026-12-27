@@ -108,9 +108,16 @@ export function markStorySeen(id: string) {
   if (!seenStore.get().includes(id)) seenStore.set([...seenStore.get(), id].slice(-200))
 }
 
-/** The last edition of the paper they opened. A vote being settled makes it a new edition. */
-export const editionStore = createStore<string>('sw.paper', '', (raw) => raw)
+/** The last challenge they looked at. Being decided makes it new again. */
+export const twistStore = createStore<string>('sw.twist', '', (raw) => raw)
 
+/** How far they have read on Murmur, on the town's clock. */
+type Read = { posts: number; answers: number }
+const NOTHING_READ: Read = { posts: 0, answers: 0 }
+export const readStore = createStore<Read>('sw.murmur', NOTHING_READ, (raw) => {
+  const value = parseJson(raw) as Partial<Read> | null
+  return typeof value?.posts === 'number' && typeof value.answers === 'number' ? { posts: value.posts, answers: value.answers } : null
+})
 
 export type SavedByok =
   | { provider: 'openrouter' | 'together'; apiKey: string; model: string }

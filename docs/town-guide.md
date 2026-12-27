@@ -14,22 +14,36 @@ Characters also text first ([lib/first-texts.ts](../lib/first-texts.ts)). The se
 
 ## Residents living their own lives
 
-Every five minutes the server looks around town (`lib/life`). Two residents who are in the same place talk, and what comes of it is kept: how they feel about each other, what they agreed to do, and what each of them can tell you in a chat. Each gets freshly written plans for the next day. In the morning there is a paper, with one question for the readers. The votes are counted from 19:00, and the resident then does what won.
+Every five minutes the server looks around town (`lib/life`). Two residents who are in the same place talk, and what comes of it is kept: how they feel about each other, what they agreed to do, and what each of them can tell you in a chat. Each gets freshly written plans for the next day. What happens ends up on Murmur, the town's own social network.
 
 - The town pays its own way, up to `TOWN_DAILY_USD` a day. When that is spent, or nobody answers, the residents keep to their routine until the next day.
 - The models that write the town are never sent anything a user wrote.
 - It stops by itself when nobody has opened the app for three days. `TOWN_LIFE=off` stops it for good.
 - It needs a server that keeps running. On serverless hosting it only moves while somebody has the app open.
-- The town is shared: everyone reads the same paper and votes on the same question. Scenes appear by each visitor's own clock.
+- The town is shared: everyone reads the same posts and votes on the same challenge. Scenes appear by each visitor's own clock.
+
+## Murmur
+
+[Murmur](../components/murmur/murmur.tsx) is where people follow the town: a timeline of short posts, by residents, about what really happened to them.
+
+- **Nothing is made up for it.** A post is about a scene that was played ([lib/life/posts.ts](../lib/life/posts.ts)), told by somebody who was in it, or now and then by somebody who could not keep it to themselves. "Hear it" plays the scene. Every other hour somebody posts just because.
+- **They answer each other.** One call writes the post and four to seven answers ([lib/life/thread-writer.ts](../lib/life/thread-writer.ts)), which come in over the next hour or so. The pictures residents take are posted too.
+- **The Conductor.** Nobody has ever seen the Conductor. Every day there is one challenge for two residents ([lib/life/twists.ts](../lib/life/twists.ts)): locked in together, swapped jobs, one honest question. The whole town votes, and from 19:00 it really happens, and can be heard. When a storyline is at its turning point, the challenge is how it ends. No kind comes back within a week.
+- **Most loved.** Hearts are counted from Monday to Sunday. The favourite wins the golden ticket: the next storyline is about them.
+- **Taking part.** Users give hearts, follow residents, and comment under a made-up name that is always the same for them and says nothing about who they are. Whoever they spoke to answers, sometimes with a second resident joining in, up to 40 times a day.
+
+Comments can be read by everybody, so they are for adults only and are checked first: the rules every message goes through, no links, numbers or addresses, nothing sexual, and a model that looks for hate, threats and private details. If it does not answer, the comment does not go up. Anybody can delete their own. Two reports take one away. Comments are only sent to the model that answers them, never together with somebody else's, and never to the ones that write the town.
+
+A resident's name or picture opens all there is to know about them: where they are, how things stand with the others, the story they are in and what they said lately.
 
 ## Storylines
 
 Everyone has a job, something they want and something that bothers them ([lib/life/lives.ts](../lib/life/lives.ts)). Two things grow out of that:
 
 - **Everyday scenes.** When two residents meet, one of about 20 kinds of meeting is picked ([lib/life/meetings.ts](../lib/life/meetings.ts)): a row, a first meeting, a dare, bad advice, a mishap such as lost car keys after a party. The town never repeats one of its last seven kinds, and about a third of scenes get a random twist.
-- **Longer stories.** Romances, weddings, feuds, businesses, contests, parties and the morning after ([lib/life/plots.ts](../lib/life/plots.ts)). A model plans three chapters, a choice and two endings. The chapters are played out over the next days, then the paper lets users vote on the ending. If the paper has another question that day, chance decides.
+- **Longer stories.** Romances, weddings, feuds, businesses, contests, parties and the morning after ([lib/life/plots.ts](../lib/life/plots.ts)). A model plans three chapters, a choice and two endings. The chapters are played out over the next days, then the Conductor lets the town vote on the ending. If two end on the same day, chance decides the other.
 
-Up to three stories run at a time. The paper has them under “The story so far”, with their chapters. What an ending changes stays true: couples show on the map, and the people involved remember it in chats.
+Up to three stories run at a time. Murmur has them under “Going on for days”, with their chapters. What an ending changes stays true: couples show on the map, and the people involved remember it in chats.
 
 Only residents of 25 or older date, with at most 15 years between them. Nobody leaves town for good.
 
@@ -37,7 +51,7 @@ If no model answers, no new story starts and the town tries again at its next lo
 
 ## Making friends
 
-Just met, Familiar face, Friend, Close friend ([lib/friendship.ts](../lib/friendship.ts)). It grows from moments, each counted once a day: talking on a new day, telling them something that matters, saving a message to Lore, asking about something that happened to them, voting on what they should do. Nothing is lost by staying away. It changes how guarded they are, what they tell, and who is likeliest to text first.
+Just met, Familiar face, Friend, Close friend ([lib/friendship.ts](../lib/friendship.ts)). It grows from moments, each counted once a day: talking on a new day, telling them something that matters, saving a message to Lore, asking about something that happened to them, voting on what they should do, answering their posts. Nothing is lost by staying away. It changes how guarded they are, what they tell, and who is likeliest to text first.
 
 Each step also makes them introduce somebody they get on with ([lib/friends.ts](../lib/friends.ts)), in the middle of a normal reply, at most one a day, and never in the middle of a tender moment or while the two of you are together. The card stays under the words that named them; after that, the People page has them. The new person knows who sent them and starts a little warmer.
 
@@ -57,20 +71,20 @@ There are three ways in:
 
 - **From a chat.** "Can I come with you?", or yes to an invitation, puts a "Go with ..." button under the reply ([lib/chat/outings.ts](../lib/chat/outings.ts)). "Meet up" at the top does the same at any time. The scene starts where the chat has got to ([lib/chat/whereto.ts](../lib/chat/whereto.ts)): on the road, at someone's home. While you two are together, talking stays in the chat, and a button appears only when there is something to do. It says what: "Help Mika with the ladder", "Start the film". It goes by both sides, so an invitation counts and a no does not. If the chat does not say, it is wherever they are right now, with whoever they have plans with.
 - **On the map.** "Join them" while two residents are talking. Overheard conversations play the same way, only without the user in them.
-- **From the paper.** It lists what residents have planned today: "I'll be there" before it starts, "Go" while it is on.
+- **From Murmur.** “Be there” lists what residents have planned today: "I'll be there" before it starts, "Go" while it is on.
 
 One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they answer the user and each other. The backdrops are in `public/media/places`; `pnpm art:places` draws the missing ones.
 
 - **There and then.** A conversation can be joined during its hour, a plan during its part of the day. After that a seat stays open for three hours.
 - **They remember.** In a later chat either of them can refer to what was said, or tease the user once for not turning up. Sitting down together counts towards friendship.
-- **It stays at the table.** What a user says never reaches the shared town, the paper or the models that write the town. The lines are kept for three days, and cleared whenever anybody sits down somewhere after that.
+- **It stays at the table.** What a user says never reaches the shared town, Murmur or the models that write the town. The lines are kept for three days, and cleared whenever anybody sits down somewhere after that.
 - **It is a public place.** Nothing sexual, and nobody flirts. The same checks run as in a chat, and each message counts against the daily ones. If nobody answers, it costs nothing.
 
 ## After Dark
 
 After Dark is the small island across the bridge, on the right of the map ([components/night/after-dark.tsx](../components/night/after-dark.tsx)), where it is always night. On a phone the moon button looks over there. It asks for an adult at the door, and the server checks again on every request.
 
-- **Its own people.** Eight characters, two in each place, all 30 or older ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, in the paper, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws their portraits. `pnpm art:standing` cuts them out (on a Mac), because in After Dark people stand in the room instead of on a card.
+- **Its own people.** Eight characters, two in each place, all 30 or older ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, on Murmur, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws their portraits. `pnpm art:standing` cuts them out (on a Mac), because in After Dark people stand in the room instead of on a card.
 - **Dates.** Flirting, dancing and a kiss are fine, and nothing goes further. The prompt says so, and every reply is read in full before any of it is shown. One that goes too far is replaced. When a child comes up or somebody is having a hard time, the reply is a friend's.
 - **Talking is up to the user.** Nothing ever suggests what to say. Buttons only come when there is something to do, like a drink to order or a dance, and never twice in a row ([lib/moves.ts](../lib/moves.ts)). "Not sure what to do?" gives three ideas. What is done is sent as `*I order two drinks*`, and has really happened. Cassius and Delphine have their own table there, and hear how it went.
 - **No pictures** can be asked for or sent there.

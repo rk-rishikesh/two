@@ -1,7 +1,8 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useOverlays } from '@/components/overlays'
-import { Snapshot } from '@/components/town/desk'
+import { Desk, Snapshot } from '@/components/town/desk'
 import { Going, LATER, PARTS } from '@/components/town/going'
 import { whenOf } from '@/components/town/overheard'
 import { ApiFailure } from '@/lib/client/api'
@@ -11,16 +12,36 @@ import { useNow } from '@/lib/client/time'
 import { PLACES, townTime } from '@/lib/town'
 import type { PlotDto, PublicSpirit } from '@/lib/types'
 
-const KINDS: Record<string, string> = { love: 'Love story', wedding: 'Wedding', trouble: 'Trouble at home', feud: 'Feud', venture: 'Big plans', contest: 'Contest', whodunnit: 'Whodunnit', crossroads: 'Big decision', past: 'Old business', scheme: 'Scheme', housemates: 'Housemates', party: 'Party' }
+export const KINDS: Record<string, string> = { love: 'Love story', wedding: 'Wedding', trouble: 'Trouble at home', feud: 'Feud', venture: 'Big plans', contest: 'Contest', whodunnit: 'Whodunnit', crossroads: 'Big decision', past: 'Old business', scheme: 'Scheme', housemates: 'Housemates', party: 'Party' }
 
 const Snapshots = ({ who, size }: { who: PublicSpirit[]; size: string }) => (
   <span className="flex shrink-0 -space-x-3">{who.map((spirit, index) => <Snapshot key={spirit.slug} spirit={spirit} className={`${size} ${index % 2 ? 'translate-y-1.5 rotate-6' : '-rotate-4'}`} />)}</span>
 )
 
-const TILT = ['-rotate-1', 'rotate-1', 'rotate-[0.4deg]', '-rotate-[0.6deg]']
+/** One story, on a sheet lying on the table. */
+export function Storyline({ id, onClose }: { id: string; onClose: () => void }) {
+  const router = useRouter()
+  const { clear } = useOverlays()
+  const plot = useTown().plots.find((item) => item.id === id)
+  return (
+    <Desk label={plot?.title ?? 'A story'} onClose={onClose}>
+      {plot ? (
+        <Plot
+          plot={plot}
+          onDecide={() => {
+            clear()
+            router.push('/murmur')
+          }}
+        />
+      ) : (
+        <p className="slip p-6 text-lg">That story is over, and people have moved on.</p>
+      )}
+    </Desk>
+  )
+}
 
-/** One story, on a sheet stuck into the paper: who, what it is about, and what has happened so far in somebody's handwriting. */
-export function Plot({ plot, index, onDecide }: { plot: PlotDto; index: number; onDecide: () => void }) {
+/** Who, what it is about, and what has happened so far in somebody's handwriting. */
+function Plot({ plot, onDecide }: { plot: PlotDto; onDecide: () => void }) {
   const { tables, promise } = useTown()
   const spirits = useSpirits()
   const heard = useSeenStories()
@@ -30,8 +51,8 @@ export function Plot({ plot, index, onDecide }: { plot: PlotDto; index: number; 
   const { title, premise, who, chapters, next, voting, outcome, kind } = plot
   const cast = who.flatMap((slug) => spirits.find((spirit) => spirit.slug === slug) ?? [])
   return (
-    <div className="mb-8 break-inside-avoid pt-3">
-      <article aria-label={title} data-part={plot.id} tabIndex={-1} className={`slip taped relative p-5 ${TILT[index % TILT.length]}`}>
+    <div className="pt-3">
+      <article aria-label={title} className="slip taped relative p-5 sm:p-8">
         <div className="flex items-center gap-4">
           <Snapshots who={cast.slice(0, 3)} size={cast.length > 2 ? 'w-16' : 'w-[5.5rem]'} />
           <div className="min-w-0 flex-1">

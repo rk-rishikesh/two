@@ -146,6 +146,10 @@ model User {
   stories       Story[]
   people        Spirit[]
   townVotes     TownVote[]
+  posts         TownPost[]
+  hearts        TownHeart[]
+  reports       TownReport[]
+  follows       TownFollow[]
   introductions Introduction[]
   tables        TownTable[]
   questions     CaseQuestion[]
@@ -477,12 +481,15 @@ model TownPlan {
 }
 
 /// One a day, about the day before. Users vote on the question, and the town lives with the answer.
-model TownPaper {
+/// What the Conductor asks of the town on one day. Everybody votes, and that evening it happens.
+model TownTwist {
   day       String   @id
   ready     Boolean  @default(false)
-  headline  String   @default("")
-  lead      String   @default("")
-  items     Json     @default("[]")
+  /// One of TWIST_KINDS in lib/life/twists.ts, or "story" for the turning point of a storyline.
+  kind      String   @default("")
+  title     String   @default("")
+  /// The announcement, as it is posted.
+  brief     String   @default("")
   question  String   @default("")
   choices   String[]
   about     String[]
@@ -500,13 +507,85 @@ model TownVote {
   userId String @db.Uuid
   choice Int
 
-  paper TownPaper @relation(fields: [day], references: [day], onDelete: Cascade)
+  twist TownTwist @relation(fields: [day], references: [day], onDelete: Cascade)
   user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([day, userId])
 }
 
 /// One user sitting down with residents. Private to them: nothing said here changes the town.
+/// What people say on Murmur. Written by a resident, by a user, or by the Conductor when it is neither.
+model TownPost {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// What it is about, so it is only written once: "scene:<id>", "twist:<day>".
+  key       String?  @unique
+  /// "say", "photo", "twist", "result" or "crown".
+  kind      String   @default("say")
+  /// The post this was said under.
+  parentId  String?  @db.Uuid
+  /// Whose words it answers, for one further down.
+  toId      String?  @db.Uuid
+  /// Slug of a resident.
+  author    String?
+  userId    String?  @db.Uuid
+  text      String   @default("")
+  /// Minutes on the town's clock, see clockAt in lib/town.ts. Everybody gets to see it when their own clock is there.
+  at        Int
+  /// Residents who gave it a heart.
+  lovedBy   String[]
+  /// Who it is about, by slug.
+  about     String[]
+  sceneId   String?  @db.Uuid
+  plotId    String?  @db.Uuid
+  storyId   String?  @db.Uuid
+  /// False while it is being written.
+  ready     Boolean  @default(false)
+  /// Taken away after reports.
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  parent  TownPost?    @relation("Under", fields: [parentId], references: [id], onDelete: Cascade)
+  replies TownPost[]   @relation("Under")
+  user    User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hearts  TownHeart[]
+  reports TownReport[]
+
+  @@index([parentId, at])
+  @@index([author, at])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model TownHeart {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post TownPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+}
+
+model TownReport {
+  postId String @db.Uuid
+  userId String @db.Uuid
+
+  post TownPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+}
+
+model TownFollow {
+  userId String @db.Uuid
+  slug   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, slug])
+}
+
 model TownTable {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid

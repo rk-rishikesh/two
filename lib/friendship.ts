@@ -21,6 +21,8 @@ export const MOMENTS = {
   town: 1,
   /** They had a say in what this person should do. */
   vote: 1,
+  /** They said something under what this person posted. */
+  comment: 1,
   /** They sat down with them and somebody else. */
   sat: 2,
 } as const

@@ -2,10 +2,11 @@
 
 import { createContext, use, useEffect } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { get, post } from '@/lib/client/api'
+import useSWRInfinite from 'swr/infinite'
+import { get, post, remove } from '@/lib/client/api'
 import { adultStore, bondsStore, enteredStore, rememberBonds } from '@/lib/client/stores'
 import { isNightfolk } from '@/lib/after-dark'
-import type { CasePage, InboxRow, IntroductionDto, MeDto, MessageDto, NightDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
+import type { CasePage, CommentReply, FeedDto, InboxRow, PostDto, ThreadPageDto, IntroductionDto, MeDto, MessageDto, NightDto, PeopleDto, PublicSpirit, StoriesDto, StoryFrame, ThinkingDto, ThoughtDto, ThreadDto, TownDto, VaultDto } from '@/lib/types'
 
 export const SpiritsContext = createContext<readonly PublicSpirit[]>([])
 
@@ -31,6 +32,7 @@ export const PEOPLE = '/api/people'
 export const TOWN = '/api/town'
 export const CASE = '/api/case'
 export const THINKING = '/api/thinking'
+export const MURMUR = '/api/murmur'
 export const NIGHT = '/api/after-dark'
 export const threadKey = (slug: string) => `/api/matches/${slug}`
 
@@ -95,6 +97,69 @@ export function useTown() {
     refresh: () => mutate(),
     promise: (plan: string, going: boolean) => mutate(post<TownDto>('/api/table/going', { plan, going }), { revalidate: false, populateCache: true }),
     vote: (choice: number) => mutate(post<TownDto>(TOWN, { choice }), { revalidate: false, populateCache: true }),
+  }
+}
+
+/** Murmur, newest first. Looks for new posts for as long as somebody is reading. */
+export function useFeed({ who, following }: { who?: string; following?: boolean } = {}) {
+  const entered = enteredStore.use() !== ''
+  const { data, error, size, setSize, mutate } = useSWRInfinite<FeedDto>(
+    (index, before: FeedDto | null) => {
+      if (!entered || (before && !before.next)) return null
+      const query = new URLSearchParams({ ...(who && { who }), ...(following && { following: '1' }), ...(index && before?.next && { before: before.next }) })
+      return `${MURMUR}?${query}`
+    },
+    get,
+    { refreshInterval: 20_000, revalidateAll: false },
+  )
+  const { mutate: refresh } = useSWRConfig()
+  const change = (edit: (feed: FeedDto) => FeedDto) => mutate((pages) => pages?.map(edit), { revalidate: false })
+  return {
+    pages: data,
+    at: data?.[0]?.at ?? 0,
+    posts: data?.flatMap(({ posts }) => posts) ?? [],
+    follows: data?.[0]?.follows ?? [],
+    loved: data?.[0]?.loved ?? [],
+    error,
+    more: data?.at(-1)?.next ? () => void setSize(size + 1) : null,
+    retry: () => void mutate(),
+    follow: async (slug: string, on: boolean) => {
+      void change((feed) => ({ ...feed, follows: on ? [...new Set([...feed.follows, slug])] : feed.follows.filter((other) => other !== slug) }))
+      await post(`${MURMUR}/follow`, { slug, on }).finally(() => mutate())
+    },
+    heart: async (id: string, on: boolean) => {
+      const loves = (item: PostDto): PostDto => (item.id === id && item.loved !== on ? { ...item, loved: on, hearts: item.hearts + (on ? 1 : -1) } : { ...item, latest: item.latest.map(loves) })
+      void change((feed) => ({ ...feed, posts: feed.posts.map(loves) }))
+      try {
+        await post(`${MURMUR}/${id}/heart`, { on })
+      } catch (error) {
+        void mutate()
+        throw error
+      }
+      void refresh((key) => typeof key === 'string' && key.startsWith(`${MURMUR}/`))
+    },
+  }
+}
+
+/** One post and everything under it. `eager` while an answer is on its way. */
+export function useThreadPage(id: string, eager: boolean) {
+  const { data, error, mutate } = useGated<ThreadPageDto>(`${MURMUR}/${id}`, { refreshInterval: eager ? 2000 : 15_000 })
+  return {
+    page: data,
+    error,
+    retry: () => void mutate(),
+    heart: async (post_: PostDto, on: boolean) => {
+      const loves = (item: PostDto): PostDto => (item.id === post_.id ? { ...item, loved: on, hearts: item.hearts + (on ? 1 : -1) } : item)
+      void mutate((page) => page && { ...page, post: loves(page.post), replies: page.replies.map(loves) }, { revalidate: false })
+      await post(`${MURMUR}/${post_.id}/heart`, { on }).finally(() => mutate())
+    },
+    say: async (text: string, to?: string): Promise<CommentReply> => {
+      const reply = await post<CommentReply>(`${MURMUR}/${id}`, { text, to })
+      if ('thread' in reply) void mutate(reply.thread, { revalidate: false })
+      return reply
+    },
+    takeBack: (reply: string) => remove(`${MURMUR}/${reply}`).finally(() => mutate()),
+    report: (reply: string) => post(`${MURMUR}/${reply}/report`).finally(() => mutate()),
   }
 }
 

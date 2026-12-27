@@ -2,6 +2,8 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Dossier } from '@/components/murmur/dossier'
+import { Thread } from '@/components/murmur/thread'
 import { BondModal } from '@/components/bond-modal'
 import { CheckoutSheet } from '@/components/checkout-sheet'
 import { Maker } from '@/components/maker/maker'
@@ -10,7 +12,7 @@ import { Roulette } from '@/components/night/roulette'
 import { SnapViewer } from '@/components/snap-viewer'
 import { PlaceStories } from '@/components/place-stories'
 import { Case } from '@/components/town/case'
-import { Paper } from '@/components/town/paper'
+import { Storyline } from '@/components/town/plot'
 import { Overheard } from '@/components/town/overheard'
 import { Thinking } from '@/components/town/thinking'
 import { Table, type Seat } from '@/components/town/table'
@@ -31,8 +33,12 @@ export type Overlay =
   | { kind: 'scene'; id: string }
   /** Sitting down with them. */
   | { kind: 'table'; seat: Seat }
-  /** With `story`: open at that storyline. */
-  | { kind: 'paper'; story?: string }
+  /** A story that runs for days, and its chapters. */
+  | { kind: 'plot'; id: string }
+  /** Something on Murmur, and all that was said to it. */
+  | { kind: 'post'; id: string }
+  /** Everything there is to know about one resident. */
+  | { kind: 'dossier'; slug: string }
   /** The Weekly Case. */
   | { kind: 'case' }
   /** Which model thought up what, and what it cost. */
@@ -44,7 +50,7 @@ export type Overlay =
   | { kind: 'maker'; slug?: string }
   | { kind: 'checkout'; needed?: number }
 
-type Api = { open: (overlay: Overlay) => void; toast: (message: string) => void }
+type Api = { open: (overlay: Overlay) => void; /** Puts everything away, for when they go somewhere else. */ clear: () => void; toast: (message: string) => void }
 type Stacked = { id: number; overlay: Overlay }
 
 const OverlayApi = createContext<Api | null>(null)
@@ -58,6 +64,7 @@ export function useOverlays(): Api {
 export const useOverlayOpen = () => use(OverlayCount) > 0
 
 let nextId = 1
+const keyOf = (overlay: Overlay) => (overlay.kind === 'plot' || overlay.kind === 'post' ? overlay.id : overlay.kind === 'dossier' ? overlay.slug : null)
 
 export function OverlayProvider({ children }: { children: ReactNode }) {
   const [stack, setStack] = useState<Stacked[]>([])
@@ -68,10 +75,12 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
     () => ({
       open: (overlay) =>
         setStack((current) => {
-          // There is one paper. Turning to it from something it led to puts that away.
-          const paper = overlay.kind === 'paper' ? current.findIndex((item) => item.overlay.kind === 'paper') : -1
-          return paper < 0 ? [...current, { id: nextId++, overlay }] : [...current.slice(0, paper), { ...current[paper], overlay }]
+          // These lead to each other. Going back to one that is open already puts away what came after it.
+          const key = keyOf(overlay)
+          const open = key ? current.findIndex((item) => keyOf(item.overlay) === key) : -1
+          return open < 0 ? [...current, { id: nextId++, overlay }] : current.slice(0, open + 1)
         }),
+      clear: () => setStack([]),
       toast: (message) => setToast({ id: nextId++, message }),
     }),
     [],
@@ -134,8 +143,12 @@ function Content({ overlay, onClose }: { overlay: Overlay; onClose: () => void }
       return <Overheard id={overlay.id} onClose={onClose} />
     case 'table':
       return <Table seat={overlay.seat} onClose={onClose} />
-    case 'paper':
-      return <Paper story={overlay.story} onClose={onClose} />
+    case 'plot':
+      return <Storyline id={overlay.id} onClose={onClose} />
+    case 'post':
+      return <Thread id={overlay.id} onClose={onClose} />
+    case 'dossier':
+      return <Dossier slug={overlay.slug} onClose={onClose} />
     case 'case':
       return <Case onClose={onClose} />
     case 'thinking':

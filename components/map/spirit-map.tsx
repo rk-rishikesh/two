@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, 
 import { Chatter } from '@/components/town/chatter'
 import { CaseCard, CaseMark, CaseZone } from '@/components/town/case-card'
 import { ThinkingButton } from '@/components/town/thinking'
-import { PaperButton, PaperCard, usePlansNow } from '@/components/town/paper-button'
+import { NowCard, usePlansNow } from '@/components/town/now-card'
 import { NIGHT_ISLAND, SHEET } from '@/components/map/sheet'
 import { Sky } from '@/components/map/sky'
 import { useOverlays } from '@/components/overlays'
@@ -184,7 +184,6 @@ export function SpiritMap({ children }: { children: ReactNode }) {
         </p>
       )}
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
-        <PaperButton />
         <ThinkingButton />
         {/* On a phone the island is off to the side. This only looks over there: going is a tap on it. */}
         <button type="button" onClick={() => lookAt(NIGHT_ISLAND)} aria-label="Look across the bridge" className="glass relative grid size-11 place-items-center rounded-full text-[#ff9ecb] lg:hidden">
@@ -215,7 +214,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
           {!expected && arrival && (
             <Greet person={arrival} line={<><span className="font-bold">{arrival.spirit.name} just got off the bus.</span> <span className="text-muted">{arrival.spirit.tagline}</span></>} testId="new-arrival" onGo={goTo} />
           )}
-          {(expected || (!first && !arrival)) && <PaperCard talking={talking[0]} />}
+          {(expected || (!first && !arrival)) && <NowCard talking={talking[0]} />}
           <People people={[...mine, ...known.filter((person) => !mine.includes(person))]} onPick={goTo} onNew={() => overlays.open({ kind: 'maker' })} />
         </div>
       )}

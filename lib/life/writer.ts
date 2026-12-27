@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import type { Spirit, TownScene } from '@/lib/generated/prisma/client'
+import type { Spirit } from '@/lib/generated/prisma/client'
 import { complete, forJob, type Job } from '@/lib/llm'
 import type { ChatRequest } from '@/lib/llm/types'
 import { lifeLine } from '@/lib/life/lives'
@@ -26,7 +26,7 @@ const sceneShape = z.object({
 })
 export type Written = { lines: SceneLine[]; happened: string; tie: string; feeling: number; plan: Omit<Plan, 'id' | 'who'> | null }
 
-const who = ({ slug, name, age, gender, tagline, systemPrompt }: Person) => `${name}, ${age}, ${PRONOUNS[gender]}. ${tagline}\n${systemPrompt.split('\n\n').slice(0, 3).join('\n')}\n${lifeLine(slug)}\n${speechLine(slug, name)}`
+export const portrait = ({ slug, name, age, gender, tagline, systemPrompt }: Person) => `${name}, ${age}, ${PRONOUNS[gender]}. ${tagline}\n${systemPrompt.split('\n\n').slice(0, 3).join('\n')}\n${lifeLine(slug)}\n${speechLine(slug, name)}`
 /** Some models now and then slip a Chinese word into an English sentence. */
 const STRAY = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu
 
@@ -102,7 +102,7 @@ ${romance ? 'They may be falling for each other, or out of love: tender, awkward
     {
       role: 'user' as const,
       content: `WHO
-${cast.map(({ person }) => who(person)).join('\n\n')}
+${cast.map(({ person }) => portrait(person)).join('\n\n')}
 
 NOW: ${spoken(time)}, about ${time.hour}:00, ${weatherIn(time)}. ${PLACES[place].name}: ${PLACES[place].look}.
 ${cast.map(({ person, doing }) => `${person.name} is ${doing}, and ${moodOf(person.slug, time)}.`).join(' ')}
@@ -174,64 +174,4 @@ ${people.map((person) => `- ${person.slug}: ${person.name} (${PRONOUNS[person.ge
     days.push({ who: [slug], part: item.part, place, what })
   }
   return days
-}
-
-/** Tells an editor that people are following this one. */
-export const storyline = ({ plotId }: Pick<TownScene, 'plotId'>, titles: ReadonlyMap<string, string>) => (plotId && titles.has(plotId) ? ` (STORYLINE: “${titles.get(plotId)}”)` : '')
-
-const paperShape = z.object({
-  headline: z.string().trim().min(8).max(90),
-  lead: z.string().trim().min(20).max(420),
-  items: z.array(z.object({ title: z.string().trim().min(4).max(70), text: z.string().trim().min(12).max(300), scene: z.coerce.number().int().nullish().catch(null) })).min(1).max(4),
-  question: z.object({ ask: z.string().trim().min(12).max(240), about: z.array(z.string()).length(2), choices: z.array(z.string().trim().min(3).max(60)).length(2) }),
-})
-
-export async function writePaper({ scenes, people, plans, time, titles }: { scenes: TownScene[]; /** Storylines, by id. */ titles: ReadonlyMap<string, string>; people: Person[]; plans: Plan[]; time: TownTime }) {
-  const seen = new Set(scenes.flatMap((scene) => scene.who))
-  const cast = people.filter((person) => seen.has(person.slug))
-  const names = (slugs: string[]) => slugs.map((slug) => people.find((person) => person.slug === slug)?.name ?? slug).join(' and ')
-  const messages = [
-    {
-      role: 'system' as const,
-      content: `You are the editor, and only employee, of The Last Stop, the morning paper of a small island town. The lives of its people, taken completely seriously. Dry, affectionate, never mean.
-
-Answer with JSON only:
-{"headline":"…","lead":"…","items":[{"title":"…","text":"…","scene":1}],"question":{"ask":"…","about":["slug","slug"],"choices":["…","…"]}}
-
-Simple, clear English throughout: everyday words, short sentences, no wordplay.
-headline: at most 9 words, about the best story. A note marked STORYLINE is one the whole town is following, so those go first. lead: that story in two sentences.
-items: 2 or 3 other stories, a title of at most 6 words and one or two sentences each. scene: the number of the note it comes from.
-question: what readers vote on today. Something one person in the notes could do this evening about another, that would change things between them.
-  ask: one sentence that tells someone who knows nothing what is going on, then the question. At most 32 words, both names.
-  about: the slug of who has to choose, then of who it is about.
-  choices: two different things that person could actually do tonight, at most 8 words each, starting with a verb. Both tempting, neither obviously right, never "yes" against "no".
-  An example of the kind: "Tess found the letter Wren meant to throw away, and has not said so. What does Tess do with it tonight?" with "Slip it back unread" and "Read it out loud to Wren".
-
-Use only what is in the notes and today’s event. Make up no other events, no quotes and no people. Couples, rows and weddings are news when they are in the notes. No guessing about who fancies whom. No children, illness or death.`,
-    },
-    {
-      role: 'user' as const,
-      content: `${spoken(time)}, ${weatherIn(time)}. Today’s event, worth an item or a mention: ${eventOf(time.day)}.
-
-NOTES
-${scenes.map((scene, index) => `${index + 1}. ${PLACES[scene.place as PlaceId]?.name ?? 'In town'}: ${scene.happened}${storyline(scene, titles)}`).join('\n')}
-
-LATER TODAY
-${plans.filter((plan) => plan.who.length > 1).map((plan) => `- ${names(plan.who)}: ${plan.what}, at ${PLACES[plan.place].name}, in the ${plan.part}`).join('\n') || '- Nothing planned.'}
-
-PEOPLE
-${cast.map((person) => `- ${person.slug}: ${person.name} (${PRONOUNS[person.gender]}). ${person.tagline}`).join('\n')}`,
-    },
-  ]
-  for (let take = 0; take < TAKES; take++) {
-    const paper = parse(paperShape, await ask({ messages, maxTokens: 1800, temperature: 0.8 }))
-    if (!paper) continue
-    const about = paper.question.about.map((slug) => cast.find((person) => person.slug === slug.toLowerCase() || person.name === slug)?.slug)
-    if (!about[0] || !about[1] || about[0] === about[1]) continue
-    const items = paper.items.map((item) => ({ title: tidy(item.title), text: tidy(item.text), scene: scenes[(item.scene ?? 0) - 1]?.id ?? null }))
-    const flat = { headline: tidy(paper.headline).replace(/\.$/, ''), lead: tidy(paper.lead), question: tidy(paper.question.ask), choices: paper.question.choices.map((choice) => tidy(choice).replace(/\.$/, '')) }
-    if (!isFit([flat.headline, flat.lead, flat.question, ...flat.choices, ...items.flatMap(({ title, text }) => [title, text])].join('\n'), false)) continue
-    return { ...flat, items, about: about as string[] }
-  }
-  return null
 }

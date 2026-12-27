@@ -49,6 +49,62 @@ export type PlotDto = {
 }
 export type CoupleDto = { who: [string, string]; state: 'together' | 'married' }
 
+export type TwistDto = {
+  day: string
+  title: string
+  brief: string
+  ask: string
+  choices: string[]
+  about: string[]
+  open: boolean
+  mine: number | null
+  /** Shares in percent, once they voted or it closed. */
+  shares: number[] | null
+  decided: number | null
+  sceneId: string | null
+  /** The storyline this is the turning point of. */
+  plot: string | null
+}
+
+/** Something said on Murmur. By a resident (`slug`), a user (`handle`), or the Conductor when it is neither. */
+export type PostDto = {
+  id: string
+  kind: 'say' | 'photo' | 'twist' | 'result' | 'crown'
+  slug: string | null
+  handle: string | null
+  mine: boolean
+  text: string
+  /** Minutes on the town's clock. */
+  at: number
+  hearts: number
+  loved: boolean
+  /** Residents who gave it a heart. */
+  lovedBy: string[]
+  /** The one it answers, for one further down. */
+  to: string | null
+  scene: string | null
+  plot: string | null
+  photo: string | null
+  /** The day of the challenge it announces. */
+  day: string | null
+  replies: number
+  /** The last of what was said under it. */
+  latest: PostDto[]
+}
+export type FeedDto = {
+  /** What the clock says for this user, to tell how long ago something was. */
+  at: number
+  posts: PostDto[]
+  next: string | null
+  follows: string[]
+  /** Hearts this week, most first. Only on the first page. */
+  loved: { slug: string; hearts: number }[]
+  /** What this user is called here. */
+  me: string
+}
+export type ThreadPageDto = { at: number; me: string; post: PostDto; replies: PostDto[] }
+export type CommentReply = { thread: ThreadPageDto; id: string } | { blocked: Extract<ChatEvent, { type: 'blocked' }> }
+
 export type TownDto = {
   /** False when nobody writes the residents' lives, and they only have their routine. */
   lives: boolean
@@ -56,13 +112,10 @@ export type TownDto = {
   plans: Plan[]
   /** Newest first. */
   scenes: TownSceneDto[]
-  paper: {
-    day: string
-    headline: string
-    lead: string
-    items: { title: string; text: string; scene: string | null }[]
-    question: { ask: string; choices: string[]; about: string[]; open: boolean; mine: number | null; /** Shares in percent, once they voted or it closed. */ shares: number[] | null; decided: number | null; sceneId: string | null; /** The storyline this is the turning point of. */ plot?: string | null }
-  } | null
+  /** What the Conductor asks of the town today. */
+  twist: TwistDto | null
+  /** On the town's clock: the newest post on Murmur, and the newest answer to this user. 0 when there is none. */
+  news: { posts: number; answers: number }
   ties: { who: [string, string]; warmth: number; note: string }[]
   tables: TownTableDto[]
   /** Newest first. */

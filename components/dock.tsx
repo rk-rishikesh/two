@@ -1,13 +1,15 @@
 'use client'
 
-import { Map, MessageSquare, UserRound, UsersRound } from 'lucide-react'
+import { Map, MessageSquare, Radio, UserRound, UsersRound } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { useInbox } from '@/lib/client/data'
+import { useInbox, useTown } from '@/lib/client/data'
+import { readStore } from '@/lib/client/stores'
 
 const TABS = [
   { href: '/', label: 'Town', icon: Map },
+  { href: '/murmur', label: 'Murmur', icon: Radio },
   { href: '/discover', label: 'People', icon: UsersRound },
   { href: '/inbox', label: 'Chats', icon: MessageSquare },
   { href: '/vault', label: 'Profile', icon: UserRound },
@@ -16,8 +18,8 @@ const TABS = [
 /** A scene has the whole window. On a desktop everything else stays above the dock. */
 export function Room({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  // The town, someone to meet, the night quarter and a chat: pictures as large as the window.
-  const isScene = pathname === '/' || pathname === '/discover' || pathname === '/after-dark' || pathname.startsWith('/inbox/')
+  // The town, Murmur, someone to meet, the night quarter and a chat: pictures as large as the window.
+  const isScene = pathname === '/' || pathname === '/murmur' || pathname === '/discover' || pathname === '/after-dark' || pathname.startsWith('/inbox/')
   return (
     <>
       {!isScene && <div aria-hidden className="town-behind" />}
@@ -31,6 +33,10 @@ export function Dock() {
   const pathname = usePathname()
   const { rows } = useInbox()
   const waiting = rows?.filter((row) => row.status.startsWith('new-')).length ?? 0
+  const news = useTown().town?.news
+  const read = readStore.use()
+  const answered = Boolean(news && news.answers > read.answers)
+  const fresh = Boolean(news && news.posts > read.posts) && !pathname.startsWith('/murmur')
   // On a phone a conversation has the screen to itself.
   const isChatting = pathname.startsWith('/inbox/')
 
@@ -39,7 +45,7 @@ export function Dock() {
       aria-label="Main"
       className={`${isChatting ? 'hidden lg:flex' : 'flex'} absolute inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:rounded-full lg:border lg:bg-ink/80 lg:p-1.5 lg:shadow-2xl lg:backdrop-blur-xl`}
     >
-      <ul className="grid h-16 flex-1 grid-cols-4 lg:flex lg:h-auto lg:gap-1">
+      <ul className="grid h-16 flex-1 grid-cols-5 lg:flex lg:h-auto lg:gap-1">
         {TABS.map(({ href, label, icon: Icon }) => {
           const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
           return (
@@ -52,6 +58,11 @@ export function Dock() {
                 <Icon aria-hidden className="size-6 lg:size-5" />
                 {label}
               </Link>
+              {label === 'Murmur' && (answered || fresh) && (
+                <span className={`pointer-events-none absolute top-2 left-1/2 ml-2 size-2.5 rounded-full ring-2 ring-ink lg:top-1.5 lg:right-3 lg:left-auto ${answered ? 'bg-snap' : 'bg-lit'}`}>
+                  <span className="sr-only">{answered ? 'Somebody answered you' : 'New posts'}</span>
+                </span>
+              )}
               {label === 'Chats' && waiting > 0 && (
                 <span className="pointer-events-none absolute top-1.5 left-1/2 ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-lit px-1 text-xs font-bold text-ink lg:-top-1 lg:right-1 lg:left-auto">
                   <span className="sr-only">Unopened: </span>

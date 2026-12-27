@@ -30,6 +30,12 @@ export const LIMITS = {
   table: { name: 'table', max: 20, windowSeconds: 600 },
   /** Accusations. There are two a week anyway. */
   accuse: { name: 'accuse', max: 10, windowSeconds: 600 },
+  /** Comments everybody can read. */
+  comment: { name: 'comment', max: 8, windowSeconds: 300 },
+  commentDaily: { name: 'comment-day', max: 80, windowSeconds: 86_400 },
+  /** How many of them residents answer. */
+  commentAnswer: { name: 'comment-answer', max: 40, windowSeconds: 86_400 },
+  heart: { name: 'heart', max: 120, windowSeconds: 600 },
   vote: { name: 'vote', max: 20, windowSeconds: 600 },
   storyAsk: { name: 'story-ask', max: 60, windowSeconds: 600 },
   /** Texts a day from characters who write first, all of them together. */
