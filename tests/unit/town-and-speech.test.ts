@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { NIGHT_ISLAND, SHEET } from '@/components/map/sheet'
+import { seedSpirits } from '@/prisma/spirits'
 import { nightfolk } from '@/prisma/nightfolk'
 import { SPEECH, speechLine } from '@/lib/speech'
 import { LIVES } from '@/lib/life/lives'
@@ -26,6 +27,12 @@ describe('how residents sound', () => {
     expect(new Set(Object.values(SPEECH).map(({ how }) => how)).size).toBe(24)
     expect(speechLine('walt', 'Walt')).toContain('Now then.')
     expect(speechLine('somebody-made', 'Ana')).toBe('')
+    // How they type is only for what they type, and somebody made in the app always types the same way.
+    expect(speechLine('walt', 'Walt')).not.toContain('TYPES')
+    expect(speechLine('walt', 'Walt', { typed: true })).toContain('one finger')
+    expect(speechLine('somebody-made', 'Ana', { typed: true })).toMatch(/^HOW ANA TYPES: ./)
+    expect(speechLine('somebody-made', 'Ana', { typed: true })).toBe(speechLine('somebody-made', 'Ana', { typed: true }))
+    for (const { slug, name } of seedSpirits) expect(speechLine(slug, name, { typed: true }), name).toMatch(/TYPES:[^]*IS LIKE:/)
   })
 
   it('reaches every prompt they speak in', () => {

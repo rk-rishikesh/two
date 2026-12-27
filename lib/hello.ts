@@ -40,7 +40,7 @@ async function write(user: User, spirit: Spirit): Promise<string | null> {
     {
       messages: buildMessages({
         persona: spirit.systemPrompt,
-        speech: speechLine(spirit.slug, spirit.name),
+        speech: speechLine(spirit.slug, spirit.name, { typed: true }),
         name: spirit.name,
         reader: false,
         now: opener.here || sat ? await whatsOn({ user, match: { spirit, spiritId: spirit.id } }) : timeOnly(townTime(new Date(), user.timezone)),

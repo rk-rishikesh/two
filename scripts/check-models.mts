@@ -21,7 +21,7 @@ import { LlmError, type ChatRequest, type Target, type Usage } from '../lib/llm/
 import { classifierQuestion, labelIn } from '../lib/safety/classifier'
 import { lookIn, lookQuestion } from '../lib/safety/look'
 import { classify } from '../lib/safety/rules'
-import { paintedSnap } from '../lib/picture-prompt'
+import { phonePhoto } from '../lib/picture-prompt'
 import { VOICES } from '../lib/voices'
 import { seedSpirits } from '../prisma/spirits'
 
@@ -168,7 +168,7 @@ const { look } = seedSpirits.find(({ slug }) => slug === 'walt')!
 await Promise.all([
   ...PICTURE_CHUTES.map(async (chute) => {
     try {
-      const { made, seconds } = await timed(() => generateImage(paintedSnap('{look}, pouring tea behind a kitchen counter', look, 'friend'), { apiKey, signal: AbortSignal.timeout(60_000), size: TALL, only: chute.name, book }))
+      const { made, seconds } = await timed(() => generateImage(phonePhoto('{look}, pouring tea behind a kitchen counter', look, 'friend'), { apiKey, signal: AbortSignal.timeout(60_000), size: TALL, only: chute.name, book }))
       await writeFile(path.join(folder, `${chute.name}.png`), await sharp(made).png().toBuffer())
       const { request, code } = await lookQuestion(made)
       const seen = lookTarget ? lookIn((await ask(lookTarget, request)).text, code) : 'nobody could look'

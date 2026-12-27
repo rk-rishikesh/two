@@ -1,5 +1,5 @@
 /**
- * The people who stand for the models in "Who is thinking?", and the green they stand on, in the matte
+ * The people who stand for the models in "The Clockwork", and the green they stand on, in the matte
  * daylight colours of the map. Needs CHUTES_API_KEY and, for cutting them out, a Mac.
  *
  *   pnpm art:minds              draws the missing takes and publishes the one named in TAKEN
@@ -30,10 +30,11 @@ const MINDS: Record<string, string> = {
   sketcher: 'a tall slim man of sixty-five with long grey hair tied back, a grey beard and light skin, a mustard beret, a long slate blue artist coat over a cream striped jumper, brown trousers, brown boots, a big flat portfolio under one arm and a pencil in the other hand',
   singer: 'an elegant man of sixty with short white hair and dark skin, a dusty rose waistcoat over a cream shirt with rolled sleeves, slate trousers, polished brown shoes, holding a small brass hand horn, the other hand on his chest',
   keeper: 'a stocky woman of sixty with short white hair and light brown skin, a mustard yellow oilskin coat, a slate knitted jumper, dark green rubber boots, a brass spyglass in one hand, the other hand in her pocket',
+  snapper: 'a sturdy woman of forty-five with short wavy auburn hair and light brown skin, a plum corduroy jacket over a cream shirt, a mustard scarf, slate trousers, brown boots, an old folding camera held in both hands at chest height',
   traveller: 'a man of forty with a shaved head, a trimmed beard and olive skin, a sand coloured travelling coat, a sage knitted scarf, brown trousers, walking boots, an old leather suitcase in one hand',
 }
 /** The middle of each face, from the left of the finished picture, which is 1400 high. */
-const FACES: Record<string, number> = { talker: 363, runner: 405, inspector: 290, painter: 480, sketcher: 275, singer: 306, keeper: 343, traveller: 400 }
+const FACES: Record<string, number> = { talker: 363, runner: 405, inspector: 290, painter: 480, sketcher: 275, singer: 306, keeper: 343, traveller: 400, snapper: 340 }
 const FACE = 330
 const GREEN = 'A quiet village green on a small island in soft morning daylight: a wide empty lawn of short grass with a few daisies and a round flat stone in the middle foreground, low grey stone cottages with terracotta and slate roofs and round leafy trees only along the far edge, a stone clock tower far away, a very large pale cream and powder blue sky filling the top two thirds. Nobody there. No text.'
 

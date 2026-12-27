@@ -39,12 +39,12 @@ function Evening({ slug, spot }: { slug: string; spot: NightSpotId }) {
   return (
     <div aria-hidden className="absolute inset-0 overflow-hidden">
       <Image src={nightPicture(spot)} alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="camera-in object-cover blur-[2px]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 via-50% to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#2c2238] via-[#2c2238]/10 via-50% to-transparent" />
       <div className="figure-near absolute top-[9vh] left-1/2 aspect-[900/1180] h-[58vh] -translate-x-1/2 lg:top-auto lg:bottom-0 lg:left-[1vw] lg:h-[94vh] lg:translate-x-0">
         <Image src={standing(slug)} alt="" fill loading="eager" sizes="(max-width: 1023px) 120vw, 50vw" className="object-cover object-top" />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black from-8% via-black/80 via-45% to-transparent to-72% lg:hidden" />
-      <div className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/50 via-45% to-transparent to-65% max-lg:hidden" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#2c2238] from-8% via-[#2c2238]/85 via-45% to-transparent to-72% lg:hidden" />
+      <div className="absolute inset-0 bg-gradient-to-l from-[#2c2238]/90 via-[#2c2238]/65 via-45% to-transparent to-65% max-lg:hidden" />
     </div>
   )
 }

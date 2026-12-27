@@ -2,7 +2,7 @@ import { dressedIn, posed, POSE_IDS, POSES, saysInBed } from '@/lib/chat/poses'
 import { describe, expect, it } from 'vitest'
 import { pictureAsked } from '@/lib/chat/pictures'
 import type { Line } from '@/lib/chat/prompt'
-import { CAMERAS, paintedSnap, promptFor, withoutCoat, type Camera } from '@/lib/picture-prompt'
+import { CAMERAS, phonePhoto, phonePhotoOf, promptFor, withoutCoat, type Camera } from '@/lib/picture-prompt'
 import { SNAP_VIBES } from '@/lib/pricing'
 import { POOL, sceneFor } from '@/lib/snap-scenes'
 import { seedSpirits } from '@/prisma/spirits'
@@ -116,12 +116,22 @@ describe('a pose', () => {
   })
 })
 
+describe('a prompt with their own photo', () => {
+  it('keeps the person, and says what they have on now', () => {
+    const { look } = seedSpirits.find(({ slug }) => slug === 'walt')!
+    const prompt = phonePhotoOf('{look}, laughing, at a kitchen table', withoutCoat(look), 'arm')
+    expect(prompt).toMatch(/same adult age.*fully dressed in a dark shirt\..*this person, laughing/)
+    expect(prompt).not.toContain('{')
+    expect(phonePhotoOf('{look}, laughing', 'a man with a beard', 'arm')).toContain('fully dressed in the same clothes')
+  })
+})
+
 describe('a prompt for a picture they take', () => {
   it('fits what the picture model reads, and always says they are grown up and dressed', () => {
     const scene = '{look}, a small easy smile, sitting at a corner table with a chipped mug, rain on the window and a neon sign glowing behind, a paperback face down beside the plate. The place is a small late-night ramen kitchen with steamed-up windows, a worn wooden counter and red stools. They wear long dark jeans'
     for (const { look } of seedSpirits)
       for (const camera of Object.keys(CAMERAS) as Camera[]) {
-        const prompt = paintedSnap(scene, look, camera)
+        const prompt = phonePhoto(scene, look, camera)
         expect(prompt.length).toBeLessThanOrEqual(1200)
         expect(prompt).toMatch(/clearly over thirty|grown adult of about 2[69] /)
         expect(prompt).toContain('fully dressed in exactly the clothes described')

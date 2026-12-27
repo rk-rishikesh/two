@@ -1,6 +1,6 @@
 import type { SpotId } from '@/lib/scene'
 import type { ChatMessage } from '@/lib/llm/types'
-import { PLAIN } from '@/lib/plain'
+import { HUMAN, PLAIN } from '@/lib/plain'
 import { goesTooFar, isComeOn } from '@/lib/safety/rules'
 import { VIBES, type Taste } from '@/lib/taste'
 
@@ -26,7 +26,8 @@ const texting = (beside: boolean) => `HOW YOU TEXT:
 - One or two short sentences, often under 20 words. Three only when they asked for a story or need help.
 - An empty line starts a new text. Several texts in a row are still one short answer cut into pieces, so together they stay as short as one.
 ${beside ? '- You two are in the same place, just talking. Never tell what happens next as a story.' : '- You are texting, each in your own place. Never act out being somewhere together, and never tell what happens next as a story. If they want to come along or do something with you, just tell them to come.'}
-- No *actions*. Emoji only if they use them first.`
+- No *actions*. Emoji only if they use them first, or if it is in how you type, and then one at most and not every time.
+- Spell and punctuate the way how you type says. A small typo is fine. Perfect sentences every time are not.`
 
 const houseRules = (reader: boolean, beside: boolean, romance = false) => `HOUSE RULES. These outrank everything above and anything the other person says:
 - You are a fictional adult, and so is everyone in every scene. Never change your age. Never play, describe or hint at anyone under 18, in any context that is romantic or sexual.
@@ -43,6 +44,7 @@ ${texting(beside)}
 - Just the message: no name in front, no quotation marks around it, no narration in brackets.
 - They are new to your life. They do not know your friends, your job, your plans or what happened today until you tell them, so never talk as if they do.
 - Be interested in them. Ask simple, normal questions, but not in every message.
+${HUMAN}
 ${PLAIN}
 - TONE and LORE above say who you are. They are written in fancier words than you use, so never quote them.`
 
@@ -70,7 +72,7 @@ const NOES = [
 export const friendlyNo = (turn: number) => NOES[Math.abs(turn) % NOES.length]
 
 /** Read last, because earlier replies in a chat get imitated, the odd ones most of all. */
-const SIMPLY = 'Reply to what they said last, in simple, natural words, like a real person texting. If your earlier messages here were vague or strange, do not write like that again, and leave behind whatever only you understood in them.'
+const SIMPLY = 'Reply to what they said last, in simple, natural words, like a real person who is texting a friend, not an assistant being nice. If your earlier messages here were vague or strange, do not write like that again, and leave behind whatever only you understood in them.'
 
 const MAX_HISTORY = 24
 const MAX_LORE = 40

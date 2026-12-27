@@ -26,7 +26,7 @@ const sceneShape = z.object({
 })
 export type Written = { lines: SceneLine[]; happened: string; tie: string; feeling: number; plan: Omit<Plan, 'id' | 'who'> | null }
 
-export const portrait = ({ slug, name, age, gender, tagline, systemPrompt }: Person) => `${name}, ${age}, ${PRONOUNS[gender]}. ${tagline}\n${systemPrompt.split('\n\n').slice(0, 3).join('\n')}\n${lifeLine(slug)}\n${speechLine(slug, name)}`
+export const portrait = ({ slug, name, age, gender, tagline, systemPrompt }: Person, options?: { /** They write this down. */ typed: boolean }) => `${name}, ${age}, ${PRONOUNS[gender]}. ${tagline}\n${systemPrompt.split('\n\n').slice(0, 3).join('\n')}\n${lifeLine(slug)}\n${speechLine(slug, name, options)}`
 /** Some models now and then slip a Chinese word into an English sentence. */
 const STRAY = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu
 

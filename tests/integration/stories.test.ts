@@ -5,7 +5,7 @@ import type { User } from '@/lib/generated/prisma/client'
 import { bond } from '@/lib/matches'
 import { mediaStore } from '@/lib/media'
 import { askForStory, getStories, makeStory, readStoryMedia } from '@/lib/stories'
-import { PICTURE_CHUTES } from '@/lib/llm/chutes-media'
+import { FACE_CHUTE, PICTURE_CHUTES } from '@/lib/llm/chutes-media'
 import { asPicture, fakeMedia } from '../helpers/media'
 import { guest, refusal, say } from './helpers'
 
@@ -15,12 +15,15 @@ const NOW = new Date()
 let drawn: string[]
 let asked: string[]
 let up: boolean
+/** The model that keeps their face has time. */
+let knows: boolean
 let answer: string
 
 beforeEach(async () => {
   drawn = []
   asked = []
   up = true
+  knows = true
   answer = '{"shot":"{look}, grinning over a chipped mug beside a bus tyre","caption":"third cup. don’t count"}'
   const picture = (await sharp({ create: { width: 90, height: 160, channels: 3, background: '#445' } }).png().toBuffer())
   vi.stubEnv('LLM_PROVIDER', 'chutes')
@@ -31,7 +34,11 @@ beforeEach(async () => {
 
     const body = String(init?.body)
     const media = fakeMedia(url, { picture: () => {
-      if (url === PICTURE_CHUTES[0].url) drawn.push(JSON.parse(body).prompt)
+      if (url === FACE_CHUTE.url) {
+        if (!knows) return new Response('', { status: 500 })
+        expect(JSON.parse(body).image_b64s).toHaveLength(1)
+      }
+      if (url === PICTURE_CHUTES[0].url || url === FACE_CHUTE.url) drawn.push(JSON.parse(body).prompt)
       return up ? asPicture(picture) : new Response('', { status: 503 })
     } })
     if (media) return media
@@ -56,7 +63,7 @@ const make = async (user: User, slug = 'walt') => {
 }
 
 describe('a story nobody has made yet', () => {
-  it('is written, painted like the rest of the town, and shown', async () => {
+  it('is written, photographed with their own face, and shown', async () => {
     const user = await guest()
     expect(await personOf(user)).toMatchObject({ frames: [], fresh: false, making: false })
     const id = (await askForStory(user, 'walt'))!
@@ -66,10 +73,16 @@ describe('a story nobody has made yet', () => {
     expect({ fresh, making }).toEqual({ fresh: true, making: false })
     expect(frames).toMatchObject([{ id, caption: 'third cup. don’t count', url: `/api/stories/${id}/media`, place: expect.any(String) }])
     expect(drawn).toHaveLength(1)
-    expect(drawn[0]).toContain('gouache painting')
+    expect(drawn[0]).toContain('exactly the same person as in the picture')
     expect(drawn[0]).toContain('chipped mug')
-    expect(drawn[0]).toContain('greying hair')
     expect((await readStoryMedia(user, id)).byteLength).toBeGreaterThan(0)
+  })
+  it('is of somebody who looks like them when their own face cannot be had', async () => {
+    knows = false
+    await make(await guest())
+    expect(drawn).toHaveLength(1)
+    expect(drawn[0]).toContain('Real unedited phone photo')
+    expect(drawn[0]).toContain('greying hair')
   })
   it('is made once for everybody who has not met them, however many look', async () => {
     const users = await Promise.all(Array.from({ length: 5 }, () => guest()))

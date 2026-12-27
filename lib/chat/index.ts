@@ -262,7 +262,7 @@ export async function answer(turn: Turn, options: { byok?: Byok; emit: (event: C
       {
         messages: buildMessages({
           persona: spirit.systemPrompt,
-          speech: speechLine(spirit.slug, spirit.name),
+          speech: speechLine(spirit.slug, spirit.name, { typed: true }),
           name: spirit.name,
           reader: spirit.format === 'CARDS' && !spot,
           evening: spot ? { scene: NIGHT_SPOTS[spot].scene, friendly: !romance } : undefined,

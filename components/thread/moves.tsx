@@ -57,7 +57,7 @@ export function Moves({ slug, after, moment, table, onPick }: { slug: string; /*
   const { data: ideas, error } = useAsked(slug, stuck ? after : null, true)
   const moves = stuck ? ideas?.moves : moment?.moves
   const play = !stuck && moment?.play
-  if (stuck && !ideas && !error) return <p role="status" className="animate-breathe px-4 pb-3 text-sm text-[#ffc4de]">Looking around…</p>
+  if (stuck && !ideas && !error) return <p role="status" className="animate-breathe px-4 pb-3 text-sm text-[#f6d5ca]">Looking around…</p>
   if (moves?.length || play) {
     return (
       <ul aria-label="What you could do" className="flex flex-wrap gap-2 px-3 pb-3">
@@ -67,7 +67,7 @@ export function Moves({ slug, after, moment, table, onPick }: { slug: string; /*
     )
   }
   return (
-    <button type="button" onClick={() => setStuck(true)} className="mb-1 ml-3 min-h-10 self-start px-1 text-sm font-medium text-white/60 underline decoration-white/25 underline-offset-4 [text-shadow:0_1px_8px_black] hover:text-[#ffc4de]">
+    <button type="button" onClick={() => setStuck(true)} className="mb-1 ml-3 min-h-10 self-start px-1 text-sm font-medium text-white/60 underline decoration-white/25 underline-offset-4 [text-shadow:0_1px_8px_black] hover:text-[#f6d5ca]">
       Not sure what to do?
     </button>
   )
@@ -77,7 +77,7 @@ function Move({ icon: Icon, text, index = 0, onPick }: { icon: LucideIcon; text:
   return (
     <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: index * 0.07 }}>
       <button type="button" onClick={onPick} className="move flex min-h-11 items-center gap-2.5 px-4 py-2 text-left leading-snug font-semibold">
-        <Icon aria-hidden className="size-[1.125rem] shrink-0 text-[#ff9ecb]" /> {text}
+        <Icon aria-hidden className="size-[1.125rem] shrink-0 text-[#f0bcae]" /> {text}
       </button>
     </motion.li>
   )

@@ -6,6 +6,7 @@ import type { SpiritOrigin } from '@/lib/generated/prisma/enums'
 import { ApiError } from '@/lib/http'
 import { aiMode } from '@/lib/llm'
 import { mediaStore } from '@/lib/media'
+import { pictureKey } from '@/lib/people/keys'
 import { drawPortrait, paintPlaceholder } from '@/lib/people/portrait'
 import { personaOf } from '@/lib/people/persona'
 import { sketch, type Subject, type Written } from '@/lib/people/sketch'
@@ -55,7 +56,6 @@ function columnsOf(subject: Subject, written: Written) {
 }
 
 const pictureUrl = (slug: string, face: number, kind: 'avatar' | 'portrait') => `/api/people/${slug}/${kind}-${face}`
-const pictureKey = (slug: string, face: number, kind: 'avatar' | 'portrait') => `generated/person-${slug}-${face}-${kind}.webp`
 
 /** Writes the row, with a plain version of them in it. `make` does the slow part. Null when that slug is taken. */
 export async function begin(user: User, dna: Dna, origin: Exclude<SpiritOrigin, 'TOWN' | 'NIGHT'>, slug: string, now = new Date()): Promise<string | null> {

@@ -1,15 +1,20 @@
 import 'server-only'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import sharp from 'sharp'
 import { env } from '@/lib/env'
 import { posed, POSES } from '@/lib/chat/poses'
 import type { Setting } from '@/lib/chat/setting'
 import type { Spirit } from '@/lib/generated/prisma/client'
 import { cameraFor, imagine } from '@/lib/imagine'
 import { aiMode } from '@/lib/llm'
-import { generateImage, PICTURE_CHUTES, TALL } from '@/lib/llm/chutes-media'
+import { generateImage, photographAgain, PICTURE_CHUTES, TALL } from '@/lib/llm/chutes-media'
 import { bookMedia } from '@/lib/llm/usage'
 import { plansOn } from '@/lib/life/plans'
+import { mediaStore } from '@/lib/media'
+import { pictureKey } from '@/lib/people/keys'
 import { isFit } from '@/lib/picture-check'
-import { paintedSnap, withoutCoat, type Camera } from '@/lib/picture-prompt'
+import { phonePhoto, phonePhotoOf, withoutCoat, type Camera } from '@/lib/picture-prompt'
 import type { SnapVibe } from '@/lib/pricing'
 import { toSnapImages } from '@/lib/snap-format'
 import { sceneFor } from '@/lib/snap-scenes'
@@ -23,15 +28,26 @@ const TAKES = 2
 
 export const canDraw = () => env.newPictures
 
-/** Who is in the picture. */
-export type Sitter = Pick<Spirit, 'look'>
+/** Who is in the picture. Without their own photo to go by, somebody who fits the description. */
+export type Sitter = Pick<Spirit, 'look'> & Partial<Pick<Spirit, 'slug' | 'face' | 'teaserSnapUrl'>>
+
+/** Their portrait, for a model that can keep a face. */
+async function photoOf({ slug, face, teaserSnapUrl }: Sitter): Promise<Buffer | null> {
+  if (!slug || !teaserSnapUrl) return null
+  const seeded = /^\/media\/spirits\/([a-z0-9-]+)\/teaser\.webp$/.exec(teaserSnapUrl)?.[1]
+  const bytes = seeded ? await readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), 'public/media/spirits', seeded, 'teaser.webp')) : face ? await mediaStore.read(pictureKey(slug, face, 'portrait')) : null
+  return bytes && sharp(bytes).jpeg({ quality: 90 }).toBuffer()
+}
 
 /** Draws one scene, exactly as it comes, and looks at it before anybody else does. Throws when nobody delivers one that is fit to send. */
 export async function drawRaw(scene: string, sitter: Sitter, camera: Camera, takes = TAKES, firstOnly = false) {
-  const prompt = paintedSnap(scene, sitter.look, camera)
+  const { chutesApiKey } = env
+  const known = scene.includes('{look') && !firstOnly ? await photoOf(sitter).catch(() => null) : null
   for (let take = 1; ; take++) {
     try {
-      const picture = await generateImage(prompt, { apiKey: env.chutesApiKey!, signal: AbortSignal.timeout(TAKE_MS), size: TALL, only: firstOnly ? PICTURE_CHUTES[0].name : undefined, book: bookMedia })
+      // Once with their own face. When that cannot be had, a stranger who looks like them beats no picture.
+      const again = known && take === 1 ? await photographAgain(phonePhotoOf(scene, sitter.look, camera), known, { apiKey: chutesApiKey!, signal: AbortSignal.timeout(TAKE_MS), book: bookMedia }).catch(() => null) : null
+      const picture = again ?? (await generateImage(phonePhoto(scene, sitter.look, camera), { apiKey: chutesApiKey!, signal: AbortSignal.timeout(TAKE_MS), size: TALL, only: firstOnly ? PICTURE_CHUTES[0].name : undefined, book: bookMedia }))
       if (aiMode() === 'live' && !(await isFit(picture))) throw new Error('not fit to send')
       return picture
     } catch (error) {

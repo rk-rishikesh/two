@@ -265,18 +265,18 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         </Link>
         <div className="min-w-0 flex-1 lg:flex-none lg:basis-full">
           <h1 className="truncate text-xl leading-tight font-bold lg:text-7xl lg:tracking-tight">{name}</h1>
-          {night && <p className="truncate text-sm font-semibold text-[#ff9ecb] lg:mt-2 lg:text-lg">With you at {night.name}</p>}
+          {night && <p className="truncate text-sm font-semibold text-[#f0bcae] lg:mt-2 lg:text-lg">With you at {night.name}</p>}
           {!night && here && <p className="truncate text-sm text-white/85 lg:mt-2 lg:line-clamp-2 lg:text-lg lg:leading-snug lg:whitespace-normal">{PLACES[here.place].name}, {here.doing}</p>}
           <p className="truncate text-xs text-white/65 lg:mt-1 lg:text-sm">{thread ? `${LEVELS[thread.level].name} · ` : ''}
             {thread?.loreCount ? `Remembers ${thread.loreCount} ${thread.loreCount === 1 ? 'thing' : 'things'}` : 'AI character'}</p>
         </div>
         {night && (
-          <Link href="/after-dark" aria-label="Say goodnight" className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
+          <Link href="/after-dark" aria-label="Say goodnight" className="pointer-events-auto flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-semibold backdrop-blur-md lg:border lg:border-white/30 lg:px-5 lg:text-base lg:hover:border-[#f0bcae] lg:hover:text-[#f0bcae]">
             <MoonStar aria-hidden className="size-5" /> <span><span className="max-lg:hidden">Say goodnight</span><span className="lg:hidden">Goodnight</span></span>
           </Link>
         )}
         {night && table && (
-          <button type="button" onClick={table.sit} aria-label={table.label} className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-[#ff9ecb] lg:hover:text-[#ff9ecb]">
+          <button type="button" onClick={table.sit} aria-label={table.label} className="pointer-events-auto flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-black/50 font-semibold backdrop-blur-md lg:w-auto lg:border lg:border-white/30 lg:px-5 lg:hover:border-[#f0bcae] lg:hover:text-[#f0bcae]">
             <table.Icon aria-hidden className="size-5" /> <span className="hidden lg:inline">{table.label}</span>
           </button>
         )}
@@ -460,7 +460,7 @@ function Conversation({ spirit }: { spirit: PublicSpirit }) {
         </div>
       )}
       <RunningLow allowance={me?.allowance} />
-      <div className={`px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-0 ${night ? '[&_[type=submit]]:bg-[#ff6fb5]' : ''}`}>
+      <div className={`px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:pb-0 ${night ? '[&_[type=submit]]:bg-[#e0a08f]' : ''}`}>
       <Composer
         bare
         hint={night ? `Talk to ${name}` : `Say something to ${name}`}

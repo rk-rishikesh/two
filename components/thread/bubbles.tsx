@@ -38,7 +38,7 @@ export function Bubble({ role, format, testId, children }: { role: Role; format:
         : 'rounded-[20px] rounded-bl-md bg-black/60 px-4 py-2.5 backdrop-blur-md'
   if (format === 'NIGHT') {
     return (
-      <p data-testid={testId} className={`said-line min-w-0 leading-snug break-words whitespace-pre-wrap [text-shadow:0_2px_14px_black] ${role === 'user' ? 'text-right text-[#ffc4de]' : ''}`}>
+      <p data-testid={testId} className={`said-line min-w-0 leading-snug break-words whitespace-pre-wrap [text-shadow:0_2px_14px_black] ${role === 'user' ? 'text-right text-[#f6d5ca]' : ''}`}>
         {children}
       </p>
     )

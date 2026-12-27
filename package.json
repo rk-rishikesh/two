@@ -20,6 +20,7 @@
     "art:night": "tsx scripts/art/night.mts",
     "art:standing": "tsx scripts/art/standing.mts",
     "art:minds": "tsx scripts/art/minds.mts",
+    "art:people": "tsx scripts/art/people.mts",
     "art:paint": "tsx scripts/art/paint.mts",
     "voices": "tsx scripts/voice/generate.mts",
     "voices:story": "tsx scripts/voice/story.mts",

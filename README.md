@@ -38,7 +38,7 @@ Without a key everything still opens: replies are scripted, the app says so, and
 
 The case is fixed before anyone asks anything. A model writes it once a week. The server checks that every clue points where it must and that nothing gives the culprit away, then has the case solved from the notebook alone. If the solver names the wrong person, it is written again. After that the server decides which clue comes out next, and the model only gives each resident a voice. It is never told who did it, so nobody can talk it into telling. If no fair case gets written, a ready-made one is used.
 
-**Who is thinking?** The chip button on the map opens the books: calls, tokens, cost, the daily limits and the models used today. Every scene and every answer in the case says which model wrote it, how long it took and what it cost. When the first choice did not answer, it names the one that took over.
+**The Clockwork** is who keeps the town ticking. The chip button on the map opens the books: calls, tokens, cost, the daily limits and the models used today. Every scene and every answer in the case says which model wrote it, how long it took and what it cost. When the first choice did not answer, it names the one that took over.
 
 ![Every model is somebody in town. The Storyteller stands on the village green, with calls, cost, speed and jobs on either side](docs/thinking.webp)
 
@@ -72,7 +72,7 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 - **Books without content.** One row per call: job, model, time, tokens, cost. Not what was said, and not who said it.
 - **Safety fails closed.** Fixed rules decide the clear cases. A model rules on the gray ones, and if it does not answer, the message is refused.
 
-**Pictures that come with the app:** every resident, room and scene of the bus ride is painted on Chutes by `pnpm art:paint`, in the hand of the map. For people and the bus ride it paints over first pictures made earlier on another gateway, which keeps their faces. **Not made on the subnet:** the short voice greetings, also from that gateway. `pnpm voices --redo` makes them again on Chutes. A visitor may also connect a model key of their own, and then their chat replies come from there.
+**Pictures that come with the app:** the places are painted and the people are photographs, all made on Chutes and none of them of a real person. `pnpm art:paint` paints every room, After Dark and the bus ride in the hand of the map. `pnpm art:people` photographs every resident in the middle of something they do, from a first picture made earlier on another gateway, which keeps their face. Pictures they send in chats are taken from the same portrait, so it is always the same person. **Not made on the subnet:** the short voice greetings, also from that gateway. `pnpm voices --redo` makes them again on Chutes. A visitor may also connect a model key of their own, and then their chat replies come from there.
 
 ### Hippius, subnet 75: keeping the pictures
 

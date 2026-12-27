@@ -20,7 +20,7 @@ const why = (error: string | null) => WHY[error ?? ''] ?? 'failed'
 export function ThinkingButton() {
   const { open } = useOverlays()
   return (
-    <button type="button" onClick={() => open({ kind: 'thinking' })} aria-label="Who is thinking?" className="glass relative grid size-11 place-items-center rounded-full">
+    <button type="button" onClick={() => open({ kind: 'thinking' })} aria-label="The Clockwork" className="glass relative grid size-11 place-items-center rounded-full">
       <Cpu aria-hidden className="size-5" />
     </button>
   )
@@ -50,9 +50,10 @@ const MINDS = [
   { is: /deepseek/i, look: 'talker', name: 'The Storyteller', does: 'Talks for the whole town: chats, scenes and the Weekly Case.', color: '#7a9672' },
   { is: /gemma.*26b/i, look: 'runner', name: 'The Messenger', does: 'On the go all day, so the residents have a day of their own.', color: '#5b7d9c' },
   { is: /gemma/i, look: 'inspector', name: 'The Inspector', does: 'Looks at every picture first, and steps in when somebody is out.', color: '#c06a52' },
-  { is: /z-image/i, look: 'painter', name: 'The Painter', does: 'Paints whatever the residents post and send.', color: '#6d9488' },
+  { is: /z-image/i, look: 'painter', name: 'The Painter', does: 'Makes up the pictures the residents post and send.', color: '#6d9488' },
   { is: /flux/i, look: 'sketcher', name: 'The Sketcher', does: 'Picks up a pencil when the Painter is busy.', color: '#5f7fa0' },
   { is: /kokoro/i, look: 'singer', name: 'The Voice', does: 'Says it out loud. Every voice note is theirs.', color: '#b8736d' },
+  { is: /qwen.*image/i, look: 'snapper', name: 'The Photographer', does: 'Knows every face in town, so the photos are always of the same person.', color: '#8a6f9c' },
   { is: /qwen/i, look: 'keeper', name: 'The Lookout', does: 'A second pair of eyes on every picture.', color: '#c4923a' },
   { is: /./, look: 'traveller', name: 'The Traveller', does: 'Was passing through and lent a hand.', color: '#a5835a' },
 ] as const
@@ -69,7 +70,7 @@ export function Thinking({ onClose }: { onClose: () => void }) {
   const mind = model && mindOf(model.model)
   const most = (key: 'calls' | 'tokens') => Math.max(1, ...(data?.models.map((one) => one[key]) ?? []))
   return (
-    <Dialog label="Who is thinking?" onClose={onClose} size="full" className="daylight overflow-clip">
+    <Dialog label="The Clockwork" onClose={onClose} size="full" className="daylight overflow-clip">
       <div className="scroll-area absolute inset-0">
        <div className="relative min-h-full lg:h-full lg:min-h-[44rem]">
         <Image src="/media/minds/green.webp" alt="" fill loading="eager" sizes="(max-width: 1023px) 1050px, 100vw" className="object-cover object-bottom max-lg:!h-[37rem]" />
@@ -77,7 +78,7 @@ export function Thinking({ onClose }: { onClose: () => void }) {
         <div className="relative mx-auto min-h-full max-w-[100rem] px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] lg:grid lg:h-full lg:grid-cols-[23rem_minmax(0,1fr)_23rem] lg:gap-x-6 lg:py-8 lg:pr-12 lg:pl-32">
           {!data || !model || !mind ? (
             <div className="pt-1 lg:col-span-3">
-              <h2 className="text-lg font-bold">Who is thinking?</h2>
+              <h2 className="text-lg font-bold">The Clockwork</h2>
               <p role="status" className="mt-24 text-3xl font-extrabold">{error ? 'This didn’t load. Close it and try again.' : data ? 'Nobody has had to think yet today.' : 'Fetching everybody…'}</p>
               {data && <Where data={data} />}
             </div>
@@ -99,7 +100,7 @@ export function Thinking({ onClose }: { onClose: () => void }) {
 
               <section aria-label={mind.name} className="contents">
                 <div className="relative z-10 flex flex-col max-lg:pointer-events-none lg:col-start-1 lg:row-start-1">
-                  <h2 className="text-sm font-bold text-muted max-lg:absolute max-lg:-top-[6.6rem] lg:text-base">Who is thinking?</h2>
+                  <h2 className="text-sm font-bold text-muted max-lg:absolute max-lg:-top-[6.6rem] lg:text-base">The Clockwork</h2>
                   <motion.div key={model.model} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }} className="mt-4 max-lg:min-h-[28rem] lg:mt-3">
                     <h3 className="text-[2.5rem] leading-[0.95] font-extrabold tracking-tight lg:text-6xl">{mind.name}</h3>
                     <p className="mt-2 font-bold break-words max-lg:text-[0.9375rem]" style={{ color: `color-mix(in srgb, ${mind.color} 62%, #1c2a2d)` }}>{short(model.model)}</p>

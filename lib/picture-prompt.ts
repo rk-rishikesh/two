@@ -47,11 +47,10 @@ export type Camera = keyof typeof CAMERAS
 /** What the free hand is up to in a profile picture. Left to itself the model folds everybody's arms. */
 export const GESTURES = ['free hand pushing back their hair', 'free hand holding up a chipped mug', 'leaning sideways on one elbow', 'free hand making a loose peace sign', 'head tilted, free hand in a pocket', 'shrugging with the free hand open', 'free hand rubbing the back of the neck'] as const
 
-/** The hand every picture in the app is painted with, which is that of the map. */
-export const PAINTED = 'Hand-painted art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail, warm glowing lamplight against deep blue dusk.'
-
 /** The colours of the map by day. Nothing in town shines. */
 export const MATTE = 'Hand-painted matte gouache illustration, soft flat brush strokes, muted pastel colours: sage green, terracotta, cream, slate blue and mustard. Soft even daylight. No gloss, no shine, no glow, no neon, no dramatic light.'
+/** The same hand by night: the bus ride and After Dark. */
+export const MATTE_NIGHT = 'Hand-painted matte gouache illustration for a cosy village adventure game, soft flat brush strokes, chalky muted colours of the night: dusty plum, faded rose, slate blue, sage green, warm ochre and cream. Gentle even moonlight, everything easy to see, lamps are small flat cream shapes. Dry ground. No gloss, no shine, no reflections, no glow, no neon, no black shadows, no dramatic light.'
 
 /** The most the first picture model reads. Longer than this it answers with an error. */
 const LONGEST = 1200
@@ -64,20 +63,14 @@ export function phonePhoto(scene: string, look: string, camera: Camera): string 
   return `${photo} ${photo.length + STYLE.length < LONGEST ? STYLE : SHORT_STYLE}`
 }
 
-/**
- * People are painted from life. Asked for a storybook or a game, the model draws them as cartoons,
- * and as teenagers.
- */
-const FROM_LIFE = 'Matte gouache painting from life, visible flat brush strokes, muted pastel colours: sage green, terracotta, cream, slate blue, mustard. Soft even light. No gloss, no glow.'
-const ON_CANVAS = 'Realistic adult proportions, true skin with pores and lines, natural eye size, a real expression. Painted to every edge. Not a cartoon, not a photograph, no text, no signature, no watermark.'
-
-/** What residents send and post: framed like a phone photo, and painted like everything else in town. */
-export const paintedSnap = (scene: string, look: string, camera: Camera): string => {
-  const shown = `${CAMERAS[camera]}. It shows: ${scene.replace('{look, no spectacles}', look).replace('{look}', look)}. ${whoFor(scene, look)}`
-  const whole = `${FROM_LIFE} Vertical 9:16. ${shown} ${ON_CANVAS}`
-  // Only the style gives way. The age and the clothes are said in full every time.
-  return whole.length <= LONGEST ? whole : `Matte gouache painting from life, muted pastel colours, visible brush strokes, vertical 9:16. ${shown} Realistic adult proportions. Not a cartoon, no text.`
-}
-
 const photoOf = (scene: string, look: string, camera: Camera) =>
   `Real unedited phone photo, vertical 9:16. ${CAMERAS[camera]}. It shows: ${scene.replace('{look, no spectacles}', look).replace('{look}', look)}. ${whoFor(scene, look)}`
+
+const UNPOSED = 'Unposed phone photo from a friend’s camera roll. True skin with pores, fine lines and uneven tone, stray hairs, no retouching, no make-up look. Ordinary clean whole clothes with a few soft creases. Soft natural light from the place itself, true muted colours, slightly imperfect framing. Nothing glossy, not a studio portrait, no text, no logos.'
+/** For the model that is handed a photo of them, and only needs telling what is different this time. */
+export const samePerson = (scene: string, wearing = 'the same clothes') =>
+  `A new photograph of exactly the same person as in the picture: same face, same adult age, same hair, fully dressed in ${wearing}. ${scene}. ${UNPOSED}`
+
+/** The same as `phonePhoto`, for somebody whose photo comes along. */
+export const phonePhotoOf = (scene: string, look: string, camera: Camera) =>
+  samePerson(`${CAMERAS[camera]}. It shows: ${scene.replace(/\{look(?:, no spectacles)?\}/, 'this person')}. Nobody else is in it`, /\bwearing (.+)$/.exec(look)?.[1])

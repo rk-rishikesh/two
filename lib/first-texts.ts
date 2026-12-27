@@ -123,7 +123,7 @@ async function write(match: Candidate, now: Date, random: () => number): Promise
       {
         messages: buildMessages({
           persona: spirit.systemPrompt,
-          speech: speechLine(spirit.slug, spirit.name),
+          speech: speechLine(spirit.slug, spirit.name, { typed: true }),
           name: spirit.name,
           reader: spirit.format === 'CARDS',
           now: opener.here ? await whatsOn(turn, now) : timeOnly(townTime(now, user.timezone)),

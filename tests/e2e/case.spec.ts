@@ -72,8 +72,8 @@ test('who is thinking is open to everybody', async ({ page }) => {
     }),
   )
   await enter(page, '/')
-  await page.getByRole('button', { name: 'Who is thinking?' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Who is thinking?' })
+  await page.getByRole('button', { name: 'The Clockwork' }).click()
+  const dialog = page.getByRole('dialog', { name: 'The Clockwork' })
   await expect(dialog).toContainText('subnet 64 of Bittensor')
   await expect(dialog).toContainText('kept with Hippius, subnet 75')
   await expect(dialog.getByRole('region', { name: /The Inspector/ })).toContainText('2.1 s')

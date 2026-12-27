@@ -1,26 +1,20 @@
 /**
- * Gives every picture in the app the hand of the map. Residents and rooms are in its matte colours
- * by day, the bus ride and After Dark in the evening, by lamplight.
+ * Paints every place in the hand of the map: the rooms in its matte colours by day, the bus ride and
+ * After Dark in the same colours by night. People are photographs, see people.mts.
  *
- *   pnpm art:paint                   what is missing
- *   pnpm art:paint juno cafe  those again
- *   pnpm art:paint --publish         draws nothing, only writes what is in .art/painted/
+ *   pnpm art:paint              what is missing
+ *   pnpm art:paint cafe bar     those again
+ *   pnpm art:paint --publish    draws nothing, only writes what is in .art/painted/
  *
- * Everything is painted over a first picture, by the same hand. For rooms that is drawn from their
- * description. For people and the bus ride it is the photograph that was there (`pnpm art`,
- * `pnpm art:night`), so everybody keeps their face. First pictures are kept in .art/photos/, and to
- * start from a new one, delete it there. Needs CHUTES_API_KEY.
- * Run `pnpm art:standing` afterwards.
+ * Rooms and the bus ride are painted over a first picture, kept in .art/photos/: to start from a new
+ * one, delete it there. After Dark is painted from its description. Needs CHUTES_API_KEY.
  */
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
 import { generateImage } from '../../lib/llm/chutes-media'
-import { MATTE, PAINTED } from '../../lib/picture-prompt'
-import { faceCrop, toSnapImages } from '../../lib/snap-format'
-import { nightfolk } from '../../prisma/nightfolk'
-import { seedSpirits } from '../../prisma/spirits'
+import { MATTE, MATTE_NIGHT } from '../../lib/picture-prompt'
 import { forgetResized } from './forget.mts'
 
 try {
@@ -33,7 +27,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..')
 const MEDIA = path.join(ROOT, 'public/media')
 const EDITOR = 'https://vonkaiser-qwen-image-edit-2511.chutes.ai/generate'
 const WIDE = [2048, 1152] as const
-const EMPTY = `${PAINTED} Seen from standing height, wide view with depth. Completely empty of people and animals. No text, no letters, no signs with writing.`
+const EMPTY = 'Seen from standing height, wide view with depth. Completely empty of people and animals. No text, no letters, no signs with writing.'
 
 const ROOMS: Record<string, string> = {
   'places/shop': 'Inside a small crowded corner shop in an old stone house, shelves full of tins, jars and bottles up to the ceiling, a worn wooden counter with an old brass till and a jar of sweets, a hanging lamp, a window with rain and blue dusk',
@@ -53,45 +47,38 @@ const ROOMS: Record<string, string> = {
   'places/road': 'An empty winding seaside road at night, wet and shining, iron street lamps, low stone walls, hills with a white observatory dome in the distance, the dark sea on one side',
   'places/coast': 'A quiet stony coast at dusk with a low sea wall, calm dark blue water, a small fishing boat, a lighthouse glowing far away, the lit windows of a small stone town on the hill',
 }
-const LADEN = ['lights', 'seats', 'stop', 'stuck', 'town', 'walk', 'walt'].flatMap((name) => [`story/${name}-wide`, `story/${name}-tall`])
-const PEOPLE = [...seedSpirits.flatMap(({ slug }) => [`spirits/${slug}/teaser`, `spirits/${slug}/story`]), ...nightfolk.map(({ slug }) => `spirits/${slug}/teaser`)]
-
-/** Told to keep a face, the painter puts a stranger in these. */
-const FACELESS = new Set(['noor', 'omar', 'selene', 'walt', 'wren'].map((slug) => `spirits/${slug}/story`))
-
-/** Residents and rooms. Whoever lives in After Dark is only ever seen by night. */
-const isByDay = (id: string) => id.startsWith('places/') || seedSpirits.some(({ slug }) => id.startsWith(`spirits/${slug}/`))
-
-/** What gets lost among the colours of the map unless it is said. */
-const MIND: Record<string, string> = { mika: 'Their hair is clearly rose pink, not red and not ginger.' }
+const NIGHTS: Record<string, string> = {
+  'after-dark/bar': 'Inside a small old seaside bar at night: faded plum benches along the wall, round wooden tables with a small candle on each, a wooden bar with shelves of bottles, one big faded rose painted on the plaster wall, a record player, a window with slate blue night outside',
+  'after-dark/casino': 'Inside a small old village casino at night: a big green felt roulette table with a wooden wheel in the middle, faded brick-red curtains, dusty plum walls with a painted moth, brass wall lamps, wooden chairs, a plank floor with a worn rug',
+  'after-dark/pier': 'The end of an old wooden pier at night: a round wooden dance floor, simple railings with a string of small coloured paper lanterns, an old carousel with painted horses on the left, calm slate blue sea, a large cream moon in a dusty mauve sky',
+  'after-dark/rooftop': 'A terracotta rooftop terrace at night above a small seaside village: two wooden deck chairs, one folded sage blanket, a small round table, plant pots, a string of small cream lanterns, roofs below, calm slate blue sea, a very large cream moon in a dusty mauve sky',
+  'after-dark/street': 'A narrow cobbled village street at night leading down to the sea: old plaster houses in faded rose, plum and sage with slate roofs, wooden shutters, small cream lit windows, paper lanterns on a line across the street, flower pots, a large cream moon in a dusty mauve sky',
+}
+const RIDE = ['lights', 'seats', 'stop', 'stuck', 'town', 'walk', 'walt'].flatMap((name) => [`story/${name}-wide`, `story/${name}-tall`])
 
 const args = process.argv.slice(2)
 const named = args.filter((arg) => !arg.startsWith('--'))
 const isNamed = (id: string) => named.some((name) => id === name || id.split('/').some((part) => part === name || part.replace(/-(?:wide|tall)$/, '') === name))
-const wanted = [...Object.keys(ROOMS), ...LADEN, ...PEOPLE].filter((id) => !named.length || isNamed(id))
+const wanted = [...Object.keys(ROOMS), ...Object.keys(NIGHTS), ...RIDE].filter((id) => !named.length || isNamed(id))
 const paintedFile = (id: string) => path.join(ROOT, '.art/painted', `${id}.png`)
 const photoFile = (id: string) => path.join(ROOT, '.art/photos', `${id}.webp`)
 const publicFile = (id: string) => path.join(MEDIA, `${id}.webp`)
 
+const draft = async (words: string) => generateImage(`${words}. ${EMPTY}`, { apiKey: process.env.CHUTES_API_KEY!.trim(), signal: AbortSignal.timeout(50_000), size: WIDE, only: 'Z-Image-Turbo' })
+
 async function repaint(id: string): Promise<Buffer> {
+  if (id in NIGHTS) return draft(`${NIGHTS[id]}. ${MATTE_NIGHT}`)
   if (!existsSync(photoFile(id))) {
     await mkdir(path.dirname(photoFile(id)), { recursive: true })
-    if (id in ROOMS) await sharp(await generateImage(`${ROOMS[id]}. ${EMPTY}`, { apiKey: process.env.CHUTES_API_KEY!.trim(), signal: AbortSignal.timeout(50_000), size: WIDE })).webp({ quality: 95 }).toFile(photoFile(id))
+    if (id in ROOMS) await sharp(await draft(ROOMS[id])).webp({ quality: 95 }).toFile(photoFile(id))
     else await copyFile(publicFile(id), photoFile(id))
   }
-  const isWide = id.endsWith('-wide') || id in ROOMS
-  const [width, height] = isWide ? [1536, 864] : [864, 1536]
+  const [width, height] = id.endsWith('-wide') || id in ROOMS ? [1536, 864] : [864, 1536]
   const photo = await sharp(photoFile(id)).resize(width, height, { fit: 'inside' }).jpeg({ quality: 92 }).toBuffer()
-  const hasFace = id.startsWith('spirits/') && !FACELESS.has(id)
-  const keep = hasFace
-    ? 'The face stays clearly lit, with its natural true skin tone. Natural muted colours. Keep exactly the same person, adult age, face, hair, expression, pose, clothes, place and framing.'
-    : 'Natural muted colours. Keep exactly the same place, things and framing. Add nobody and nothing that is not in the photograph.'
-  const evening = hasFace ? 'It is evening: the background is dim, with warm glowing lamps and deep blue dusk outside any window.' : 'It is evening, with the same lamps and the same light as in the photograph.'
-  const edges = 'The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.'
-  const same = hasFace ? 'Skin is matte, with its natural true tone. Keep exactly the same person, adult age, face, hair, expression, pose, clothes, place and framing.' : 'Keep exactly the same things, place and framing. Add nobody and nothing that is not in the photograph.'
-  const prompt = isByDay(id)
-    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} It is a bright morning: pale daylight ${id.startsWith('places/') ? 'fills the whole place and a pale blue and cream sky shows outside, no night, no dark corners' : 'through any window, a light airy background'}, lamps off. ${same} ${MIND[id.split('/')[1]] ?? ''} ${edges}`
-    : `Turn this photograph into a digital painting: art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail. ${evening} ${keep} ${edges}`
+  const same = 'Keep exactly the same things, place and framing. Add nobody and nothing that is not in the photograph. The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.'
+  const prompt = id in ROOMS
+    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} It is a bright morning: pale daylight fills the whole place and a pale blue and cream sky shows outside, no night, no dark corners, lamps off. ${same}`
+    : `Repaint this photograph. ${MATTE_NIGHT} It is a rainy evening with a dusty mauve and slate blue sky. ${same}`
   const response = await fetch(EDITOR, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CHUTES_API_KEY!.trim()}` },
@@ -127,12 +114,7 @@ if (!args.includes('--publish')) {
 for (const id of wanted) {
   if (!existsSync(paintedFile(id))) continue
   const picture = await readFile(paintedFile(id))
-  if (id.startsWith('spirits/')) {
-    await writeFile(publicFile(id), (await toSnapImages(picture)).full)
-    if (id.endsWith('/teaser')) await writeFile(path.join(path.dirname(publicFile(id)), 'avatar.webp'), await faceCrop(picture))
-  } else {
-    const [width, height] = id in ROOMS ? [1920, 1080] : id.endsWith('-wide') ? [1792, 1024] : [860, 1505]
-    await writeFile(publicFile(id), await sharp(picture).resize(width, height, { fit: 'cover', kernel: 'lanczos3' }).webp({ quality: 80 }).toBuffer())
-  }
+  const [width, height] = id in ROOMS || id in NIGHTS ? [1920, 1080] : id.endsWith('-wide') ? [1792, 1024] : [860, 1505]
+  await writeFile(publicFile(id), await sharp(picture).resize(width, height, { fit: 'cover', kernel: 'lanczos3' }).webp({ quality: 82 }).toBuffer())
 }
 await forgetResized(ROOT)

@@ -62,7 +62,7 @@ export function Blackjack({ onClose }: { onClose: () => void }) {
       {playing ? (
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <p className="w-full text-center text-sm text-white/80">{hand.bet} chips on this hand</p>
-          <button type="button" onClick={() => show(hit(hand))} className="btn btn-neon min-h-13 rounded-full px-8 text-lg">Card</button>
+          <button type="button" onClick={() => show(hit(hand))} className="btn btn-night min-h-13 rounded-full px-8 text-lg">Card</button>
           <button type="button" onClick={() => show(stand(hand))} className="btn btn-plain min-h-13 rounded-full px-8 text-lg">Stop</button>
           {mayDouble(hand) && (
             <button
@@ -86,7 +86,7 @@ export function Blackjack({ onClose }: { onClose: () => void }) {
               <ChipPicker size={size} max={chips - bet} onPick={(chosen) => { setSize(chosen); setBet(bet + chosen) }} />
               {bet > 0 && <button type="button" onClick={() => setBet(0)} className="btn btn-quiet min-h-13 rounded-full backdrop-blur-md">Take back</button>}
               {(bet > 0 || (again > 0 && again <= chips)) && (
-                <button type="button" onClick={() => start(bet || again)} className="btn btn-neon min-h-13 rounded-full px-8 text-lg">
+                <button type="button" onClick={() => start(bet || again)} className="btn btn-night min-h-13 rounded-full px-8 text-lg">
                   {bet ? `Deal for ${bet}` : `Again for ${again}`}
                 </button>
               )}

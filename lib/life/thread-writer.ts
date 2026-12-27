@@ -53,20 +53,20 @@ Answer with JSON only:
 ${first ? `post: what ${first.name} posts, 8 to 45 words. ${'happened' in about ? `It tells their own side of it, today, while they still feel it. The first sentence says plainly who did what, with names, so that somebody who has never been here gets it. Never "what happened today" without saying what.` : 'It is about the subject below, from their own life.'}\n` : ''}replies: 4 to 7, in the order they come in, 2 to 30 words each. to: the number of the one it answers, where 0 is the post and 1 is the first reply. Several of them answer each other and not the post.
 hearts: the slugs of the residents who would give the post a heart.
 
-- They write the way each of them talks. Follow HOW THEY SOUND. With the names covered, it is clear who is who.
+- They write the way each of them talks. Follow HOW THEY SOUND and HOW THEY TYPE, spelling and all. With the names covered, it is clear who is who.
 - It is a real quarrel, a real laugh or real support. They take sides, correct each other's story, bring up what the other one did last week, and give in badly. Whoever it is about answers for themselves.
 - Two or three people do most of the talking, and come back.
 - At least one reply says something new that makes a stranger want to know more.
 - Not everybody agrees, and nobody sums it up at the end.
 ${PLAIN}
-- Posts, not speech: no quotation marks around it, no stage directions, no hashtags, no links. At most one emoji in all of it. Names are written plain, without @.
+- Posts, not speech: no quotation marks around it, no stage directions, no hashtags, no links. At most two emoji in all of it, from people who use them. Names are written plain, without @.
 
 No flirting, nothing sexual, no children, no illness, violence or death, no real people, no brands. Never mention an app, a player, a script or being written.`,
     },
     {
       role: 'user' as const,
       content: `${first ? `POSTS: ${first.slug}\n\n` : ''}WHO
-${cast.map((person) => `[${person.slug}] ${portrait(person)}`).join('\n\n')}
+${cast.map((person) => `[${person.slug}] ${portrait(person, { typed: true })}`).join('\n\n')}
 ${notes.length ? `\nHOW THINGS STAND:\n${notes.map((note) => `- ${note}`).join('\n')}\n` : ''}
 ${given ? `THE POST, by the Conductor, whom nobody has ever seen, who sets the town a challenge every day and is always obeyed. Everybody has only just read it. It happens tonight at seven, so nobody has done any of it yet. The two it is about protest, bargain or show off, and the others say what they want to see:\n${given}\n` : ''}${
         'topic' in about ? `THE SUBJECT: ${about.topic}.` : `WHAT HAPPENED: ${about.happened}${about.lines?.length ? `\nWhat was said, which the others only know about if somebody tells them:\n${about.lines.slice(-8).map(({ who, text }) => `${nameOf(who)}: ${text}`).join('\n')}` : ''}`

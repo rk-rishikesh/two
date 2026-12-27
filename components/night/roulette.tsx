@@ -7,7 +7,7 @@ import { chance, isBroke } from '@/lib/casino/chips'
 import { colorOf, OUTSIDE_IDS, outsideOf, paysOut, spin, totalOf, WHEEL, wins, type Bets, type Spot } from '@/lib/casino/roulette'
 
 const SPIN_MS = 4_200
-const COLORS = { red: '#b3202f', black: '#17151c', green: '#0c7a4b' }
+const COLORS = { red: '#a34a3f', black: '#3a2d42', green: '#35604a' }
 const NONE: Bets = new Map()
 const SLICE = 360 / WHEEL.length
 
@@ -92,7 +92,7 @@ export function Roulette({ onClose }: { onClose: () => void }) {
         {!isBroke(chips) && <ChipPicker size={size} max={chips - total} onPick={setSize} />}
         {total > 0 && !spinning && <button type="button" onClick={() => setBets(NONE)} className="btn btn-quiet min-h-12 rounded-full px-4 backdrop-blur-md">Clear</button>}
         {!isBroke(chips) && (
-          <button type="button" disabled={!total || spinning || total > chips} onClick={go} className="btn btn-neon min-h-12 rounded-full px-5 whitespace-nowrap lg:min-h-13 lg:px-8 lg:text-lg">
+          <button type="button" disabled={!total || spinning || total > chips} onClick={go} className="btn btn-night min-h-12 rounded-full px-5 whitespace-nowrap lg:min-h-13 lg:px-8 lg:text-lg">
             {total ? `Spin for ${total}` : 'Tap the board'}
           </button>
         )}
@@ -110,25 +110,25 @@ const point = (degrees: number, radius: number) => {
 function Wheel({ turn, landed }: { turn: number; landed: number | null }) {
   return (
     <div data-testid="wheel" data-landed={landed ?? ''} className="relative size-36 shrink-0 lg:size-72">
-      <svg viewBox="0 0 200 200" aria-hidden className="size-full drop-shadow-[0_12px_24px_rgb(0_0_0/0.6)]">
+      <svg viewBox="0 0 200 200" aria-hidden className="size-full">
         <circle cx="100" cy="100" r="99" fill="#5b2f18" />
-        <circle cx="100" cy="100" r="93" fill="#c9973f" />
+        <circle cx="100" cy="100" r="93" fill="#c9a25f" />
         <g className="wheel" style={{ transform: `rotate(${turn}deg)`, transitionDuration: `${SPIN_MS}ms` }}>
           {WHEEL.map((number, index) => {
             const from = (index - 0.5) * SLICE
             return (
               <g key={number}>
-                <path d={`M100 100 L${point(from, 91)} A91 91 0 0 1 ${point(from + SLICE, 91)} Z`} fill={COLORS[colorOf(number)]} stroke="#c9973f" strokeWidth="0.6" />
+                <path d={`M100 100 L${point(from, 91)} A91 91 0 0 1 ${point(from + SLICE, 91)} Z`} fill={COLORS[colorOf(number)]} stroke="#c9a25f" strokeWidth="0.6" />
                 <text x="100" y="19" transform={`rotate(${(index * SLICE).toFixed(3)} 100 100)`} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">
                   {number}
                 </text>
               </g>
             )
           })}
-          <circle cx="100" cy="100" r="58" fill="#6b3a1d" stroke="#c9973f" strokeWidth="2" />
-          {[0, 90, 180, 270].map((angle) => <path key={angle} d="M100 100 L96 52 L104 52 Z" fill="#c9973f" transform={`rotate(${angle} 100 100)`} />)}
+          <circle cx="100" cy="100" r="58" fill="#6b3a1d" stroke="#c9a25f" strokeWidth="2" />
+          {[0, 90, 180, 270].map((angle) => <path key={angle} d="M100 100 L96 52 L104 52 Z" fill="#c9a25f" transform={`rotate(${angle} 100 100)`} />)}
         </g>
-        <circle cx="100" cy="100" r="20" fill="#14120f" stroke="#c9973f" strokeWidth="2.5" />
+        <circle cx="100" cy="100" r="20" fill="#14120f" stroke="#c9a25f" strokeWidth="2.5" />
         <circle cx="100" cy="31" r="4" fill="#fff" stroke="#00000055" />
       </svg>
       {landed !== null && <span aria-hidden className="absolute inset-0 grid place-items-center text-xl font-bold lg:text-2xl">{landed}</span>}

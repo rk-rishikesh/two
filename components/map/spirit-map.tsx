@@ -170,7 +170,7 @@ export function SpiritMap({ children }: { children: ReactNode }) {
       <div className="absolute top-[calc(env(safe-area-inset-top)+3.75rem)] left-3 flex flex-col gap-2 lg:top-20 lg:left-5 lg:gap-2.5 tips">
         <ThinkingButton />
         {/* On a phone the island is off to the side. This only looks over there: going is a tap on it. */}
-        <button type="button" onClick={() => lookAt(NIGHT_ISLAND)} aria-label="Look across the bridge" className="glass relative grid size-11 place-items-center rounded-full text-[#ff9ecb] lg:hidden">
+        <button type="button" onClick={() => lookAt(NIGHT_ISLAND)} aria-label="Look across the bridge" className="glass relative grid size-11 place-items-center rounded-full text-[#f0bcae] lg:hidden">
           <MoonStar aria-hidden className="size-5" />
         </button>
         <button type="button" onClick={() => overlays.open({ kind: 'maker' })} aria-label="Imagine someone" className="glass relative hidden size-11 place-items-center rounded-full lg:grid">
@@ -230,7 +230,7 @@ function NightIsland({ small }: { small: boolean }) {
       style={{ ...at(NIGHT_ISLAND), width: `${(NIGHT_ISLAND.width / SHEET.width) * 100}%`, height: `${(NIGHT_ISLAND.height / SHEET.height) * 100}%` }}
       className="night-island group absolute z-[5] flex -translate-1/2 justify-center"
     >
-      <span className={`neon absolute bottom-[88%] flex items-center gap-2 leading-none font-bold tracking-tight whitespace-nowrap transition-transform group-hover:scale-105 ${small ? 'text-xl' : 'text-2xl lg:text-3xl'}`}>
+      <span className={`sign absolute bottom-[88%] flex items-center gap-2 leading-none font-bold tracking-tight whitespace-nowrap transition-transform group-hover:scale-105 ${small ? 'text-xl' : 'text-2xl lg:text-3xl'}`}>
         After Dark <span className="rounded-full border border-current px-1.5 py-1 text-[0.6875rem] leading-none tracking-normal">18+</span>
       </span>
     </Link>

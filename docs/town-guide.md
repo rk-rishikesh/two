@@ -84,7 +84,7 @@ One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they
 
 After Dark is the small island across the bridge, on the right of the map ([components/night/after-dark.tsx](../components/night/after-dark.tsx)), where it is always night. On a phone the moon button looks over there. It asks for an adult at the door, and the server checks again on every request.
 
-- **Its own people.** Eight characters, two in each place, all 30 or older ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, on Murmur, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws their portraits. `pnpm art:standing` cuts them out (on a Mac), because in After Dark people stand in the room instead of on a card.
+- **Its own people.** Eight characters, two in each place, all 30 or older ([prisma/nightfolk.ts](../prisma/nightfolk.ts)). They are never on the map, on Murmur, in the stories or on the People page. The residents of the town are friends and never a date. Who is where is in [lib/after-dark.ts](../lib/after-dark.ts), and `pnpm art:night` draws a first portrait and `pnpm art:people` the photographs. `pnpm art:standing` cuts them out (on a Mac), because in After Dark people stand in the room instead of on a card.
 - **Dates.** Flirting, dancing and a kiss are fine, and nothing goes further. The prompt says so, and every reply is read in full before any of it is shown. One that goes too far is replaced. When a child comes up or somebody is having a hard time, the reply is a friend's.
 - **Talking is up to the user.** Nothing ever suggests what to say. Buttons only come when there is something to do, like a drink to order or a dance, and never twice in a row ([lib/moves.ts](../lib/moves.ts)). "Not sure what to do?" gives three ideas. What is done is sent as `*I order two drinks*`, and has really happened. Cassius and Delphine have their own table there, and hear how it went.
 - **No pictures** can be asked for or sent there.
@@ -134,7 +134,7 @@ Each picture is made up and drawn fresh, up to ten a day per person. With `NEW_P
 |---|---|
 | `lib/llm` | Every model call. `chutes.ts` has the subnet's models, `chutes-media.ts` pictures and voices, `usage.ts` the spending limits. |
 | `lib/cases.ts` | The Weekly Case. Its writer is `lib/life/case-writer.ts`. |
-| `lib/thinking.ts` | What the "Who is thinking?" panel shows. |
+| `lib/thinking.ts` | What the "The Clockwork" panel shows. |
 | `lib/safety` | The hard rules, and the classifier for gray areas. If the classifier cannot answer, the message is refused. |
 | `lib/chat` | One exchange: check, store, stream. Nothing is shown before it has been checked. |
 | `lib/llm/jobs.ts` | Which model does which job: cheap ones for small talk and safety checks, good ones for the moments picked out by `lib/chat/moments.ts`. `LLM_MODELS` overrides all of it. |

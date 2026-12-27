@@ -11,6 +11,9 @@ export const PICTURE_CHUTES = [
   { name: 'FLUX.1-schnell', id: 'e36f0212-138c-5395-91fc-12ed21d74cb4', url: 'https://vonkaiser-imageclassic.chutes.ai/image/flux', longest: 10_000, body: (prompt: string, width: number, height: number): object => ({ prompt, width, height }) },
 ] as const satisfies readonly (Media & { longest: number; body: unknown })[]
 
+/** Given a photo of somebody, it takes another one of the same person. The only one that keeps a face. */
+export const FACE_CHUTE: Media = { name: 'Qwen-Image-Edit-2511', id: '968bd316-f8da-52f0-a314-c985467934d6', url: 'https://vonkaiser-qwen-image-edit-2511.chutes.ai/generate' }
+
 /** Kokoro. There is no second one: when it is down, the reply arrives as text. */
 export const VOICE_CHUTE: Media = { name: 'Kokoro-82M', id: 'd6c66e0a-3e04-595b-825c-f3a65e50b2c7', url: 'https://vonkaiser-audiodojo.chutes.ai/tts/kokoro' }
 
@@ -121,6 +124,19 @@ export async function generateImage(prompt: string, { apiKey, signal, size = SQU
   throw new Error(failures.join('; '))
 }
 
+const FACE_MS = 30_000
+/** Another photo of whoever is in `face`, a JPEG. Throws when it is busy, which it often is: the caller has another way. */
+export async function photographAgain(prompt: string, face: Uint8Array, { apiKey, signal, book, waitMs = BUSY_WAIT_MS }: { apiKey: string; signal: AbortSignal; book?: Book; waitMs?: number }): Promise<Buffer> {
+  if ((await aboutChute(FACE_CHUTE.id))?.gone) throw new MediaError('model_unavailable', `${FACE_CHUTE.name} is gone`)
+  const body = { prompt, image_b64s: [Buffer.from(face).toString('base64')], width: 864, height: 1536, num_inference_steps: 8 }
+  const ask = (attempt: number) => fetchFile(FACE_CHUTE, body, 'image/', { apiKey, signal, withinMs: FACE_MS, job: 'draw', attempt, book })
+  return ask(0).catch(async (error) => {
+    if (signal.aborted || !(error instanceof MediaError) || !['unavailable', 'rate_limited'].includes(error.code)) throw error
+    await new Promise((resolve) => setTimeout(resolve, waitMs))
+    return ask(1)
+  })
+}
+
 /**
  * Says a line out loud. The line comes out of somebody's private chat, so it only goes to a chute that
  * Chutes says runs on confidential hardware, and nowhere when Chutes does not say.
@@ -131,4 +147,4 @@ export async function speak(text: string, { apiKey, voice, signal, withinMs, att
   return fetchFile(VOICE_CHUTE, { text, voice }, 'audio/', { apiKey, signal, withinMs, job: 'voice', attempt, book })
 }
 
-export const EVERY_CHUTE = [...PICTURE_CHUTES, VOICE_CHUTE]
+export const EVERY_CHUTE = [...PICTURE_CHUTES, FACE_CHUTE, VOICE_CHUTE]
