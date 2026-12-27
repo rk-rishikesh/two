@@ -64,6 +64,10 @@ const paintedFile = (id: string) => path.join(ROOT, '.art/painted', `${id}.png`)
 const photoFile = (id: string) => path.join(ROOT, '.art/photos', `${id}.webp`)
 const publicFile = (id: string) => path.join(MEDIA, `${id}.webp`)
 
+/** Told about the ground, the painter puts gravel in the bus. */
+const INSIDE = 'Inside the bus everything is clean: a plain smooth floor, plain seats, no leaves, no stones, no rain indoors.'
+const DRIVER = 'The driver is a Black man with dark brown skin on his face, neck and hands, and neat, even, short grey hair painted in one flat colour.'
+
 const draft = async (words: string) => generateImage(`${words}. ${EMPTY}`, { apiKey: process.env.CHUTES_API_KEY!.trim(), signal: AbortSignal.timeout(50_000), size: WIDE, only: 'Z-Image-Turbo' })
 
 async function repaint(id: string): Promise<Buffer> {
@@ -78,7 +82,7 @@ async function repaint(id: string): Promise<Buffer> {
   const same = 'Keep exactly the same things, place and framing. Add nobody and nothing that is not in the photograph. The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.'
   const prompt = id in ROOMS
     ? `Repaint this photograph for a cosy village adventure game. ${MATTE} It is a bright morning: pale daylight fills the whole place and a pale blue and cream sky shows outside, no night, no dark corners, lamps off. ${same}`
-    : `Repaint this photograph. ${MATTE_NIGHT} It is a rainy evening with a dusty mauve and slate blue sky. ${same}`
+    : `Repaint this photograph. ${/seats|walt/.test(id) ? `${MATTE_NIGHT.replace(' Dry ground.', '')} ${INSIDE} ${id.includes('walt') ? DRIVER : 'The bus is empty.'}` : MATTE_NIGHT} It is a rainy evening with a dusty mauve and slate blue sky. ${same}`
   const response = await fetch(EDITOR, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CHUTES_API_KEY!.trim()}` },
