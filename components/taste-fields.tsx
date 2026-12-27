@@ -25,7 +25,7 @@ export function Choice({ on, onClick, children }: { on: boolean; onClick: () => 
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`btn border ${on ? 'border-lit bg-lit/20 text-white' : 'border-line bg-card text-fg'}`}
+      className="btn choice"
     >
       {on && <Check aria-hidden className="size-4" strokeWidth={3} />}
       {children}

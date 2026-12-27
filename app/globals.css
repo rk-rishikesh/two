@@ -117,6 +117,22 @@
   .daylight :focus-visible { outline-color: #2c3b3f; }
   .daylight-wash { background: linear-gradient(90deg, #f3ecdb 26%, rgb(243 236 219 / 0.9) 32%, rgb(243 236 219 / 0.35) 40%, transparent 46%, transparent 60%, rgb(243 236 219 / 0.35) 66%, rgb(243 236 219 / 0.9) 72%, #f3ecdb 78%); }
   @media (max-width: 1023px) { .daylight-wash { background: linear-gradient(to bottom, transparent 26rem, #f3ecdb 36rem), linear-gradient(90deg, rgb(243 236 219 / 0.85) 20%, transparent 55%); } }
+  /* Your own room: the same daylight, with solid things to press. */
+  .homely { --color-fg: #2c3b3f; --color-card: #fffaf0; --color-raised: #e2d8bf; --color-line: rgb(44 59 63 / 0.18); --color-streak: #85460f; }
+  .homely-card { background: #f3ecdb; box-shadow: 0 6px 0 rgb(60 40 20 / 0.28); }
+  .signboard { background: #f3ecdb; border-radius: 12px; box-shadow: 0 4px 0 #b9a47c; }
+  .homely .btn { border-radius: 14px; }
+  .homely .btn-plain { background: #a9533d; color: #fffaf0; box-shadow: 0 4px 0 #743322; }
+  .homely .btn-plain:hover { background: #b65f48; }
+  .homely .btn-quiet, .homely .btn-lit, .homely .choice { background: #fffaf0; color: #2c3b3f; border: 0; box-shadow: 0 3px 0 #cfc3a5; }
+  .homely .btn-quiet:hover, .homely .choice:hover { background: #fff; }
+  .homely .btn-lit { background: #a9533d; color: #fffaf0; box-shadow: 0 3px 0 #743322; }
+  .homely .choice[aria-pressed='true'] { background: #4c6f63; color: #fffaf0; box-shadow: 0 3px 0 #2f4a41; }
+  .homely .field { background: #fffaf0; border: 2px solid #cfc3a5; }
+  .homely .field::placeholder { color: #6b756f; }
+  .coin { background: #e9b44c; color: #7c4f12; box-shadow: inset 0 0 0 4px #f3cb78, 0 4px 0 #a9762a; }
+  .snapshot { background: #fffaf0; padding: 0.6rem 0.6rem 0.75rem; border-radius: 3px; box-shadow: 0 5px 0 rgb(60 40 20 / 0.18); }
+  .framed { background: #fffaf0; border: 5px solid #7a5238; border-radius: 6px; padding: 0.3rem 0.3rem 0.45rem; box-shadow: 0 5px 0 rgb(60 40 20 / 0.3); }
   .press { border: 2px solid currentColor; border-radius: 3px; padding: 0.4rem 1rem; min-height: 2.75rem; font-weight: 700; transition: background 0.15s, color 0.15s; }
   .press:hover, .press[aria-pressed='true'], .press-dark { background: #241d14; color: #f5edd8; border-color: #241d14; }
   .press-dark:hover { background: #43351f; }
@@ -198,6 +214,8 @@
   .playing-card-back { background: repeating-linear-gradient(45deg, #8a4f5f 0 7px, #9c6070 7px 14px); border: 5px solid #fdf9f0; }
   @media (min-width: 1024px) { .playing-card { width: 6.75rem; height: 9.5rem; border-radius: 12px; } }
   .wheel { transform-origin: 100px 100px; transition: transform cubic-bezier(0.12, 0.7, 0.12, 1); }
+  .choice { border: 1px solid var(--color-line); background: var(--color-card); color: var(--color-fg); }
+  .choice[aria-pressed='true'] { border-color: var(--color-lit); background: color-mix(in oklab, var(--color-lit) 20%, transparent); color: #fff; }
   .btn-plain { background: var(--color-fg); color: var(--color-ink); }
   .btn-plain:hover { background: #fff; }
   .btn-quiet { background: rgb(255 255 255 / 0.09); color: var(--color-fg); }

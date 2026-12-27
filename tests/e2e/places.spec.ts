@@ -1,6 +1,6 @@
 /** The other tabs, and everything that hangs off them. */
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts'
-import { credits, drag, enter, enterBonded, expect, tab, test } from './fixtures'
+import { api, credits, drag, enter, enterBonded, expect, tab, test } from './fixtures'
 
 test.describe('the map', () => {
   test('shows friends openly, and one tap says hi', async ({ page }) => {
@@ -205,12 +205,28 @@ test.describe('a place on the map', () => {
 test.describe('your profile', () => {
   test('stops people texting first, and remembers it', async ({ page }) => {
     await enter(page, '/vault')
+    await page.getByRole('tab', { name: 'Settings' }).click()
     const texts = page.getByRole('switch', { name: /People can text you first/ })
     await expect(texts).toBeChecked()
     await texts.click()
     await expect(texts).not.toBeChecked()
     await page.reload()
+    await page.getByRole('tab', { name: 'Settings' }).click()
     await expect(texts).not.toBeChecked()
+  })
+
+  test('hangs up what you saved, and who you know, until you take it down', async ({ page }) => {
+    await enterBonded(page, '/vault')
+    await expect(page.getByText('Pictures people send you go here')).toBeVisible()
+    const { body } = await api(page, '/api/matches/walt')
+    const line = body.messages.find(({ kind, text }: { kind: string; text: string | null }) => kind === 'text' && text)
+    expect((await api(page, `/api/messages/${line.id}/lore`, { saved: true })).status).toBe(200)
+    await page.reload()
+    const saved = page.getByRole('list', { name: 'What you saved' })
+    await expect(saved).toContainText(line.text)
+    await expect(page.getByRole('link', { name: 'Walt, Just met' })).toHaveAttribute('href', '/inbox/walt')
+    await saved.getByRole('button', { name: /^Forget:/ }).click()
+    await expect(page.getByText('Pictures people send you go here')).toBeVisible()
   })
 
   test('tops up in test mode', async ({ page }) => {
@@ -227,6 +243,7 @@ test.describe('your profile', () => {
     // Answered here, so the made-up key never leaves this machine.
     await page.route('**/api/chat', (route) => route.fulfill({ contentType: 'text/event-stream', body: 'data: {"type":"error","code":"auth","message":"Your key was refused. Check it in your Profile."}\n\n' }))
     await enterBonded(page, '/vault')
+    await page.getByRole('tab', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Use my own key' }).click()
     await page.getByLabel('Model').fill('vendor/some-model')
     await page.getByLabel('API key').fill('sk-visitor-secret')
@@ -241,6 +258,7 @@ test.describe('your profile', () => {
     expect(carriers.map(({ url }) => url)).toEqual(['/api/chat'])
 
     await page.goto('/vault')
+    await page.getByRole('tab', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Remove my key' }).click()
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('sk-visitor-secret')
   })
@@ -260,10 +278,12 @@ test.describe('your profile', () => {
       Object.assign(window, { ethereum: provider })
     }, account.address)
     await enter(page, '/vault')
+    await page.getByRole('tab', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Base' }).click()
     await expect(page.getByText('Base wallet')).toBeVisible()
     await expect(page.getByText(account.address.slice(-4))).toBeVisible()
     await page.reload()
+    await page.getByRole('tab', { name: 'Settings' }).click()
     await expect(page.getByText('Base wallet')).toBeVisible()
   })
 
@@ -271,6 +291,7 @@ test.describe('your profile', () => {
     test.use({ expectedErrors: [/503 .*api\/auth\/email/] })
     test('says so', async ({ page }) => {
       await enter(page, '/vault')
+      await page.getByRole('tab', { name: 'Settings' }).click()
       await page.getByRole('button', { name: 'Solana' }).click()
       await expect(page.getByRole('status')).toContainText('No wallet found')
       await page.getByLabel('Email').fill('someone@example.com')

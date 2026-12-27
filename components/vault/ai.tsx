@@ -25,7 +25,7 @@ export function AiSettings({ me }: { me?: MeDto }) {
   const [editing, setEditing] = useState(false)
 
   return (
-    <section aria-labelledby="ai-title" className="mt-10 px-5">
+    <section aria-labelledby="ai-title">
       <h2 id="ai-title" className="text-lg font-bold">
         AI
       </h2>

@@ -16,11 +16,11 @@ export function YourPeople() {
   const { open } = useOverlays()
   if (!data) return null
   return (
-    <section aria-labelledby="people-title" className="mt-10 px-5">
-      <h2 id="people-title" className="text-lg font-bold">
-        Your people
+    <section aria-labelledby="people-title">
+      <h2 id="people-title" className="sr-only">
+        Made by you
       </h2>
-      <p className="mt-1.5 text-[0.9375rem] text-muted">Only you can see them. {data.people.length ? '' : 'Bring a friend, or a twin of yourself.'}</p>
+      <p className="text-[0.9375rem] text-muted">Only you can see them. {data.people.length ? '' : 'Bring a friend, or a twin of yourself.'}</p>
       <ul className="mt-3 space-y-2">
         {data.making.filter(({ slug }) => !data.people.some((person) => person.slug === slug)).map(({ slug, name, state }) => (
           <li key={slug}>
@@ -34,7 +34,7 @@ export function YourPeople() {
           <Person key={person.slug} person={person} />
         ))}
       </ul>
-      <button type="button" onClick={() => open({ kind: 'maker' })} className="btn btn-quiet mt-3 w-full">
+      <button type="button" onClick={() => open({ kind: 'maker' })} className="btn btn-plain mt-4 w-full">
         <UserRoundPlus aria-hidden className="size-5" /> Imagine someone
       </button>
     </section>

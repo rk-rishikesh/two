@@ -13,17 +13,17 @@ export function TasteSettings() {
   const { toast } = useOverlays()
   const change = (next: Taste) => void save(next).catch(() => toast('That didn’t save. Try again.'))
   return (
-    <section aria-labelledby="taste-title" className="mt-10 px-5">
-      <h2 id="taste-title" className="text-lg font-bold">
+    <section aria-labelledby="taste-title" className="[&_.btn]:px-3.5">
+      <h2 id="taste-title" className="sr-only">
         About you
       </h2>
-      <p className="mt-3 mb-2 text-sm text-muted">You’re here for</p>
+      <p className="mb-2 font-bold">You’re here for</p>
       <IntentsField taste={taste} onChange={change} />
-      <p className="mt-5 mb-2 text-sm text-muted">You want to hang out with</p>
+      <p className="mt-6 mb-2 font-bold">You want to hang out with</p>
       <MeetsField taste={taste} onChange={change} />
-      <p className="mt-5 mb-2 text-sm text-muted">You’re into</p>
+      <p className="mt-6 mb-2 font-bold">You’re into</p>
       <VibesField taste={taste} onChange={change} />
-      <p className="mt-5 mb-2 text-sm text-muted">You are</p>
+      <p className="mt-6 mb-2 font-bold">You are</p>
       <YouField taste={taste} onChange={change} />
       <p className="mt-2.5 text-xs text-muted">Only if you want people to know. This and what you’re into are shared with the AI that writes the replies.</p>
     </section>

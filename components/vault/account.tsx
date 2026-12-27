@@ -40,7 +40,7 @@ export function AccountSettings({ me }: { me?: MeDto }) {
   }
 
   return (
-    <section aria-labelledby="account-title" className="mt-10 px-5">
+    <section aria-labelledby="account-title">
       <h2 id="account-title" className="text-lg font-bold">
         Account
       </h2>
@@ -70,7 +70,7 @@ export function AccountSettings({ me }: { me?: MeDto }) {
 function LinkedRow({ label, value }: { label: string; value: string }) {
   return (
     <p className="flex min-h-12 items-center gap-3 rounded-2xl bg-card px-4 py-2">
-      <Check aria-hidden className="size-5 shrink-0 text-[#3ddc84]" strokeWidth={2.6} />
+      <Check aria-hidden className="size-5 shrink-0 text-[#4c7a58]" strokeWidth={2.6} />
       <span className="text-muted">{label}</span>
       <span className="min-w-0 flex-1 truncate text-right font-semibold">{value}</span>
     </p>

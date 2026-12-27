@@ -1,174 +1,127 @@
 'use client'
 
-import { Bookmark, Plus, X } from 'lucide-react'
-import { useMemo } from 'react'
-import { useSWRConfig } from 'swr'
+import { Plus } from 'lucide-react'
+import Image from 'next/image'
+import { useState } from 'react'
 import { useOverlays } from '@/components/overlays'
-import { Avatar } from '@/components/ui/avatar'
 import { AccountSettings } from '@/components/vault/account'
+import { AiSettings } from '@/components/vault/ai'
+import { Friends } from '@/components/vault/friends'
+import { Keepsakes } from '@/components/vault/keepsakes'
 import { YourPeople } from '@/components/vault/people'
 import { TasteSettings } from '@/components/vault/taste'
 import { TextSettings } from '@/components/vault/texts'
-import { AiSettings } from '@/components/vault/ai'
-import { post } from '@/lib/client/api'
-import { threadKey, useMe, useEveryone, useVault, VAULT } from '@/lib/client/data'
+import { useInbox, useMe, useVault } from '@/lib/client/data'
 import { usdcValue } from '@/lib/pricing'
-import type { PublicSpirit, VaultDto, VaultLore, VaultSnap } from '@/lib/types'
 
+const TABS = [
+  { id: 'you', label: 'About you' },
+  { id: 'made', label: 'Made by you' },
+  { id: 'settings', label: 'Settings' },
+] as const
+type TabId = (typeof TABS)[number]['id']
+
+const some = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+
+/** Your own room in town: what you kept is on the wall, and who you know is under it. */
 export function Vault() {
   const { data: vault, error, mutate } = useVault()
   const { data: me } = useMe()
-  const { open } = useOverlays()
-  const credits = me?.credits ?? vault?.credits
+  const { rows } = useInbox()
+  const things = vault ? vault.snaps.length + vault.lore.length : 0
+  // Who they see in After Dark stays there.
+  const known = rows?.filter((row) => !row.night)
 
   return (
-    <div className="scroll-area pad-top h-full pb-28 lg:pb-10">
-     <div className="mx-auto max-w-5xl lg:px-6 lg:pt-4">
-      <h1 className="px-5 text-2xl font-bold">Profile</h1>
-      <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
-      <div>
-
-      <section aria-label="Credits" className="mt-3 flex items-end justify-between px-5">
-        <p>
-          <span className="block text-5xl leading-tight font-bold tabular-nums" data-testid="credits">
-            {credits ?? '–'}
-          </span>
-          <span className="mt-2 block text-muted">{credits === undefined ? 'credits' : `credits, about ${usdcValue(credits)} USDC`}</span>
-        </p>
-        <button type="button" onClick={() => open({ kind: 'checkout' })} className="btn btn-plain">
-          <Plus aria-hidden className="size-5" strokeWidth={2.6} /> Get credits
-        </button>
-      </section>
-
-      {error && !vault ? (
-        <div className="px-8 pt-14 text-center">
-          <p className="text-muted">Your profile didn’t load.</p>
-          <button type="button" onClick={() => mutate()} className="btn btn-quiet mt-4">
-            Try again
-          </button>
+    <div className="daylight homely scroll-area relative h-full lg:overflow-hidden">
+      <div className="relative min-h-full lg:h-full">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[46rem] overflow-hidden lg:h-full">
+          <Image src="/media/places/home.webp" alt="" fill loading="eager" sizes="(max-width: 1023px) 1310px, 100vw" className="scale-[1.02] object-cover object-[30%_50%] blur-[2px]" />
         </div>
-      ) : (
-        <LoreVault vault={vault} />
-      )}
 
-      <YourPeople />
+        <div className="pad-top relative isolate flex flex-col gap-5 pb-7 lg:absolute lg:inset-y-0 lg:left-0 lg:right-0 lg:justify-between lg:gap-3 lg:pt-7 lg:pb-24">
+          <header className="signboard mx-5 w-fit px-5 pt-2.5 pb-3 lg:mx-8">
+            <h1 className="text-3xl leading-tight font-extrabold tracking-tight lg:text-4xl">Your place</h1>
+            {vault && known && (
+              <p className="text-[0.9375rem] font-medium text-muted">
+                {known.length || things ? `${some(known.length, 'person', 'people')} you know, ${some(things, 'thing', 'things')} kept` : 'You just moved in'}
+              </p>
+            )}
+          </header>
+          {error && !vault ? (
+            <div className="slip mx-5 w-fit rounded-md px-5 py-4 lg:mx-8">
+              <p>What you kept didn’t load.</p>
+              <button type="button" onClick={() => mutate()} className="btn btn-quiet mt-3">
+                Try again
+              </button>
+            </div>
+          ) : (
+            <Keepsakes vault={vault} />
+          )}
+          <Friends rows={known} />
+        </div>
+
+        <Card credits={me?.credits ?? vault?.credits} />
       </div>
-      <div>
-      <TasteSettings />
-      <AccountSettings me={me} />
-      <TextSettings me={me} />
-      <AiSettings me={me} />
-      </div>
-      </div>
-     </div>
     </div>
   )
 }
 
-function LoreVault({ vault }: { vault?: VaultDto }) {
-  const spirits = useEveryone()
-  const byName = useMemo(() => new Map(spirits.map((spirit) => [spirit.slug, spirit])), [spirits])
-  const kept = useMemo(() => {
-    const groups = new Map<string, VaultLore[]>()
-    for (const line of vault?.lore ?? []) groups.set(line.slug, [...(groups.get(line.slug) ?? []), line])
-    return [...groups]
-  }, [vault])
-
-  return (
-    <section aria-labelledby="lore-title" className="mt-9">
-      <h2 id="lore-title" className="px-5 text-lg font-bold">
-        Saved
-      </h2>
-      {vault && !vault.snaps.length && !vault.lore.length && (
-        <p className="mt-1.5 px-5 text-[0.9375rem] text-muted">Pictures people send you and lines you save end up here.</p>
-      )}
-      {vault && vault.snaps.length > 0 && (
-        <ul aria-label="Saved pictures" className="mt-3 grid grid-cols-3 gap-1 px-1">
-          {vault.snaps.map((snap) => (
-            <SavedSnap key={snap.id} snap={snap} name={byName.get(snap.slug)?.name ?? ''} />
-          ))}
-        </ul>
-      )}
-      {kept.map(([slug, lines]) => {
-        const spirit = byName.get(slug)
-        return spirit && <Remembered key={slug} spirit={spirit} lines={lines} />
-      })}
-    </section>
-  )
-}
-
-function SavedSnap({ snap, name }: { snap: VaultSnap; name: string }) {
+function Card({ credits }: { credits?: number }) {
+  const { data: me } = useMe()
   const { open } = useOverlays()
-  const view = () =>
-    open({
-      kind: 'snaps',
-      snaps: [
-        {
-          messageId: snap.id,
-          snapId: snap.id,
-          slug: snap.slug,
-          caption: snap.caption,
-          durationMs: 10_000,
-          status: 'ready',
-          mediaUrl: snap.mediaUrl,
-          blurredUrl: null,
-          opened: true,
-          saved: true,
-        },
-      ],
-    })
+  const [tab, setTab] = useState<TabId>('you')
   return (
-    <li>
-      <button type="button" onClick={view} className="relative block aspect-[9/14] w-full overflow-hidden rounded-lg bg-card" aria-label={`${name}: ${snap.caption}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- private, so it cannot go through the shared image cache */}
-        <img src={snap.mediaUrl} alt="" loading="lazy" className="size-full object-cover" />
-      </button>
-    </li>
-  )
-}
+    <div className="homely-card relative flex flex-col max-lg:rounded-t-3xl max-lg:pb-28 lg:absolute lg:top-6 lg:right-6 lg:bottom-24 lg:w-[27.5rem] lg:rounded-3xl">
+      <section aria-label="Credits" className="flex items-center gap-3.5 px-5 pt-5 lg:px-6">
+        <span aria-hidden className="coin grid size-14 shrink-0 place-items-center rounded-full text-2xl font-extrabold">S</span>
+        <p className="min-w-0 flex-1">
+          <span className="block text-4xl leading-none font-extrabold tabular-nums" data-testid="credits">
+            {credits ?? '–'}
+          </span>
+          <span className="mt-1 block text-sm text-muted">{credits === undefined ? 'credits' : `credits, about ${usdcValue(credits)} USDC`}</span>
+        </p>
+        <button type="button" onClick={() => open({ kind: 'checkout' })} className="btn btn-plain shrink-0 px-4">
+          <Plus aria-hidden className="size-5" strokeWidth={2.6} /> Get credits
+        </button>
+      </section>
 
-function Remembered({ spirit, lines }: { spirit: PublicSpirit; lines: VaultLore[] }) {
-  const { mutate } = useSWRConfig()
-  const { toast } = useOverlays()
-
-  const forget = async (line: VaultLore) => {
-    const without = (vault?: VaultDto) => vault && { ...vault, lore: vault.lore.filter((item) => item.id !== line.id) }
-    try {
-      await mutate<VaultDto>(
-        VAULT,
-        async (vault) => {
-          await post(`/api/messages/${line.messageId}/lore`, { saved: false })
-          return without(vault)
-        },
-        { optimisticData: (vault) => without(vault)!, rollbackOnError: true, revalidate: false },
-      )
-      await mutate(threadKey(spirit.slug))
-    } catch {
-      toast('That didn’t go through. Try again.')
-    }
-  }
-
-  return (
-    <section aria-label={`What ${spirit.name} remembers`} className="mt-5 px-5">
-      <h3 className="flex items-center gap-2.5 font-semibold">
-        <Avatar spirit={spirit} size={32} /> {spirit.name} remembers
-      </h3>
-      <ul className="mt-2">
-        {lines.map((line) => (
-          <li key={line.id} className="flex items-start gap-3 border-t border-line py-2">
-            <Bookmark aria-hidden className="mt-2.5 size-4 shrink-0 text-streak" fill="currentColor" />
-            <p className="min-w-0 flex-1 py-1.5 leading-snug break-words">
-              <span className="text-xs font-bold" style={{ color: line.role === 'user' ? 'var(--color-you)' : 'var(--color-spirit)' }}>
-                {line.role === 'user' ? 'You' : spirit.name}
-              </span>
-              <span className="block">{line.text}</span>
-            </p>
-            <button type="button" onClick={() => forget(line)} aria-label={`Forget: ${line.text.slice(0, 60)}`} className="grid size-11 shrink-0 place-items-center rounded-full text-muted">
-              <X aria-hidden className="size-4" />
-            </button>
-          </li>
+      <div role="tablist" aria-label="Profile" className="mx-5 mt-5 grid grid-cols-3 gap-1 rounded-2xl bg-[#e2d8bf] p-1 lg:mx-6">
+        {TABS.map(({ id, label }, index) => (
+          <button
+            key={id}
+            id={`tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls="profile-panel"
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}
+            onKeyDown={(event) => {
+              const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+              if (!step) return
+              const next = TABS[(index + step + TABS.length) % TABS.length].id
+              setTab(next)
+              document.getElementById(`tab-${next}`)?.focus()
+            }}
+            className={`min-h-11 rounded-xl text-[0.9375rem] font-bold transition-colors ${tab === id ? 'bg-[#fffaf0] shadow-[0_2px_0_#c9bd9f]' : 'text-muted hover:text-fg'}`}
+          >
+            {label}
+          </button>
         ))}
-      </ul>
-    </section>
+      </div>
+
+      <div key={tab} id="profile-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="scroll-area space-y-8 px-5 pt-5 pb-6 lg:min-h-0 lg:flex-1 lg:px-6">
+        {tab === 'you' && <TasteSettings />}
+        {tab === 'made' && <YourPeople />}
+        {tab === 'settings' && (
+          <>
+            <TextSettings me={me} />
+            <AccountSettings me={me} />
+            <AiSettings me={me} />
+          </>
+        )}
+      </div>
+    </div>
   )
 }

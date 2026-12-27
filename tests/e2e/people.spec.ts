@@ -58,6 +58,7 @@ test('taps make a person, who can be met, found and sent away', async ({ page })
   await expect(page.getByTestId('peek-card')).toContainText('Made by you')
 
   await page.goto('/vault')
+  await page.getByRole('tab', { name: 'Made by you' }).click()
   await page.getByRole('button', { name: `Say goodbye to ${name}` }).click()
   await page.getByRole('button', { name: 'Goodbye', exact: true }).click()
   await expect(page.getByRole('button', { name: `See ${name}` })).toHaveCount(0)
@@ -66,6 +67,7 @@ test('taps make a person, who can be met, found and sent away', async ({ page })
 
 test('a twin takes a few taps, and there is only one', async ({ page }) => {
   await enter(page, '/vault')
+  await page.getByRole('tab', { name: 'Made by you' }).click()
   await page.getByRole('button', { name: 'Imagine someone' }).click()
   const maker = page.getByRole('dialog', { name: 'Imagine someone' })
   await maker.getByRole('button', { name: /My twin/ }).click()
