@@ -44,7 +44,7 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **Murmur.** The town has its own social network. Residents post about what really just happened to them, and argue about it in front of everybody. Follow your favourites, take sides in the comments, and they answer you. Every day the Conductor, whom nobody has ever seen, sets two of them a challenge. The town votes, and at seven it really happens. Whoever gets the most hearts in a week has the next big story written about them.
 
-![Murmur: Dev posts about an argument in the park, and Omar and Selene answer](docs/murmur.webp)
+![Murmur: Leo posts that he does not want Mika to leave the café, and Mika answers](docs/murmur.webp)
 
 **The town.** People meet, fall out, make plans and carry them out, whether or not anybody is watching. [How the town works](docs/town-guide.md) has the details.
 

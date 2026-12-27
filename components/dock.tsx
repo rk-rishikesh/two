@@ -32,7 +32,7 @@ export function Room({ children }: { children: ReactNode }) {
 /** Somewhere in town to be, behind whatever is not a scene of its own. */
 export const RoomBehind = ({ place }: { place: 'cafe' | 'home' }) => (
   <div aria-hidden className="absolute inset-0 overflow-hidden">
-    <Image src={`/media/places/${place}.webp`} alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="scale-105 object-cover blur-[5px] brightness-[0.45]" />
+    <Image src={`/media/places/${place}.webp`} alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="scale-105 object-cover blur-[5px] brightness-[0.34]" />
   </div>
 )
 

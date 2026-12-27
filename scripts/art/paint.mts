@@ -62,6 +62,9 @@ const FACELESS = new Set(['noor', 'omar', 'selene', 'walt', 'wren'].map((slug) =
 /** Residents and rooms. Whoever lives in After Dark is only ever seen by night. */
 const isByDay = (id: string) => id.startsWith('places/') || seedSpirits.some(({ slug }) => id.startsWith(`spirits/${slug}/`))
 
+/** What gets lost among the colours of the map unless it is said. */
+const MIND: Record<string, string> = { mika: 'Their hair is clearly rose pink, not red and not ginger.' }
+
 const args = process.argv.slice(2)
 const named = args.filter((arg) => !arg.startsWith('--'))
 const isNamed = (id: string) => named.some((name) => id === name || id.split('/').some((part) => part === name || part.replace(/-(?:wide|tall)$/, '') === name))
@@ -87,7 +90,7 @@ async function repaint(id: string): Promise<Buffer> {
   const edges = 'The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.'
   const same = hasFace ? 'Skin is matte, with its natural true tone. Keep exactly the same person, adult age, face, hair, expression, pose, clothes, place and framing.' : 'Keep exactly the same things, place and framing. Add nobody and nothing that is not in the photograph.'
   const prompt = isByDay(id)
-    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} It is a bright morning: pale daylight ${id.startsWith('places/') ? 'fills the whole place and a pale blue and cream sky shows outside, no night, no dark corners' : 'through any window, a light airy background'}, lamps off. ${same} ${edges}`
+    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} It is a bright morning: pale daylight ${id.startsWith('places/') ? 'fills the whole place and a pale blue and cream sky shows outside, no night, no dark corners' : 'through any window, a light airy background'}, lamps off. ${same} ${MIND[id.split('/')[1]] ?? ''} ${edges}`
     : `Turn this photograph into a digital painting: art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail. ${evening} ${keep} ${edges}`
   const response = await fetch(EDITOR, {
     method: 'POST',
