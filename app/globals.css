@@ -106,19 +106,17 @@
     border-radius: 3px;
   }
   /* Anything printed or pinned up in town. The specks are the fibres in cheap paper. */
-  .slip, .ledger {
+  .slip {
     --specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
     color: #241d14;
     font-family: var(--font-newsreader), Georgia, serif;
   }
   .slip { background: var(--specks), #f5edd8; box-shadow: 0 5px 16px rgb(40 20 0 / 0.42); }
-  .ledger {
-    --color-muted: #6a5a43;
-    --color-line: rgb(90 60 25 / 0.28);
-    --color-lit: #9a4a20;
-    background: var(--specks), linear-gradient(90deg, transparent 1.6rem, rgb(170 60 45 / 0.45) 1.6rem, rgb(170 60 45 / 0.45) calc(1.6rem + 1px), transparent calc(1.6rem + 1px)), #ede2c6;
-    box-shadow: 0 0 0 10px #5b2a1c, 0 0 0 11px #35170e, 0 30px 70px rgb(0 0 0 / 0.65);
-  }
+  /* The machine room: numbers that glow like its tubes, and a card for every mind in it. */
+  .stat-number { color: #ffe9bd; text-shadow: 0 0 22px rgb(255 170 60 / 0.6), 0 2px 10px #000; }
+  .mind { background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 24%, rgb(10 13 28 / 0.82)), rgb(10 13 28 / 0.82) 55%); border: 1px solid color-mix(in srgb, var(--hue) 45%, transparent); backdrop-filter: blur(14px); transition: translate 0.25s, box-shadow 0.25s; }
+  @media (hover: hover) { .mind:hover { translate: 0 -4px; box-shadow: 0 14px 40px color-mix(in srgb, var(--hue) 28%, transparent); } }
+  .orb { color: #14120f; background: radial-gradient(circle at 35% 28%, #fff, var(--hue) 45%, color-mix(in srgb, var(--hue) 45%, #000)); box-shadow: 0 0 22px color-mix(in srgb, var(--hue) 65%, transparent); }
   .press { border: 2px solid currentColor; border-radius: 3px; padding: 0.4rem 1rem; min-height: 2.75rem; font-weight: 700; transition: background 0.15s, color 0.15s; }
   .press:hover, .press[aria-pressed='true'], .press-dark { background: #241d14; color: #f5edd8; border-color: #241d14; }
   .press-dark:hover { background: #43351f; }
@@ -306,8 +304,6 @@ html[data-returning] .deck:not([data-ready]) { opacity: 0; }
 .town[data-part="morning"] .island { filter: brightness(1.45) saturate(1.05) sepia(0.12); }
 .town[data-part="day"] .island { filter: brightness(1.6) saturate(1.15) contrast(0.95); }
 .town[data-part="morning"] .island-lights, .town[data-part="day"] .island-lights { opacity: 0; animation: none; }
-/* Behind every other tab. */
-.town-behind { position: absolute; inset: -40px; background: url(/media/town/island.webp) center / cover; filter: blur(14px) brightness(0.3) saturate(0.9); }
 @keyframes lamps { from { opacity: 0.88; } to { opacity: 1; } }
 /* On a desktop, the one thing to do right now. It matches the dock, and stands on the same line. */
 @media (min-width: 1024px) {

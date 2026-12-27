@@ -19,7 +19,7 @@
     "art": "tsx scripts/art/generate.mts",
     "art:night": "tsx scripts/art/night.mts",
     "art:standing": "tsx scripts/art/standing.mts",
-    "art:places": "tsx scripts/art/places.mts",
+    "art:paint": "tsx scripts/art/paint.mts",
     "voices": "tsx scripts/voice/generate.mts",
     "voices:story": "tsx scripts/voice/story.mts",
     "placeholders": "tsx scripts/art/render.mts",

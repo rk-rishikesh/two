@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ownAddresses,
   poweredByHeader: false,
+  images: {
+    // Brush strokes suffer from less.
+    qualities: [82],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   // At phone width there is a control in every corner, and the badge would sit on one. Errors still show.

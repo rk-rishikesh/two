@@ -9,7 +9,7 @@ import { generateImage, PICTURE_CHUTES, TALL } from '@/lib/llm/chutes-media'
 import { bookMedia } from '@/lib/llm/usage'
 import { plansOn } from '@/lib/life/plans'
 import { isFit } from '@/lib/picture-check'
-import { phonePhoto, withoutCoat, type Camera } from '@/lib/picture-prompt'
+import { paintedSnap, withoutCoat, type Camera } from '@/lib/picture-prompt'
 import type { SnapVibe } from '@/lib/pricing'
 import { toSnapImages } from '@/lib/snap-format'
 import { sceneFor } from '@/lib/snap-scenes'
@@ -28,7 +28,7 @@ export type Sitter = Pick<Spirit, 'look'>
 
 /** Draws one scene, exactly as it comes, and looks at it before anybody else does. Throws when nobody delivers one that is fit to send. */
 export async function drawRaw(scene: string, sitter: Sitter, camera: Camera, takes = TAKES, firstOnly = false) {
-  const prompt = phonePhoto(scene, sitter.look, camera)
+  const prompt = paintedSnap(scene, sitter.look, camera)
   for (let take = 1; ; take++) {
     try {
       const picture = await generateImage(prompt, { apiKey: env.chutesApiKey!, signal: AbortSignal.timeout(TAKE_MS), size: TALL, only: firstOnly ? PICTURE_CHUTES[0].name : undefined, book: bookMedia })

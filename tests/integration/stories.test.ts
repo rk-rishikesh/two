@@ -56,7 +56,7 @@ const make = async (user: User, slug = 'walt') => {
 }
 
 describe('a story nobody has made yet', () => {
-  it('is written, drawn as a phone photo, and shown', async () => {
+  it('is written, painted like the rest of the town, and shown', async () => {
     const user = await guest()
     expect(await personOf(user)).toMatchObject({ frames: [], fresh: false, making: false })
     const id = (await askForStory(user, 'walt'))!
@@ -66,7 +66,7 @@ describe('a story nobody has made yet', () => {
     expect({ fresh, making }).toEqual({ fresh: true, making: false })
     expect(frames).toMatchObject([{ id, caption: 'third cup. don’t count', url: `/api/stories/${id}/media`, place: expect.any(String) }])
     expect(drawn).toHaveLength(1)
-    expect(drawn[0]).toContain('phone photo')
+    expect(drawn[0]).toContain('oil painting')
     expect(drawn[0]).toContain('chipped mug')
     expect(drawn[0]).toContain('greying hair')
     expect((await readStoryMedia(user, id)).byteLength).toBeGreaterThan(0)

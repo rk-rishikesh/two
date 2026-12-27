@@ -76,7 +76,7 @@ test('who is thinking is open to everybody', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Who is thinking?' })
   await expect(dialog).toContainText('subnet 64 of Bittensor')
   await expect(dialog).toContainText('kept with Hippius, subnet 75')
-  await expect(dialog.getByRole('row', { name: /gemma-4-31B-turbo/ })).toContainText('2.1 s')
+  await expect(dialog.getByRole('listitem', { name: /gemma-4-31B-turbo/ })).toContainText('2.1 s')
   await expect(dialog.getByRole('meter', { name: /Town life/ })).toHaveAttribute('aria-valuenow', '25')
   await expect(dialog).toContainText('was too busy')
 })

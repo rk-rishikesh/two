@@ -4,6 +4,7 @@ import { ChevronLeft, Footprints, GalleryVerticalEnd, Mic, MoonStar } from 'luci
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
+import { RoomBehind } from '@/components/dock'
 import { useOverlays } from '@/components/overlays'
 import { acted } from '@/components/thread/acted'
 import { Bubble, TextBubble, Turn } from '@/components/thread/bubbles'
@@ -498,9 +499,10 @@ function Typing({ name, recording, color = 'var(--color-spirit)' }: { name: stri
 
 function Missing({ title }: { title: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-      <h1 className="text-xl font-bold">{title}</h1>
-      <Link href="/" className="btn btn-plain mt-6">
+    <div className="relative flex h-full flex-col items-center justify-center px-8 text-center">
+      <RoomBehind place="cafe" />
+      <h1 className="relative text-xl font-bold">{title}</h1>
+      <Link href="/" className="btn btn-plain relative mt-6">
         Go into town
       </Link>
     </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { Map, MessageSquare, Radio, UserRound, UsersRound } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -22,11 +23,18 @@ export function Room({ children }: { children: ReactNode }) {
   const isScene = pathname === '/' || pathname === '/murmur' || pathname === '/discover' || pathname === '/after-dark' || pathname.startsWith('/inbox/')
   return (
     <>
-      {!isScene && <div aria-hidden className="town-behind" />}
+      {!isScene && <RoomBehind place={pathname === '/inbox' ? 'cafe' : 'home'} />}
       <main className={`absolute inset-0 ${isScene ? '' : 'lg:bottom-22'}`}>{children}</main>
     </>
   )
 }
+
+/** Somewhere in town to be, behind whatever is not a scene of its own. */
+export const RoomBehind = ({ place }: { place: 'cafe' | 'home' }) => (
+  <div aria-hidden className="absolute inset-0 overflow-hidden">
+    <Image src={`/media/places/${place}.webp`} alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="scale-105 object-cover blur-[5px] brightness-[0.45]" />
+  </div>
+)
 
 /** A bar along the bottom of a phone. On anything wider it floats. */
 export function Dock() {

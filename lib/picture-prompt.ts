@@ -47,6 +47,9 @@ export type Camera = keyof typeof CAMERAS
 /** What the free hand is up to in a profile picture. Left to itself the model folds everybody's arms. */
 export const GESTURES = ['free hand pushing back their hair', 'free hand holding up a chipped mug', 'leaning sideways on one elbow', 'free hand making a loose peace sign', 'head tilted, free hand in a pocket', 'shrugging with the free hand open', 'free hand rubbing the back of the neck'] as const
 
+/** The hand every picture in the app is painted with, which is that of the map. */
+export const PAINTED = 'Hand-painted art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail, warm glowing lamplight against deep blue dusk.'
+
 /** The most the first picture model reads. Longer than this it answers with an error. */
 const LONGEST = 1200
 const STYLE = 'Ordinary phone camera: wide lens, everything roughly in focus, uneven light, slight noise and a little motion blur, true skin texture with pores and shine, a real expression and not a blank stare, nothing arranged. Not a studio portrait, not professional photography, not an illustration, no text.'
@@ -56,6 +59,21 @@ export function phonePhoto(scene: string, look: string, camera: Camera): string 
   const photo = photoOf(scene, look, camera)
   // Only the style gives way. The age and the clothes are said in full every time.
   return `${photo} ${photo.length + STYLE.length < LONGEST ? STYLE : SHORT_STYLE}`
+}
+
+/**
+ * People are painted from life. Asked for a storybook or a game, the model draws them as cartoons,
+ * and as teenagers.
+ */
+const FROM_LIFE = 'Realistic oil painting of a real scene, visible brush strokes, rich painterly detail, warm lamplight against deep blue dusk.'
+const ON_CANVAS = 'Realistic adult proportions, true skin with pores and lines, natural eye size, a real expression. Painted to every edge. Not a cartoon, not a photograph, no text, no signature, no watermark.'
+
+/** What residents send and post: framed like a phone photo, and painted like everything else in town. */
+export const paintedSnap = (scene: string, look: string, camera: Camera): string => {
+  const shown = `${CAMERAS[camera]}. It shows: ${scene.replace('{look, no spectacles}', look).replace('{look}', look)}. ${whoFor(scene, look)}`
+  const whole = `${FROM_LIFE} Vertical 9:16. ${shown} ${ON_CANVAS}`
+  // Only the style gives way. The age and the clothes are said in full every time.
+  return whole.length <= LONGEST ? whole : `Realistic oil painting, visible brush strokes, vertical 9:16. ${shown} Realistic adult proportions. Not a cartoon, no text.`
 }
 
 const photoOf = (scene: string, look: string, camera: Camera) =>

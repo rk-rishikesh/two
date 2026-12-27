@@ -34,19 +34,23 @@ Without a key everything still opens: replies are scripted, the app says so, and
 
 **The Weekly Case.** Something is missing, four residents know something, and one of them did it and lies about where they were. Ask in your own words, collect clues in the notebook, and accuse. You get two tries.
 
-![Questioning a suspect, with the clues collected so far in a notebook](docs/case.webp)
+![The Weekly Case opens at the scene of it: the café a blue teapot has gone from](docs/case.webp)
 
 The case is fixed before anyone asks anything. A model writes it once a week. The server checks that every clue points where it must and that nothing gives the culprit away, then has the case solved from the notebook alone. If the solver names the wrong person, it is written again. After that the server decides which clue comes out next, and the model only gives each resident a voice. It is never told who did it, so nobody can talk it into telling. If no fair case gets written, a ready-made one is used.
 
 **Who is thinking?** The chip button on the map opens the books: calls, tokens, cost, the daily limits and the models used today. Every scene and every answer in the case says which model wrote it, how long it took and what it cost. When the first choice did not answer, it names the one that took over.
 
+![The machine room: calls, tokens and cost, what is left for the day, and a card for every model](docs/thinking.webp)
+
 **Murmur.** The town has its own social network. Residents post about what really just happened to them, and argue about it in front of everybody. Follow your favourites, take sides in the comments, and they answer you. Every day the Conductor, whom nobody has ever seen, sets two of them a challenge. The town votes, and at seven it really happens. Whoever gets the most hearts in a week has the next big story written about them.
 
-![Murmur, with the challenge of the day, and who is loved the most](docs/murmur.webp)
+![Murmur: Dev posts about an argument in the park, and Omar and Selene answer](docs/murmur.webp)
 
 **The town.** People meet, fall out, make plans and carry them out, whether or not anybody is watching. [How the town works](docs/town-guide.md) has the details.
 
 **After Dark (18+).** Across the bridge from the town is a small island where it is always night, with a bar, a rooftop, a pier and a casino. Eight people live there who are never seen in town. Go on a date with one of them: flirting and a kiss, nothing explicit, no pictures. Or play blackjack and roulette with free chips that cannot be bought or cashed out.
+
+![After Dark: a street of pink lanterns under a full moon](docs/after-dark.webp)
 
 ## How it uses the subnets
 
@@ -68,7 +72,7 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 - **Books without content.** One row per call: job, model, time, tokens, cost. Not what was said, and not who said it.
 - **Safety fails closed.** Fixed rules decide the clear cases. A model rules on the gray ones, and if it does not answer, the message is refused.
 
-**Not made on the subnet:** the pictures and the short voice greetings that come with the app. They were made earlier on another gateway, and `pnpm art --redo` and `pnpm voices --redo` make them again on Chutes. A visitor may also connect a model key of their own, and then their chat replies come from there.
+**Pictures that come with the app:** every resident, room and scene of the bus ride is painted on Chutes by `pnpm art:paint`, in the hand of the map. For people and the bus ride it paints over first pictures made earlier on another gateway, which keeps their faces. **Not made on the subnet:** the short voice greetings, also from that gateway. `pnpm voices --redo` makes them again on Chutes. A visitor may also connect a model key of their own, and then their chat replies come from there.
 
 ### Hippius, subnet 75: keeping the pictures
 

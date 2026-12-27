@@ -73,7 +73,7 @@ There are three ways in:
 - **On the map.** "Join them" while two residents are talking. Overheard conversations play the same way, only without the user in them.
 - **From Murmur.** “Be there”, under “What’s on”, lists what residents have planned today: "I'll be there" before it starts, "Go" while it is on.
 
-One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they answer the user and each other. The backdrops are in `public/media/places`; `pnpm art:places` draws the missing ones.
+One call writes for everybody there ([lib/tables.ts](../lib/tables.ts)), so they answer the user and each other. The backdrops are in `public/media/places`; `pnpm art:paint` paints what is missing.
 
 - **There and then.** A conversation can be joined during its hour, a plan during its part of the day. After that a seat stays open for three hours.
 - **They remember.** In a later chat either of them can refer to what was said, or tease the user once for not turning up. Sitting down together counts towards friendship.
