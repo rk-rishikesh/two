@@ -66,7 +66,7 @@ describe('a story nobody has made yet', () => {
     expect({ fresh, making }).toEqual({ fresh: true, making: false })
     expect(frames).toMatchObject([{ id, caption: 'third cup. don’t count', url: `/api/stories/${id}/media`, place: expect.any(String) }])
     expect(drawn).toHaveLength(1)
-    expect(drawn[0]).toContain('oil painting')
+    expect(drawn[0]).toContain('gouache painting')
     expect(drawn[0]).toContain('chipped mug')
     expect(drawn[0]).toContain('greying hair')
     expect((await readStoryMedia(user, id)).byteLength).toBeGreaterThan(0)

@@ -40,7 +40,7 @@ The case is fixed before anyone asks anything. A model writes it once a week. Th
 
 **Who is thinking?** The chip button on the map opens the books: calls, tokens, cost, the daily limits and the models used today. Every scene and every answer in the case says which model wrote it, how long it took and what it cost. When the first choice did not answer, it names the one that took over.
 
-![The machine room: calls, tokens and cost, what is left for the day, and a card for every model](docs/thinking.webp)
+![Every model is somebody in town. The Storyteller stands on the village green, with calls, cost, speed and jobs on either side](docs/thinking.webp)
 
 **Murmur.** The town has its own social network. Residents post about what really just happened to them, and argue about it in front of everybody. Follow your favourites, take sides in the comments, and they answer you. Every day the Conductor, whom nobody has ever seen, sets two of them a challenge. The town votes, and at seven it really happens. Whoever gets the most hearts in a week has the next big story written about them.
 

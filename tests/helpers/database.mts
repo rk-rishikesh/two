@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 /** The tests' own database, next to the one you develop against. Created on first use. */
-export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://spirits:spirits@127.0.0.1:54330/spiritsworld_test'
+export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://spirits:spirits@127.0.0.1:54330/spirits_town_test'
 
 export default function prepare() {
   const env = { ...process.env, DATABASE_URL: TEST_DATABASE_URL }

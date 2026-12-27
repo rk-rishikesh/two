@@ -292,7 +292,7 @@ export type ThinkingDto = {
   today: { calls: number; failed: number; /** Answers that came from a second choice. */ rescued: number; tokens: number; usd: number }
   /** Today's bill against the daily limits. Null when nothing is paid for. */
   budget: { all: { spent: number; limit: number }; town: { spent: number; limit: number } } | null
-  models: { model: string; calls: number; failed: number; /** The middle one. */ tookMs: number; tokens: number; usd: number }[]
+  models: { model: string; calls: number; failed: number; /** The middle one. */ tookMs: number; tokens: number; usd: number; /** What it worked on, most first. */ jobs: { job: string; calls: number }[]; /** Calls in each hour since midnight UTC, this one last. */ hours: number[] }[]
   /** The town thinking by itself, newest first. Nothing a user asked for is in here. */
   recent: (ThoughtDto & { scene: string | null })[]
 }

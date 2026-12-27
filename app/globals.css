@@ -112,11 +112,11 @@
     font-family: var(--font-newsreader), Georgia, serif;
   }
   .slip { background: var(--specks), #f5edd8; box-shadow: 0 5px 16px rgb(40 20 0 / 0.42); }
-  /* The machine room: numbers that glow like its tubes, and a card for every mind in it. */
-  .stat-number { color: #ffe9bd; text-shadow: 0 0 22px rgb(255 170 60 / 0.6), 0 2px 10px #000; }
-  .mind { background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 24%, rgb(10 13 28 / 0.82)), rgb(10 13 28 / 0.82) 55%); border: 1px solid color-mix(in srgb, var(--hue) 45%, transparent); backdrop-filter: blur(14px); transition: translate 0.25s, box-shadow 0.25s; }
-  @media (hover: hover) { .mind:hover { translate: 0 -4px; box-shadow: 0 14px 40px color-mix(in srgb, var(--hue) 28%, transparent); } }
-  .orb { color: #14120f; background: radial-gradient(circle at 35% 28%, #fff, var(--hue) 45%, color-mix(in srgb, var(--hue) 45%, #000)); box-shadow: 0 0 22px color-mix(in srgb, var(--hue) 65%, transparent); }
+  /* "Who is thinking?" is out on the green by day, in the matte colours of the map. */
+  .daylight { color: #2c3b3f; color-scheme: light; --color-muted: #55635f; background: #efe8d6; }
+  .daylight :focus-visible { outline-color: #2c3b3f; }
+  .daylight-wash { background: linear-gradient(90deg, #f3ecdb 26%, rgb(243 236 219 / 0.9) 32%, rgb(243 236 219 / 0.35) 40%, transparent 46%, transparent 60%, rgb(243 236 219 / 0.35) 66%, rgb(243 236 219 / 0.9) 72%, #f3ecdb 78%); }
+  @media (max-width: 1023px) { .daylight-wash { background: linear-gradient(to bottom, transparent 26rem, #f3ecdb 36rem), linear-gradient(90deg, rgb(243 236 219 / 0.85) 20%, transparent 55%); } }
   .press { border: 2px solid currentColor; border-radius: 3px; padding: 0.4rem 1rem; min-height: 2.75rem; font-weight: 700; transition: background 0.15s, color 0.15s; }
   .press:hover, .press[aria-pressed='true'], .press-dark { background: #241d14; color: #f5edd8; border-color: #241d14; }
   .press-dark:hover { background: #43351f; }

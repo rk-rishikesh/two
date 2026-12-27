@@ -1,12 +1,12 @@
 'use client'
 
-import { AudioLines, Brain, Brush, Coins, Cpu, Play, ShieldCheck, Sparkles, X, Zap, type LucideIcon } from 'lucide-react'
+import { Brain, Coins, Cpu, Hammer, MessageCircle, Play, ShieldCheck, X, Zap, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import Image from 'next/image'
-import type { CSSProperties } from 'react'
+import { useState } from 'react'
 import { Dialog, useOverlays } from '@/components/overlays'
 import { useThinking, useThoughts } from '@/lib/client/data'
-import type { ThoughtDto } from '@/lib/types'
+import type { ThinkingDto, ThoughtDto } from '@/lib/types'
 
 const short = (model: string) => model.split('/').at(-1)!.replace(/-TEE$/, '')
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
@@ -45,161 +45,237 @@ export function ThoughtLine({ about, onOpen }: { about: { scene: string } | { qu
   )
 }
 
-/** The machine room of the clock tower, open to everybody: what thinks for the town, how fast, and for how much. */
+/** Every model is somebody. The first that fits; a stranger is the Traveller. */
+const MINDS = [
+  { is: /deepseek/i, look: 'talker', name: 'The Storyteller', does: 'Talks for the whole town: chats, scenes and the Weekly Case.', color: '#7a9672' },
+  { is: /gemma.*26b/i, look: 'runner', name: 'The Messenger', does: 'On the go all day, so the residents have a day of their own.', color: '#5b7d9c' },
+  { is: /gemma/i, look: 'inspector', name: 'The Inspector', does: 'Looks at every picture first, and steps in when somebody is out.', color: '#c06a52' },
+  { is: /z-image/i, look: 'painter', name: 'The Painter', does: 'Paints whatever the residents post and send.', color: '#6d9488' },
+  { is: /flux/i, look: 'sketcher', name: 'The Sketcher', does: 'Picks up a pencil when the Painter is busy.', color: '#5f7fa0' },
+  { is: /kokoro/i, look: 'singer', name: 'The Voice', does: 'Says it out loud. Every voice note is theirs.', color: '#b8736d' },
+  { is: /qwen/i, look: 'keeper', name: 'The Lookout', does: 'A second pair of eyes on every picture.', color: '#c4923a' },
+  { is: /./, look: 'traveller', name: 'The Traveller', does: 'Was passing through and lent a hand.', color: '#a5835a' },
+] as const
+const mindOf = (model: string) => MINDS.find(({ is }) => is.test(model)) ?? MINDS[MINDS.length - 1]
+/** From here on nobody would call it fast. */
+const SLOW_MS = 15_000
+
+/** Out on the green, open to everybody: who thinks for the town, how well, and for how much. */
 export function Thinking({ onClose }: { onClose: () => void }) {
   const { data, error } = useThinking()
   const { open } = useOverlays()
-  const busiest = Math.max(1, ...(data?.models.map(({ calls }) => calls) ?? []))
+  const [picked, setPicked] = useState<string | null>(null)
+  const model = data?.models.find((one) => one.model === picked) ?? data?.models[0]
+  const mind = model && mindOf(model.model)
+  const most = (key: 'calls' | 'tokens') => Math.max(1, ...(data?.models.map((one) => one[key]) ?? []))
   return (
-    <Dialog label="Who is thinking?" onClose={onClose} size="full" className="overflow-clip bg-ink">
-      <Image src="/media/town/engine.webp" alt="" fill loading="eager" sizes="(max-width: 1023px) 180vh, 100vw" className="object-cover" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#070a16] via-[#070a16]/55 to-[#070a16]/45" />
+    <Dialog label="Who is thinking?" onClose={onClose} size="full" className="daylight overflow-clip">
       <div className="scroll-area absolute inset-0">
-        <div className="mx-auto flex min-h-full max-w-[96rem] flex-col gap-8 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] lg:gap-10 lg:px-14 lg:pt-10 lg:pb-14">
-          <header className="max-w-3xl pr-14 [text-shadow:0_2px_14px_black]">
-            <h2 className="text-4xl leading-none font-extrabold tracking-tight lg:text-6xl">Who is thinking?</h2>
-            {data && (
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-white/85 lg:text-lg">
-                {data.subnet ? `The residents think on Chutes, subnet ${data.subnet} of Bittensor.` : data.provider ? `The residents think through ${data.provider.replace(/^./, (letter) => letter.toUpperCase())}.` : 'No model is connected, so the residents keep to their routines.'} Every call is counted here. What was said is not kept with it.{data.hippius && ' New pictures are encrypted and kept with Hippius, subnet 75.'}
-              </p>
-            )}
-          </header>
-          {!data ? (
-            <p role="status" className="text-xl font-bold">{error ? 'This didn’t load. Close it and try again.' : 'Counting…'}</p>
+       <div className="relative min-h-full lg:h-full lg:min-h-[44rem]">
+        <Image src="/media/minds/green.webp" alt="" fill loading="eager" sizes="(max-width: 1023px) 1050px, 100vw" className="object-cover object-bottom max-lg:!h-[37rem]" />
+        <div aria-hidden className="daylight-wash absolute inset-0" />
+        <div className="relative mx-auto min-h-full max-w-[100rem] px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] lg:grid lg:h-full lg:grid-cols-[23rem_minmax(0,1fr)_23rem] lg:gap-x-6 lg:py-8 lg:pr-12 lg:pl-32">
+          {!data || !model || !mind ? (
+            <div className="pt-1 lg:col-span-3">
+              <h2 className="text-lg font-bold">Who is thinking?</h2>
+              <p role="status" className="mt-24 text-3xl font-extrabold">{error ? 'This didn’t load. Close it and try again.' : data ? 'Nobody has had to think yet today.' : 'Fetching everybody…'}</p>
+              {data && <Where data={data} />}
+            </div>
           ) : (
             <>
-              <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-14">
-                <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:items-end sm:gap-x-10">
-                  <Figure icon={Brain} name="Calls today" value={count(data.today.calls)} large />
-                  <Figure icon={Sparkles} name="Tokens" value={count(data.today.tokens)} />
-                  <Figure icon={Coins} name="Cost" value={dollars(data.today.usd)} />
-                  <Figure icon={ShieldCheck} name="Saved by a second model" value={count(data.today.rescued)} />
-                </dl>
-                {data.budget && (
-                  <section aria-label="Daily limits" className="min-w-0 flex-1 space-y-4 lg:max-w-xl lg:min-w-80">
-                    <Power name="Town life" {...data.budget.town} />
-                    <Power name="Everything" {...data.budget.all} />
-                  </section>
-                )}
-              </div>
+              <ul aria-label="Everybody who thought today" className="scroll-area z-10 -mx-5 flex gap-2.5 overflow-x-auto px-5 pt-12 pb-1 max-lg:relative lg:absolute lg:inset-y-0 lg:left-8 lg:mx-0 lg:flex-col lg:justify-center lg:gap-3 lg:p-1">
+                {data.models.map((one) => {
+                  const { look, name, color } = mindOf(one.model)
+                  const isOn = one === model
+                  return (
+                    <li key={one.model} className="shrink-0">
+                      <button type="button" onClick={() => setPicked(one.model)} aria-pressed={isOn} aria-label={`${name}, ${short(one.model)}`} title={name} className="relative block size-14 overflow-hidden rounded-full border-[3px] bg-[#e4dcc6] transition-transform hover:scale-105" style={{ borderColor: isOn ? color : '#fffaf0' }}>
+                        <Image src={`/media/minds/${look}-face.webp`} alt="" fill sizes="56px" className="object-cover" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
 
-              <section aria-label="Models today">
-                <h3 className="text-2xl font-extrabold tracking-tight [text-shadow:0_2px_10px_black]">Models today</h3>
-                {data.models.length ? (
-                  <ul className="scroll-area -mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 lg:-mx-14 lg:px-14">
-                    {data.models.map((model, index) => <Mind key={model.model} {...model} index={index} share={model.calls / busiest} />)}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-white/75">Nobody has had to think yet today.</p>
-                )}
+              <section aria-label={mind.name} className="contents">
+                <div className="relative z-10 flex flex-col max-lg:pointer-events-none lg:col-start-1 lg:row-start-1">
+                  <h2 className="text-sm font-bold text-muted max-lg:absolute max-lg:-top-[6.6rem] lg:text-base">Who is thinking?</h2>
+                  <motion.div key={model.model} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35 }} className="mt-4 max-lg:min-h-[28rem] lg:mt-3">
+                    <h3 className="text-[2.5rem] leading-[0.95] font-extrabold tracking-tight lg:text-6xl">{mind.name}</h3>
+                    <p className="mt-2 font-bold break-words max-lg:text-[0.9375rem]" style={{ color: `color-mix(in srgb, ${mind.color} 62%, #1c2a2d)` }}>{short(model.model)}</p>
+                    <p className="mt-3 max-w-72 leading-snug max-lg:mt-5 max-lg:max-w-32 max-lg:font-medium">{mind.does}</p>
+                  </motion.div>
+                  <dl className="mt-5 flex gap-7">
+                    <Figure icon={Brain} color={mind.color} name={model.calls === 1 ? 'Call today' : 'Calls today'} value={count(model.calls)} />
+                    <Figure icon={Coins} color="#c4923a" name="Cost" value={dollars(model.usd)} />
+                  </dl>
+                  <dl className="mt-6 space-y-3.5">
+                    <Bar icon={Hammer} name="Work done" value={`${Math.round((model.calls / Math.max(1, data.today.calls)) * 100)}% of the town`} share={model.calls / most('calls')} color={mind.color} />
+                    <Bar icon={ShieldCheck} name="Answered" value={model.failed ? `${count(model.failed)} missed` : 'every time'} share={(model.calls - model.failed) / Math.max(1, model.calls)} color={mind.color} />
+                    <Bar icon={Zap} name="Speed" value={model.calls > model.failed ? seconds(model.tookMs) : '–'} share={model.calls > model.failed ? Math.max(0.05, 1 - model.tookMs / SLOW_MS) : 0} color={mind.color} />
+                    {model.tokens > 0 && <Bar icon={MessageCircle} name="Tokens" value={count(model.tokens)} share={model.tokens / most('tokens')} color={mind.color} />}
+                  </dl>
+                  <Day hours={model.hours} color={mind.color} />
+                </div>
+
+                <div className="pointer-events-none absolute top-[13.5rem] right-2 h-[22.5rem] w-56 lg:relative lg:top-auto lg:right-auto lg:col-start-2 lg:row-start-1 lg:h-full lg:w-auto">
+                  <div aria-hidden className="absolute bottom-0 left-1/2 h-6 w-52 -translate-x-1/2 rounded-[50%] bg-[#4c5f43]/30 lg:bottom-[2%] lg:h-10 lg:w-96" />
+                  <motion.div key={model.model} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 190, damping: 20 }} className="absolute inset-0 lg:bottom-[4%]">
+                    <Image src={`/media/minds/${mind.look}.webp`} alt="" fill loading="eager" sizes="(max-width: 1023px) 60vw, 45vw" className="object-contain object-bottom" />
+                  </motion.div>
+                </div>
               </section>
 
-              {data.recent.length > 0 && (
-                <section aria-label="The town, just now">
-                  <h3 className="text-2xl font-extrabold tracking-tight">The town, just now</h3>
-                  <ul className="mt-3 gap-x-12 lg:columns-2">
-                    {data.recent.map((thought) => <Thought key={thought.id} thought={thought} onOpen={thought.scene && thought.ok ? () => open({ kind: 'scene', id: thought.scene! }) : undefined} />)}
-                  </ul>
+              <div className="relative z-10 mt-9 flex flex-col lg:col-start-3 lg:row-start-1 lg:mt-0">
+                <section aria-label="What they worked on" className="lg:pr-4">
+                  <h3 className="text-2xl font-extrabold tracking-tight">Busy with</h3>
+                  <dl className="mt-3.5 space-y-3">
+                    {model.jobs.slice(0, 5).map(({ job, calls }) => <Thin key={job} name={JOBS[job] ?? 'Other'} value={count(calls)} share={calls / model.jobs[0].calls} color={mind.color} />)}
+                  </dl>
                 </section>
-              )}
+                <section aria-label="The whole town today" className="mt-7 lg:pr-4">
+                  <h3 className="text-2xl font-extrabold tracking-tight">The town today</h3>
+                  <p className="mt-1 text-sm text-muted tabular-nums">{count(data.today.calls)} calls, {count(data.today.tokens)} tokens, {dollars(data.today.usd)}{data.today.rescued > 0 && `. A second model stepped in ${data.today.rescued === 1 ? 'once' : `${count(data.today.rescued)} times`}`}.</p>
+                  {data.budget && (
+                    <div className="mt-3.5 space-y-3">
+                      <Limit name="Town life" {...data.budget.town} />
+                      <Limit name="Everything" {...data.budget.all} />
+                    </div>
+                  )}
+                </section>
+                {data.recent.length > 0 && (
+                  <section aria-label="The town, just now" className="mt-7">
+                    <h3 className="text-2xl font-extrabold tracking-tight">Just now</h3>
+                    <ul className="mt-2 space-y-1">
+                      {data.recent.slice(0, 3).map((thought) => <Thought key={thought.id} thought={thought} onOpen={thought.scene && thought.ok ? () => open({ kind: 'scene', id: thought.scene! }) : undefined} />)}
+                    </ul>
+                  </section>
+                )}
+                <Where data={data} />
+              </div>
             </>
           )}
         </div>
+       </div>
       </div>
-      <button type="button" onClick={onClose} aria-label="Close" className="hud absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 z-10 grid size-11 place-items-center rounded-full lg:top-6 lg:right-6 lg:size-12">
+      <button type="button" onClick={onClose} aria-label="Close" className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 z-20 grid size-11 place-items-center rounded-full bg-[#fffaf0] text-[#2c3b3f] transition-colors hover:bg-white lg:top-6 lg:right-6">
         <X aria-hidden className="size-6" />
       </button>
     </Dialog>
   )
 }
 
-function Figure({ icon: Icon, name, value, large }: { icon: LucideIcon; name: string; value: string; large?: boolean }) {
-  return (
-    <div className="flex flex-col-reverse justify-end">
-      <dt className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-white/80">
-        <Icon aria-hidden className="size-4 shrink-0 text-lit" /> {name}
-      </dt>
-      <dd className={`stat-number leading-none font-extrabold tracking-tight tabular-nums ${large ? 'text-6xl lg:text-8xl' : 'text-3xl lg:text-5xl'}`}>{value}</dd>
-    </div>
-  )
+const Where = ({ data }: { data: ThinkingDto }) => (
+  <p className="mt-6 text-sm leading-relaxed text-muted lg:mt-auto lg:pt-5">
+    {data.subnet ? `The residents think on Chutes, subnet ${data.subnet} of Bittensor.` : data.provider ? `The residents think through ${data.provider.replace(/^./, (letter) => letter.toUpperCase())}.` : 'No model is connected, so the residents keep to their routines.'}{data.hippius && ' New pictures are encrypted and kept with Hippius, subnet 75.'} What was said is never counted here.
+  </p>
+)
+
+function Badge({ icon: Icon, color, small }: { icon: LucideIcon; color: string; small?: boolean }) {
+  return <span aria-hidden className={`grid shrink-0 place-items-center text-[#fffaf0] ${small ? 'size-10 rounded-xl' : 'size-12 rounded-2xl'}`} style={{ background: color }}><Icon className={small ? 'size-5' : 'size-6'} /></span>
 }
 
-const CELLS = 24
-
-/** A power bar. The lit cells are what the town still has for today. */
-function Power({ name, spent, limit }: { name: string; spent: number; limit: number }) {
-  const share = limit > 0 ? Math.min(100, (spent / limit) * 100) : 100
-  const left = Math.ceil(((100 - share) / 100) * CELLS)
-  const color = share > 85 ? '#ff5a4d' : share > 60 ? '#ffb53d' : '#5fe0b0'
+function Figure({ icon, color, name, value }: { icon: LucideIcon; color: string; name: string; value: string }) {
   return (
-    <div>
-      <p className="flex items-baseline justify-between gap-4 [text-shadow:0_1px_8px_black]">
-        <span className="flex items-center gap-1.5 font-bold"><Zap aria-hidden className="size-4" style={{ color }} fill="currentColor" /> {name}</span>
-        <span className="text-sm text-white/80 tabular-nums">{dollars(spent)} of ${limit.toFixed(2)} used</span>
-      </p>
-      <div role="meter" aria-label={`${name}, share of the daily limit`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)} className="mt-2 flex -skew-x-12 gap-1 rounded-md border border-white/20 bg-black/55 p-1.5">
-        {Array.from({ length: CELLS }, (_, cell) => <span key={cell} className="h-4 flex-1 rounded-[2px]" style={cell < left ? { background: color, boxShadow: `0 0 9px ${color}` } : { background: 'rgb(255 255 255 / 0.09)' }} />)}
+    <div className="flex items-center gap-3">
+      <Badge icon={icon} color={color} />
+      <div className="flex flex-col-reverse">
+        <dt className="text-sm text-muted">{name}</dt>
+        <dd className="text-2xl leading-tight font-extrabold tabular-nums">{value}</dd>
       </div>
     </div>
   )
 }
 
-const HUES = ['#e9b44c', '#5fc9ff', '#ff8fc0', '#8fe08a', '#b79bff', '#ff9a5f']
-/** From here on nobody would call it fast. */
-const SLOW_MS = 15_000
-
-/** One model, as a character with its own strengths. */
-function Mind({ model, calls, failed, tookMs, tokens, usd, share, index }: { model: string; calls: number; failed: number; tookMs: number; tokens: number; usd: number; share: number; index: number }) {
-  const color = HUES[index % HUES.length]
-  const answered = calls ? (calls - failed) / calls : 0
-  const Icon = /image|flux/i.test(model) ? Brush : /kokoro/i.test(model) ? AudioLines : Brain
+/** Painted blocks, a filled one for each part of the whole. */
+function Blocks({ share, color, cells, className }: { share: number; color: string; cells: number; className: string }) {
+  const full = share > 0 ? share >= 1 ? cells : Math.min(cells - 1, Math.max(1, Math.round(share * cells))) : 0
   return (
-    <li aria-label={short(model)} title={model} className="mind relative flex w-72 shrink-0 snap-start scroll-ml-4 flex-col rounded-3xl p-5 lg:w-80 lg:scroll-ml-14" style={{ '--hue': color } as CSSProperties}>
-      <div className="flex items-center gap-3.5">
-        <span className="orb grid size-14 shrink-0 place-items-center rounded-full">
-          <Icon aria-hidden className="size-7" />
-        </span>
-        <p className="min-w-0 text-lg leading-tight font-extrabold break-words">{short(model)}</p>
-      </div>
-      <dl className="mt-5 space-y-3">
-        <Strength name="Work done" value={`${count(calls)} ${calls === 1 ? 'call' : 'calls'}`} share={share} />
-        <Strength name="Answered" value={failed ? `${Math.round(answered * 100)}%, ${count(failed)} failed` : `${Math.round(answered * 100)}%`} share={answered} />
-        <Strength name="Speed" value={calls > failed ? seconds(tookMs) : '–'} share={calls > failed ? Math.max(0.04, 1 - tookMs / SLOW_MS) : 0} />
-      </dl>
-      <p className="mt-5 flex justify-between text-sm text-white/80 tabular-nums">
-        <span>{tokens ? `${count(tokens)} tokens` : 'No tokens'}</span>
-        <span className="font-bold text-white">{dollars(usd)}</span>
-      </p>
-    </li>
+    <span aria-hidden className={`flex gap-[3px] ${className}`}>
+      {Array.from({ length: cells }, (_, cell) => <span key={cell} className="flex-1 rounded-[2px] transition-colors duration-300" style={{ background: cell < full ? color : 'rgb(44 59 63 / 0.14)', transitionDelay: `${cell * 12}ms` }} />)}
+    </span>
   )
 }
 
-function Strength({ name, value, share }: { name: string; value: string; share: number }) {
+function Bar({ icon, name, value, share, color }: { icon: LucideIcon; name: string; value: string; share: number; color: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Badge icon={icon} color={color} small />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3 leading-tight">
+          <dt className="font-bold">{name}</dt>
+          <dd className="text-sm text-muted tabular-nums">{value}</dd>
+        </div>
+        <Blocks share={share} color={color} cells={20} className="mt-1.5 h-3.5" />
+      </div>
+    </div>
+  )
+}
+
+function Thin({ name, value, share, color }: { name: string; value: string; share: number; color: string }) {
   return (
     <div>
-      <div className="flex justify-between text-sm">
-        <dt className="text-white/75">{name}</dt>
+      <div className="flex justify-between gap-3 text-[0.9375rem] leading-tight">
+        <dt className="font-semibold">{name}</dt>
         <dd className="font-bold tabular-nums">{value}</dd>
       </div>
-      <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/50">
-        <motion.div className="h-full rounded-full bg-[var(--hue)] shadow-[0_0_10px_var(--hue)]" initial={{ width: 0 }} animate={{ width: `${share * 100}%` }} transition={{ duration: 0.8, ease: 'easeOut' }} />
-      </div>
+      <Blocks share={share} color={color} cells={40} className="mt-1.5 h-2" />
     </div>
   )
 }
 
-function Thought({ thought: { job, model, ok, error, stoodIn, tookMs, inputTokens, outputTokens, usd, at }, onOpen }: { thought: ThoughtDto; onOpen?: () => void }) {
+/** What the town still has for today. */
+function Limit({ name, spent, limit }: { name: string; spent: number; limit: number }) {
+  const share = limit > 0 ? Math.min(1, spent / limit) : 1
   return (
-    <li className="flex break-inside-avoid items-center gap-3.5 py-2.5 text-[0.9375rem]">
-      <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${ok ? 'bg-[#5fe0b0] shadow-[0_0_10px_#5fe0b0]' : 'bg-snap shadow-[0_0_10px_var(--color-snap)]'}`} />
-      <p className="min-w-0 flex-1 leading-snug">
-        <span className="block"><span className="font-bold">{JOBS[job] ?? 'Other'}</span> <span className="text-white/80">{short(model)} {ok ? (stoodIn ? 'took over' : '') : why(error)}</span></span>
-        <span className="text-sm text-white/65 tabular-nums">
-          {new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}, {seconds(tookMs)}
-          {ok && `${inputTokens + outputTokens ? `, ${count(inputTokens + outputTokens)} tokens` : ''}${usd === null ? '' : `, ${dollars(usd)}`}`}
-        </span>
+    <div role="meter" aria-label={`${name}, share of the daily limit`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+      <p className="flex justify-between gap-3 text-[0.9375rem] leading-tight">
+        <span className="font-semibold">{name}</span>
+        <span className="text-sm text-muted tabular-nums">${spent.toFixed(2)} of ${limit.toFixed(2)}</span>
       </p>
-      {onOpen && <button type="button" onClick={onOpen} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-4 text-sm font-bold transition-colors hover:bg-lit hover:text-ink"><Play aria-hidden className="size-3.5" fill="currentColor" /> Scene</button>}
+      <Blocks share={share} color={share > 0.85 ? '#b5493a' : share > 0.6 ? '#c4923a' : '#7a9672'} cells={40} className="mt-1.5 h-2" />
+    </div>
+  )
+}
+
+const WIDE = 320
+const HIGH = 64
+
+/** Calls in each hour of the day so far. */
+function Day({ hours, color }: { hours: number[]; color: string }) {
+  if (hours.length < 2) return null
+  const top = Math.max(1, ...hours)
+  const points = hours.map((calls, hour) => [(hour / (hours.length - 1)) * WIDE, HIGH - 4 - (calls / top) * (HIGH - 12)] as const)
+  const line = points.map(([x, y], index) => {
+    if (!index) return `M${x},${y}`
+    const [before, height] = points[index - 1]
+    const middle = (before + x) / 2
+    return `C${middle},${height} ${middle},${y} ${x},${y}`
+  }).join(' ')
+  const start = new Date()
+  start.setUTCHours(0, 0, 0, 0)
+  return (
+    <figure className="mt-6 lg:mt-auto lg:pt-5">
+      <figcaption className="flex justify-between text-sm"><span className="font-bold">Hour by hour</span><span className="text-muted tabular-nums">{count(top)} in the busiest</span></figcaption>
+      <svg role="img" aria-label={`Calls in each hour today: ${hours.join(', ')}`} viewBox={`0 0 ${WIDE} ${HIGH}`} preserveAspectRatio="none" className="mt-2 h-16 w-full overflow-visible">
+        <path d={`${line} L${WIDE},${HIGH} L0,${HIGH} Z`} fill={color} opacity={0.28} />
+        <path d={line} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <p aria-hidden className="mt-1 flex justify-between text-xs text-muted"><span>{start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span><span>Now</span></p>
+    </figure>
+  )
+}
+
+function Thought({ thought: { job, model, ok, error, stoodIn, tookMs, at }, onOpen }: { thought: ThoughtDto; onOpen?: () => void }) {
+  const mind = mindOf(model)
+  return (
+    <li className="flex min-h-12 items-center gap-3">
+      <span aria-hidden className="relative size-9 shrink-0 overflow-hidden rounded-full bg-[#e4dcc6]"><Image src={`/media/minds/${mind.look}-face.webp`} alt="" fill sizes="36px" className="object-cover" /></span>
+      <p className="min-w-0 flex-1 text-sm leading-snug">
+        <span className="font-bold">{mind.name}</span> {ok ? (stoodIn ? 'stepped in' : 'answered') : why(error)}
+        <span className="block text-muted tabular-nums">{JOBS[job] ?? 'Other'}, {new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}, {seconds(tookMs)}</span>
+      </p>
+      {onOpen && <button type="button" onClick={onOpen} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#2c3b3f] px-4 text-sm font-bold text-[#fffaf0] transition-colors hover:bg-[#41555a]"><Play aria-hidden className="size-3.5" fill="currentColor" /> Scene</button>}
     </li>
   )
 }

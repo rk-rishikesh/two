@@ -66,7 +66,7 @@ test('who is thinking is open to everybody', async ({ page }) => {
         hippius: true,
         today: { calls: 12, failed: 1, rescued: 1, tokens: 23456, usd: 0.0042 },
         budget: { all: { spent: 0.5, limit: 5 }, town: { spent: 0.25, limit: 1 } },
-        models: [{ model: 'google/gemma-4-31B-turbo-TEE', calls: 11, failed: 0, tookMs: 2100, tokens: 23456, usd: 0.0042 }],
+        models: [{ model: 'google/gemma-4-31B-turbo-TEE', calls: 11, failed: 0, tookMs: 2100, tokens: 23456, usd: 0.0042, jobs: [{ job: 'look', calls: 9 }, { job: 'life', calls: 2 }], hours: [0, 4, 7] }],
         recent: [{ id: 'x', job: 'life', model: 'google/gemma-4-26B-A4B-it-TEE', provider: 'chutes', stoodIn: false, ok: false, error: 'rate_limited', firstMs: null, tookMs: 300, inputTokens: 0, outputTokens: 0, usd: 0, isEstimate: false, at: new Date().toISOString(), scene: null }],
       },
     }),
@@ -76,7 +76,7 @@ test('who is thinking is open to everybody', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Who is thinking?' })
   await expect(dialog).toContainText('subnet 64 of Bittensor')
   await expect(dialog).toContainText('kept with Hippius, subnet 75')
-  await expect(dialog.getByRole('listitem', { name: /gemma-4-31B-turbo/ })).toContainText('2.1 s')
+  await expect(dialog.getByRole('region', { name: /The Inspector/ })).toContainText('2.1 s')
   await expect(dialog.getByRole('meter', { name: /Town life/ })).toHaveAttribute('aria-valuenow', '25')
   await expect(dialog).toContainText('was too busy')
 })

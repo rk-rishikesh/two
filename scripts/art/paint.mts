@@ -1,8 +1,9 @@
 /**
- * Gives every picture in the app the hand of the map: a painting, in the evening, by lamplight.
+ * Gives every picture in the app the hand of the map. Residents are in its matte colours by day, rooms
+ * and After Dark in the evening, by lamplight.
  *
  *   pnpm art:paint                   what is missing
- *   pnpm art:paint juno cafe engine  those again
+ *   pnpm art:paint juno cafe  those again
  *   pnpm art:paint --publish         draws nothing, only writes what is in .art/painted/
  *
  * Everything is painted over a first picture, by the same hand. For rooms that is drawn from their
@@ -16,7 +17,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
 import { generateImage } from '../../lib/llm/chutes-media'
-import { PAINTED } from '../../lib/picture-prompt'
+import { MATTE, PAINTED } from '../../lib/picture-prompt'
 import { faceCrop, toSnapImages } from '../../lib/snap-format'
 import { nightfolk } from '../../prisma/nightfolk'
 import { seedSpirits } from '../../prisma/spirits'
@@ -51,13 +52,15 @@ const ROOMS: Record<string, string> = {
   'places/home': 'A small cosy living room in an old stone cottage, a worn sofa with a knitted blanket, a glowing fireplace, a floor lamp, books, a window with rain and blue dusk',
   'places/road': 'An empty winding seaside road at night, wet and shining, iron street lamps, low stone walls, hills with a white observatory dome in the distance, the dark sea on one side',
   'places/coast': 'A quiet stony coast at dusk with a low sea wall, calm dark blue water, a small fishing boat, a lighthouse glowing far away, the lit windows of a small stone town on the hill',
-  'town/engine': 'Interior, inside a stone tower room without windows: a huge brass thinking machine covers the whole far wall, rows of glowing amber glass tubes, big gears, round dials, levers and copper pipes, the back of a giant glowing clock face above it, wooden beams, thick cables across the plank floor, a workbench at the side, dark corners',
 }
 const LADEN = ['lights', 'seats', 'stop', 'stuck', 'town', 'walk', 'walt'].flatMap((name) => [`story/${name}-wide`, `story/${name}-tall`])
 const PEOPLE = [...seedSpirits.flatMap(({ slug }) => [`spirits/${slug}/teaser`, `spirits/${slug}/story`]), ...nightfolk.map(({ slug }) => `spirits/${slug}/teaser`)]
 
 /** Told to keep a face, the painter puts a stranger in these. */
 const FACELESS = new Set(['noor', 'omar', 'selene', 'walt', 'wren'].map((slug) => `spirits/${slug}/story`))
+
+/** Residents. Whoever lives in After Dark is only ever seen by night. */
+const isByDay = (id: string) => seedSpirits.some(({ slug }) => id.startsWith(`spirits/${slug}/`))
 
 const args = process.argv.slice(2)
 const named = args.filter((arg) => !arg.startsWith('--'))
@@ -81,7 +84,11 @@ async function repaint(id: string): Promise<Buffer> {
     ? 'The face stays clearly lit, with its natural true skin tone. Natural muted colours. Keep exactly the same person, adult age, face, hair, expression, pose, clothes, place and framing.'
     : 'Natural muted colours. Keep exactly the same place, things and framing. Add nobody and nothing that is not in the photograph.'
   const evening = hasFace ? 'It is evening: the background is dim, with warm glowing lamps and deep blue dusk outside any window.' : 'It is evening, with the same lamps and the same light as in the photograph.'
-  const prompt = `Turn this photograph into a digital painting: art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail. ${evening} ${keep} The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.`
+  const edges = 'The painting fills the whole picture to every edge, without any border, white paper or rough edge. No text.'
+  const same = hasFace ? 'Skin is matte, with its natural true tone. Keep exactly the same person, adult age, face, hair, expression, pose, clothes, place and framing.' : 'Keep exactly the same things, place and framing. Add nobody and nothing that is not in the photograph.'
+  const prompt = isByDay(id)
+    ? `Repaint this photograph for a cosy village adventure game. ${MATTE} Pale daylight through any window, a light airy background, lamps off. ${same} ${edges}`
+    : `Turn this photograph into a digital painting: art of a cosy storybook adventure game, soft visible brush strokes, rich painterly detail. ${evening} ${keep} ${edges}`
   const response = await fetch(EDITOR, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CHUTES_API_KEY!.trim()}` },

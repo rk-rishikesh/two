@@ -5,14 +5,14 @@ services:
     environment:
       POSTGRES_USER: spirits
       POSTGRES_PASSWORD: spirits
-      POSTGRES_DB: spiritsworld
+      POSTGRES_DB: spirits_town
     ports:
       # Bound to loopback on an uncommon port so it never clashes with another local Postgres.
       - "127.0.0.1:54330:5432"
     volumes:
       - spirits-two-pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U spirits -d spiritsworld"]
+      test: ["CMD-SHELL", "pg_isready -U spirits -d spirits_town"]
       interval: 2s
       timeout: 3s
       retries: 20
